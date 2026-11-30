@@ -120,7 +120,7 @@ jobs:
 
       - name: Upload review artifacts
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: supply-chain-license-review
           path: artifacts/supply-chain/

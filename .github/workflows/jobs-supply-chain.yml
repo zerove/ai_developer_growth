@@ -134,7 +134,7 @@ jobs:
         esac
     - name: Upload supply chain output
       if: inputs.output != '' && always()
-      uses: actions/upload-artifact@v5
+      uses: actions/upload-artifact@v7
       with:
         name: supply-chain-output
         path: ${{ inputs.output }}

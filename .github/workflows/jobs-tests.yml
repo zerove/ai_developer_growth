@@ -86,7 +86,7 @@ jobs:
         PY
     - name: Upload test report (on failure, for flake/parallel diagnosis)
       if: failure()
-      uses: actions/upload-artifact@v5
+      uses: actions/upload-artifact@v7
       with:
         name: junit-${{ inputs.python-version }}
         path: junit-${{ inputs.python-version }}.xml
@@ -95,7 +95,7 @@ jobs:
     - name: Upload coverage
       id: upload
       if: inputs.python-version == '3.11'
-      uses: actions/upload-artifact@v5
+      uses: actions/upload-artifact@v7
       with:
         name: coverage-data
         # `.coverage` 是隐藏文件: upload-artifact v4 默认跳过以 `.` 开头的文件,

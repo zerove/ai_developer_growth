@@ -102,7 +102,7 @@ jobs:
           | tee "governance-audit-${{ matrix.language }}.log"
     - name: Upload audit artifacts
       if: always()
-      uses: actions/upload-artifact@v5
+      uses: actions/upload-artifact@v7
       with:
         name: governance-audit-report-${{ matrix.language }}
         path: |

@@ -37,7 +37,7 @@ jobs:
         \ }} --lang python --severity ${{ inputs.severity }}\n  exit 1\nfi\n"
     - name: Upload ADG report
       if: always()
-      uses: actions/upload-artifact@v5
+      uses: actions/upload-artifact@v7
       with:
         name: adg-governance-report
         path: adg-report.json

@@ -17,8 +17,8 @@ jobs:
       # 会抛 UnicodeEncodeError → 门禁脚本直接崩。统一用 UTF-8 输出。
       PYTHONIOENCODING: utf-8
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v5
+    - uses: actions/checkout@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: '3.11'
         cache: pip
@@ -46,10 +46,10 @@ jobs:
     name: Baseline Anti-Tamper Check
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
       with:
         fetch-depth: 0
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: '3.11'
         cache: pip
@@ -71,8 +71,8 @@ jobs:
     name: 'Audit Ledger Integrity & Trends'
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v5
+    - uses: actions/checkout@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: '3.11'
     - name: Verify ledger chain and trend alerts

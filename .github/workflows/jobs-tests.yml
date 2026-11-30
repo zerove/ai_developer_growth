@@ -14,11 +14,11 @@ jobs:
     # job 级 timeout-minutes 仍作为兜底。测试在 -n auto 下约 3-5 分钟，30 分钟留足余量。
     timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
       with:
         # 完整历史: 部分测试断言 git log 条数/提交信息(浅克隆只有 1 个提交 → 必失败)
         fetch-depth: 0
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: ${{ inputs.python-version }}
         cache: pip
@@ -86,7 +86,7 @@ jobs:
         PY
     - name: Upload test report (on failure, for flake/parallel diagnosis)
       if: failure()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       with:
         name: junit-${{ inputs.python-version }}
         path: junit-${{ inputs.python-version }}.xml
@@ -95,7 +95,7 @@ jobs:
     - name: Upload coverage
       id: upload
       if: inputs.python-version == '3.11'
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       with:
         name: coverage-data
         # `.coverage` 是隐藏文件: upload-artifact v4 默认跳过以 `.` 开头的文件,

@@ -30,11 +30,11 @@ jobs:
     name: Governance Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           # 完整历史: 治理审计跑测试套件, test_release 等依赖 git log 条数与既有 tag.
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Install dependencies
@@ -65,8 +65,8 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.schedule == '0 9 * * 1' || github.event.inputs.audit_type == 'weekly'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Scan case studies
@@ -79,8 +79,8 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.schedule == '0 10 1 * *' || github.event.inputs.audit_type == 'monthly'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       # 以下步骤是"尽力而为"的报告/采集类任务：失败不应让整条流水线变红，
@@ -100,8 +100,8 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.schedule == '0 10 1 * *' || github.event.inputs.audit_type == 'monthly'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Install dependencies

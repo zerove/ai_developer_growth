@@ -55,10 +55,10 @@ jobs:
     name: Exception Manager
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
       with:
         fetch-depth: 0
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: '3.11'
         cache: pip
@@ -91,7 +91,7 @@ jobs:
         \n    exit 1\n    ;;\nesac\n"
     - name: Upload exception audit
       if: inputs.action == 'audit' && always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       with:
         name: exception-audit
         path: exception-audit.json

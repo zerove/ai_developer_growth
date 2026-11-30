@@ -7,8 +7,8 @@ jobs:
     if: always() && github.repository == 'zerove/ai_developer_growth'
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v5
+    - uses: actions/checkout@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: '3.11'
     - name: Read coverage threshold from pyproject.toml
@@ -25,7 +25,7 @@ jobs:
         print(f"branch_fail_under={adg.get('branch_cov_min', 75)}")
         PY
     - name: Download coverage data
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v5
       with:
         pattern: coverage-data*
         path: coverage-artifacts/
@@ -67,7 +67,7 @@ jobs:
         raise SystemExit(1 if failed else 0)
         PY
     - name: Upload combined
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       with:
         name: combined-coverage
         path: combined-coverage.xml
@@ -81,7 +81,7 @@ jobs:
         diff-cover combined-coverage.xml --compare-branch=origin/$BASE_BRANCH --fail-under=${{ steps.coverage-config.outputs.fail_under }} --html-report diff-cover-report.html || true
     - name: Upload Diff Cover Report
       if: github.event_name == 'pull_request' && always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       with:
         name: diff-cover-report
         path: diff-cover-report.html

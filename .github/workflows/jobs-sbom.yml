@@ -6,13 +6,13 @@ jobs:
     name: SBOM Generation
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v5
+    - uses: actions/checkout@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: '3.11'
     - run: pip install cyclonedx-bom
     - run: cyclonedx-py environment -o sbom.json
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v5
       with:
         name: sbom
         path: sbom.json

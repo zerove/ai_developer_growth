@@ -21,12 +21,12 @@ jobs:
     timeout-minutes: 120
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -111,7 +111,7 @@ jobs:
             --report mutation-scanners-report.txt
 
       - name: Upload scanners_and_models mutation report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: mutation-scanners-report
           path: mutation-scanners-report.txt
@@ -141,14 +141,14 @@ jobs:
             --report mutation-supply-report.txt
 
       - name: Upload mutation report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: mutation-report
           path: mutation-report.txt
           retention-days: 30
 
       - name: Upload supply runner mutation report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: mutation-supply-report
           path: mutation-supply-report.txt

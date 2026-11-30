@@ -15,8 +15,8 @@ jobs:
         example: ${{ fromJson(inputs.examples) }}
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v5
+    - uses: actions/checkout@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: '3.11'
         cache: pip
@@ -37,6 +37,6 @@ jobs:
     name: Validate Examples
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
     - run: pip install pytest
     - run: python -m tools.scripts.validate_example_projects

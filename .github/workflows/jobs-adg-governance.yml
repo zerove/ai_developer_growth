@@ -21,7 +21,7 @@ jobs:
     outputs:
       error-count: ${{ steps.check.outputs.error-count }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
     - name: Install deps
       run: pip install -e .
     - name: Detect language
@@ -37,7 +37,7 @@ jobs:
         \ }} --lang python --severity ${{ inputs.severity }}\n  exit 1\nfi\n"
     - name: Upload ADG report
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       with:
         name: adg-governance-report
         path: adg-report.json

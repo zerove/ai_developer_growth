@@ -20,14 +20,14 @@ jobs:
       matrix:
         language: ${{ fromJson(inputs.languages) }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
       with:
         # 完整历史: 审计作业会跑**完整** pytest 套件, 其中
         # tests/test_release.py::test_get_git_log_real_repo 断言 git log 条数 > 5,
         # 浅克隆只有 1 个提交 → 必失败; 打 tag 的用例同理需要既有 refs。
         # 与 jobs-tests.yml 保持同一前置条件, 避免"同一个套件两套环境"。
         fetch-depth: 0
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: '3.11'
         cache: pip
@@ -102,7 +102,7 @@ jobs:
           | tee "governance-audit-${{ matrix.language }}.log"
     - name: Upload audit artifacts
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       with:
         name: governance-audit-report-${{ matrix.language }}
         path: |

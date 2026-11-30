@@ -17,6 +17,7 @@ def check_python_complexity(
     """Check Python complexity metrics (V2.21 P5-40 拆分: 抽 4 个 _check_* helper)."""
     issues: list[Issue] = []
     thresholds = _extract_thresholds(rules)
+    _check_file_length(lines, filepath, thresholds["max_lines_per_file"], issues)
 
     try:
         source = "\n".join(lines)
@@ -50,7 +51,30 @@ def _extract_thresholds(rules: dict[str, Any]) -> dict[str, int]:
         "max_nesting": thresholds.get("max_nesting_depth", 4),
         "max_params": thresholds.get("max_parameters", 5),
         "max_methods": thresholds.get("max_methods_per_class", 20),
+        "max_lines_per_file": thresholds.get("max_lines_per_file", 300),
     }
+
+
+def _check_file_length(
+    lines: list[str],
+    filepath: str,
+    max_file_lines: int,
+    issues: list[Issue],
+) -> None:
+    """检查单文件行数 (模块级 helper, GOVERNANCE 单文件≤300；可配置 max_lines_per_file)."""
+    total = len(lines)
+    if total > max_file_lines:
+        issues.append(
+            Issue(
+                rule_id="python-too-many-lines-in-file",
+                severity="warning",
+                category="complexity",
+                file=filepath,
+                line=1,
+                message=f"File has {total} lines (max {max_file_lines})",
+                fix_hint="Split into smaller modules",
+            )
+        )
 
 
 def _check_function_lines(

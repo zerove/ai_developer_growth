@@ -24,6 +24,7 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-087-governance-hardening-and-atomic-agent-queue|ADR-087]] | 治理加固、统计单一来源与多 Agent 队列原子持久化 | — | — |
 | [[ADR-086-adr-number-reserved-ranges|ADR-086]] | ADR 编号保留段 | ✅ 已接受 | 2026-11-21 |
 | [[ADR-085-archive-not-in-moc|ADR-085]] | 归档层不纳入 MOC 导航 | ✅ 已接受 | 2026-11-21 |
 | [[ADR-084-config-toml-resilience|ADR-084]] | pyproject.toml 配置加载的链式调用容错 | — | — |

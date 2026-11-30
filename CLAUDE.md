@@ -1,7 +1,7 @@
 # CLAUDE.md - AI Developer Growth Project
 
 ## 项目概览
-这是一个开源知识库，专注于 AI 时代开发者成长方法论。包含 415 篇文档、48 个实践案例、8 个代码示例、81 条 ADR 决策记录，以及 7 个核心治理 Agent。新增 15 个 jcode skills。
+这是一个开源知识库，专注于 AI 时代开发者成长方法论。包含 417 篇文档、48 个实践案例、8 个代码示例、84 条 ADR 决策记录，以及 7 个核心治理 Agent。新增 15 个 jcode skills。
 
 ## 核心结构
 ```
@@ -12,8 +12,8 @@ ai_developer_growth/
 ├── ROADMAP.md             # 路线图
 ├── UBIQUITOUS_LANGUAGE.md # 领域术语表
 ├── agents/                # 7 个 Agent 定义
-├── docs/                  # 415 篇文档
-│   ├── case-studies/     # 48 个实践案例（MkDocs 构建）
+├── docs/                  # 417 篇文档
+│   ├── docs/case-studies/     # 48 个实践案例（MkDocs 构建）
 │   ├── efficiency/        # 效率相关
 │   ├── learning/          # 学习相关
 │   ├── tools/             # 工具相关
@@ -151,7 +151,7 @@ Agent 定义必须包含：
 - AI 回复使用中文，非必要不夹杂英文单词
 - 注释、文档使用中文
 - 仅在代码标识符、API 名称、技术术语等必须使用英文的场景下使用英文
-- Git commit message 使用中文，如 `feat: 添加自动修复引擎`
+- Git commit message `type(scope): 中文描述`，如 `feat(rules): 添加自动修复引擎`
 
 ## 注意事项
 - 所有文档使用 Wikilink 格式：`[[docs/MOC|显示文本]]`

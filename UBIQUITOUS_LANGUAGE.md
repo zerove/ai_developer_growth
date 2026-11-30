@@ -10,7 +10,7 @@
 |------|------|------|----------|
 | 知识库 | Knowledge Base | 以文档和案例为核心的知识资产集合，非代码产品 | 项目定位、README |
 | 方法论 | Methodology | 可复用的实践模式和工作流程 | docs/efficiency/ |
-| 案例研究 | Case Study | 真实项目的 AI 协作开发记录，包含效率数据 | case-studies/ |
+| 案例研究 | Case Study | 真实项目的 AI 协作开发记录，包含效率数据 | docs/case-studies/ |
 | 参考实现 | Reference Implementation | 用于验证方法论的代码实现，非核心产品 | examples/ |
 
 ---

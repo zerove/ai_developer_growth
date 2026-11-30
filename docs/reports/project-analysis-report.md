@@ -6,6 +6,9 @@ tags: ['项目深度分析报告', '生成时间', '分析范围', '全项目架
 difficulty: 基础
 ---
 
+> ⚠️ **本报告已过时**（生成于 2026-07-26，数据如“407 文档 / 2370 测试 / 10 ADR / 17 作业”均已漂移）。当前权威数字请以 `make stats` / `python -m tools.scripts.update_stats --json` 与 `CONTEXT.md` / `README.md` 为准。
+
+
 # AI Developer Growth 项目深度分析报告
 
 > **生成时间**: 2026-07-26

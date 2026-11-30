@@ -144,3 +144,15 @@ ruff_report.txt
 # helm dependency build 的下载产物 (Chart.lock 已锁定精确版本 + 远程仓库,
 # `helm dep build` 可完整重建; 仓库内无任何代码/脚本/CI 引用这些文件)
 helm/jcode-platform/charts/*.tgz
+
+# 多 Agent 队列运行时产物（multi-agent-orch.py 原子写，不入库）
+.jcode/queue.json
+.jcode/queue.json.lock
+.jcode/queue.json.tmp
+
+# JCode hooks 备份产物
+.jcode/hooks.json.bak
+
+# 用户本地 scratch（非项目源码，忽略以免污染 lint/stats）
+test_lang.py
+result.txt

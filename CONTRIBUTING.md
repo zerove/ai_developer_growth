@@ -18,7 +18,7 @@
 
 **提交流程**:
 1. Fork 本仓库
-2. 创建案例文件: `case-studies/your-case-study.md`
+2. 创建案例文件: `docs/case-studies/your-case-study.md`
 3. 参考模板: `.github/ISSUE_TEMPLATE/case-study.md`
 4. 提交 PR，选择"案例提交"类型
 
@@ -34,7 +34,7 @@
 - [ ] 关键洞察质量
 - [ ] 适用场景明确性
 
-通过后自动合并并更新知识库索引 (INDEX.md、MOC.md、工具矩阵)。
+通过后自动合并并更新知识库索引 (docs/MOC.md、MOC.md、工具矩阵)。
 
 ---
 
@@ -258,7 +258,7 @@ ruff check .
 ruff format .
 
 # 类型检查
-mypy .
+mypy tools .jcode ai-dev-framework/src
 
 # 运行测试
 pytest
@@ -292,7 +292,7 @@ pytest --cov=. --cov-report=term-missing
 ### Commit Message
 
 ```
-<type>: <subject>
+<type>(<scope>): <中文描述>
 
 <body>
 
@@ -310,11 +310,11 @@ pytest --cov=. --cov-report=term-missing
 
 **示例**:
 ```
-feat: add new case study for Cursor collaboration
+feat(case): 添加 Cursor 协作实践案例
 
-- Added case study: AI-assisted refactoring
-- Included efficiency metrics
-- Added key insights and applicable scenarios
+- 新增案例: AI 辅助重构
+- 包含效率指标
+- 总结关键洞察与适用场景
 
 Closes #123
 ```

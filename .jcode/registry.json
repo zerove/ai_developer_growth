@@ -22,22 +22,24 @@
         "validate": {
           "description": "验证新提交案例",
           "command": "python -m tools.scripts.validate_case_study --path {file}",
-          "args": ["file"],
+          "args": [
+            "file"
+          ],
           "output": "markdown"
         },
         "sync": {
           "description": "同步工具矩阵",
           "command": "python -m tools.scripts.update_ai_tool_matrix",
           "output": "markdown"
-        },
-        "update-moc": {
-          "description": "更新知识图谱（尚未实现）",
-          "command": "python .jcode/scripts/knowledge-curator.py update-moc",
-          "output": "markdown"
         }
       },
       "triggers": {
-        "on_file_change": ["case-studies/**", "docs/**", "INDEX.md", "MOC.md"],
+        "on_file_change": [
+          "case-studies/**",
+          "docs/**",
+          "INDEX.md",
+          "MOC.md"
+        ],
         "on_pr": true,
         "scheduled": "0 10 * * 1"
       }
@@ -156,13 +158,17 @@
         "validate": {
           "description": "验证社区案例",
           "command": "python -m tools.scripts.validate_case_study --path {file}",
-          "args": ["file"],
+          "args": [
+            "file"
+          ],
           "output": "markdown"
         },
         "generate-adr": {
           "description": "从 PR 生成 ADR",
           "command": "python -m tools.scripts.adr_generator --pr {pr_number}",
-          "args": ["pr_number"],
+          "args": [
+            "pr_number"
+          ],
           "output": "markdown"
         },
         "leaderboard": {
@@ -211,7 +217,12 @@
         }
       },
       "triggers": {
-        "on_file_change": ["docs/efficiency/ai-*.md", "GOVERNANCE.md", "INDEX.md", "CLAUDE.md"],
+        "on_file_change": [
+          "docs/efficiency/ai-*.md",
+          "GOVERNANCE.md",
+          "INDEX.md",
+          "CLAUDE.md"
+        ],
         "on_pr": true,
         "scheduled": "0 8 * * 1"
       }
@@ -370,7 +381,9 @@
         "generate": {
           "description": "为指定语言生成规则（交互式，agent 基于知识生成）",
           "command": "adg-dev generate-rules {language} [--file sample.ext] [--force]",
-          "args": ["language"],
+          "args": [
+            "language"
+          ],
           "output": "yaml"
         },
         "list": {
@@ -386,74 +399,129 @@
       },
       "triggers": {}
     },
-  "ai-native-workflow": {
-    "name": "ai-native-workflow",
-    "display_name": "AI-Native 工作流",
-    "description": "AI-Native SDLC 主管道：DoR 门禁、语义图、架构防护、swarm TDD、红队扫描、运行时验证、审计台账",
-    "version": "1.0.0",
-    "author": "ai-developer-growth",
-    "entry_point": "tools/scripts/jcode_cross_platform_runner.py",
-    "actions": {
-      "run": {
-        "description": "执行完整 AI-Native 工作流管道",
-        "command": "python -m tools.scripts.jcode_cross_platform_runner workflow-ai-native",
-        "output": "text"
+    "ai-native-workflow": {
+      "name": "ai-native-workflow",
+      "display_name": "AI-Native 工作流",
+      "description": "AI-Native SDLC 主管道：DoR 门禁、语义图、架构防护、swarm TDD、红队扫描、运行时验证、审计台账",
+      "version": "1.0.0",
+      "author": "ai-developer-growth",
+      "entry_point": "tools/scripts/jcode_cross_platform_runner.py",
+      "actions": {
+        "run": {
+          "description": "执行完整 AI-Native 工作流管道",
+          "command": "python -m tools.scripts.jcode_cross_platform_runner workflow-ai-native",
+          "output": "text"
+        }
+      }
+    },
+    "init-governance": {
+      "name": "init-governance",
+      "display_name": "治理初始化",
+      "description": "一键初始化当前项目的 ADG 治理配置：.jcode/config.yml、.jcode/hooks.json、.pre-commit-config.yaml",
+      "version": "1.0.0",
+      "author": "ai-developer-growth",
+      "entry_point": "scripts/install-governance.py",
+      "actions": {
+        "init": {
+          "description": "安装治理配置与预提交钩子",
+          "command": "python scripts/install-governance.py --path .",
+          "output": "text"
+        }
       }
     }
-  },
-  "init-governance": {
-    "name": "init-governance",
-    "display_name": "治理初始化",
-    "description": "一键初始化当前项目的 ADG 治理配置：.jcode/config.yml、.jcode/hooks.json、.pre-commit-config.yaml",
-    "version": "1.0.0",
-    "author": "ai-developer-growth",
-    "entry_point": "scripts/install-governance.py",
-    "actions": {
-      "init": {
-        "description": "安装治理配置与预提交钩子",
-        "command": "python scripts/install-governance.py --path .",
-        "output": "text"
-      }
-    }
-  }
   },
   "workflows": {
     "pr-review": {
       "description": "PR 审查工作流",
       "steps": [
-        { "skill": "governance-auditor", "action": "full" },
-        { "skill": "knowledge-curator", "action": "validate", "condition": "files_contain('case-studies/')" },
-        { "skill": "community-catalyst", "action": "triage" }
+        {
+          "skill": "governance-auditor",
+          "action": "full"
+        },
+        {
+          "skill": "knowledge-curator",
+          "action": "validate",
+          "condition": "files_contain('case-studies/')"
+        },
+        {
+          "skill": "community-catalyst",
+          "action": "triage"
+        }
       ]
     },
     "weekly-maintenance": {
       "description": "每周维护工作流",
       "steps": [
-        { "skill": "governance-auditor", "action": "full" },
-        { "skill": "knowledge-curator", "action": "scan" },
-        { "skill": "knowledge-curator", "action": "audit" },
-        { "skill": "quality-snapshot", "action": "trend" },
-        { "skill": "workflow-optimizer", "action": "report" }
+        {
+          "skill": "governance-auditor",
+          "action": "full"
+        },
+        {
+          "skill": "knowledge-curator",
+          "action": "scan"
+        },
+        {
+          "skill": "knowledge-curator",
+          "action": "audit"
+        },
+        {
+          "skill": "quality-snapshot",
+          "action": "trend"
+        },
+        {
+          "skill": "workflow-optimizer",
+          "action": "report"
+        }
       ]
     },
     "release-prep": {
       "description": "发布准备工作流",
       "steps": [
-        { "skill": "governance-auditor", "action": "full" },
-        { "skill": "governance-auditor", "action": "audit-sdlc" },
-        { "skill": "knowledge-curator", "action": "scan" },
-        { "skill": "knowledge-curator", "action": "audit" },
-        { "skill": "quality-snapshot", "action": "multi" },
-        { "skill": "workflow-optimizer", "action": "report" },
-        { "skill": "community-catalyst", "action": "leaderboard" }
+        {
+          "skill": "governance-auditor",
+          "action": "full"
+        },
+        {
+          "skill": "governance-auditor",
+          "action": "audit-sdlc"
+        },
+        {
+          "skill": "knowledge-curator",
+          "action": "scan"
+        },
+        {
+          "skill": "knowledge-curator",
+          "action": "audit"
+        },
+        {
+          "skill": "quality-snapshot",
+          "action": "multi"
+        },
+        {
+          "skill": "workflow-optimizer",
+          "action": "report"
+        },
+        {
+          "skill": "community-catalyst",
+          "action": "leaderboard"
+        }
       ]
     },
     "quick-health": {
       "description": "快速健康检查工作流",
       "steps": [
-        { "skill": "quality-snapshot", "action": "take" },
-        { "skill": "feedback-stats", "action": "stats" },
-        { "skill": "governance-auditor", "action": "lint" }
+        {
+          "skill": "quality-snapshot",
+          "action": "take"
+        },
+        {
+          "skill": "feedback-stats",
+          "action": "stats"
+        },
+        {
+          "skill": "governance-auditor",
+          "action": "lint"
+        }
       ]
     }
   }

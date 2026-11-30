@@ -71,7 +71,7 @@ python .jcode/scripts/hooks_runner.py on_pr
 - 测试: pytest
 
 ### 分支策略
-- `main`: 稳定版本
+- `master`: 稳定版本
 - `feature/*`: 新功能
 - `fix/*`: 修复
 

@@ -9,7 +9,7 @@
 > - 回复、注释、文档、提交信息默认中文；代码标识符与技术术语保留英文
 > - 提交信息格式：`type(scope): 中文描述`（允许类型：feat/fix/refactor/docs/test/...）
 > - 代码风格：Python 走 ruff + mypy + pytest 门禁
-> - 分支策略：`main` / `feature/*` / `fix/*`
+> - 分支策略：`master` / `feature/*` / `fix/*`
 
 本项目中的所有 agent 定义，按职责分类索引。
 

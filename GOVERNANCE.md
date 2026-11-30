@@ -93,7 +93,7 @@ agent-name: kebab-case 命名 (如: code-reviewer)
 
 **检查项**:
 - [ ] README.md 已更新 (如有新 agent)
-- [ ] INDEX.md 已更新 (如有新文档)
+- [ ] docs/MOC.md 已更新 (如有新文档)
 - [ ] CONTEXT.md 已更新 (如有状态变化)
 - [ ] ADR.md 已更新 (如有架构决策)
 
@@ -129,7 +129,7 @@ agent-name: kebab-case 命名 (如: code-reviewer)
 |------|------|
 | 错误处理 | 使用自定义 Error 类型，禁止 `unwrap()`/`expect()` |
 | 类型安全 | 禁止 `as any` / `@ts-ignore` / `@ts-expect-error` |
-| 文件大小 | 单文件不超过 300 行 |
+| 文件大小 | 建议单文件不超过 300 行（当前门禁仅强制单函数 ≤50 行与圈复杂度 ≤10，单文件行数不做硬性检查） |
 | 函数大小 | 单函数不超过 50 行 |
 | 测试覆盖 | 核心逻辑 > 80% |
 
@@ -189,7 +189,7 @@ refactor(tools): extract common utilities
 | 类型 | 路径 | 用途 |
 |------|------|------|
 | 方法论文档 | `docs/{category}/{name}.md` | 知识沉淀 |
-| 案例研究 | `case-studies/{name}.md` | 实践验证 |
+| 案例研究 | `docs/case-studies/{name}.md` | 实践验证 |
 | Agent 定义 | `agents/{name}.md` | Agent 配置 |
 | 决策记录 | `docs/adr/{id}-{title}.md` | 架构决策 |
 
@@ -346,7 +346,7 @@ AI 辅助开发需要额外的流程规范。以下15个标准文档覆盖了从
 ### 文档检查
 
   -   [ ] README.md 已更新
-  -   [ ] INDEX.md 已更新
+  -   [ ] docs/MOC.md 已更新
   -   [ ] CONTEXT.md 已更新
   -   [ ] ADR.md 已更新 (如有架构决策)
 

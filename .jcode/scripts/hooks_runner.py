@@ -31,7 +31,11 @@ def load_hooks_config() -> dict[str, Any]:
         print(f"❌ 未找到 hooks 配置: {config_path}")
         sys.exit(1)
     with open(config_path, encoding="utf-8") as f:
-        return json.load(f)
+        data = json.load(f)
+        if isinstance(data, list):
+            # 向后兼容：如果 hooks 是列表，则将其作为所有事件的默认 hooks
+            return {"hooks": {"on_commit": data, "on_pr": data, "on_merge": data, "scheduled": data}}
+        return data
 
 
 def _translate_glob(pattern: str, *, path_mode: bool) -> str:
@@ -169,15 +173,23 @@ def run_hook(hook: dict[str, Any], changed_files: list[str] | None = None) -> bo
 def run_event_hooks(event: str, changed_files: list[str] | None = None) -> int:
     """运行事件的 hooks 并返回失败数量"""
     config = load_hooks_config()
-    hooks = config.get("hooks", {}).get(event, [])
+    hooks_cfg = config.get("hooks", {})
+    if isinstance(hooks_cfg, list):
+        # 向后兼容兜底：load_hooks_config 已把 list 转 dict，这里再防一层
+        hooks_cfg = {"on_commit": hooks_cfg, "on_pr": hooks_cfg, "on_merge": hooks_cfg, "scheduled": hooks_cfg}
+    # 修复：防止 hooks.get(event) 返回 None / 非列表
+    event_hooks = hooks_cfg.get(event) or []
+    if not isinstance(event_hooks, list):
+        print(f"❌ 事件 '{event}' 的 hooks 配置不是列表", file=sys.stderr)
+        return 1
 
-    if not hooks:
+    if not event_hooks:
         print(f"ℹ️  事件 '{event}' 无 hooks 配置")
         return 0
 
-    print_section(f"执行 {event} hooks ({len(hooks)} 个)")
+    print_section(f"执行 {event} hooks ({len(event_hooks)} 个)")
     failed = 0
-    for hook in hooks:
+    for hook in event_hooks:
         if not hook.get("enabled", True):
             print(f"⏭️  跳过 {hook.get('name', '?')}: 已禁用")
             continue
@@ -206,6 +218,11 @@ def list_hooks() -> None:
     """列出所有 hooks 配置"""
     config = load_hooks_config()
     hooks = config.get("hooks", {})
+
+    # 强制确保 hooks 是字典
+    if isinstance(hooks, list):
+        print("⚠️  警告: hooks 配置格式为列表，正在使用向后兼容逻辑。")
+        hooks = {"on_commit": hooks, "on_pr": hooks, "on_merge": hooks, "scheduled": hooks}
 
     print_section("jcode Hooks 配置")
     for event, hook_list in hooks.items():

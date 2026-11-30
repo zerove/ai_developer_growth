@@ -24,7 +24,7 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 | 覆盖率 | CI/门禁统一口径 `--cov=tools --cov=.jcode/scripts`，阈值来自 `[tool.adg].cov_min/branch_cov_min`；最近全量实测 **87%**（2026-11-21 `coverage report` 实测，门槛 80%） |
 | 类型检查 | mypy **255 source files** clean（`mypy tools .jcode ai-dev-framework/src`，遵循 `pyproject.toml`）；CI `jobs-type-check.yml` 同口径 |
 | 代码风格 | ruff check + ruff format（`ruff==0.15.17` 锁定；`make check-all`/CI/门禁统一） |
-| ADR 累计 | 83 篇（`docs/adr/ADR-*.md`，与 `update_stats.py` 口径一致；另有 4 个数字编号历史文件 005/007/008/009 未计入，ADR-006 为空号，ADR-040 为追补；最新至 ADR-086） |
+| ADR 累计 | 84 篇（`docs/adr/ADR-*.md`，与 `update_stats.py` 口径一致；另有 4 个数字编号历史文件 005/007/008/009 未计入，ADR-006 为空号，ADR-040 为追补；最新至 ADR-087） |
 
 ## 核心目录
 
@@ -292,69 +292,107 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 
 ---
 
-## 更新记录: 2026-11-22 13:17:30
+## 更新记录: 2026-11-30 23:38:28
 
 ### 任务
 Git 变更同步
 
 ### 变更摘要
-- 变更文件 2 个 (+73 / -0 行)
-  - .github/workflows/mutation-testing.yml
-  - tests/test_ci_mutation_workflow_contract.py
+- 变更文件 0 个 (+0 / -0 行)
 
-## 更新记录: 2026-11-21 23:31:42
+## 更新记录: 2026-11-30 23:38:28
 
 ### 任务
 Git 变更同步
 
 ### 变更摘要
-- 变更文件 5 个 (+123 / -28 行)
+- 变更文件 0 个 (+0 / -0 行)
+
+## 更新记录: 2026-11-30 23:38:28
+
+### 任务
+Git 变更同步
+
+### 变更摘要
+- 变更文件 28 个 (+689 / -402 行)
+  - .adg/config.yml
+  - .gitignore
+  - .jcode/AGENTS.md
+  - .jcode/config.yml
+  - .jcode/hooks.json
+  - .jcode/registry.json
+  - .jcode/scripts/hooks_runner.py
+  - .jcode/scripts/multi-agent-orch.py
+  - AGENTS.md
+  - CLAUDE.md
   - CONTEXT.md
-  - tests/conftest.py
-  - tests/test_supply_chain_compliance_policy.py
-  - tools/scripts/ai_native_mcp_server.py
-  - tools/scripts/search/tfidf_engine.py
+  - CONTRIBUTING.md
+  - GOVERNANCE.md
+  - Makefile
+  - Makefile.release
+  - README.md
+  - UBIQUITOUS_LANGUAGE.md
+  - agents/community-catalyst.md
+  - agents/governance-auditor.md
+  - agents/knowledge-curator.md
+  - ... 等共 28 个文件
 
-## 更新记录: 2026-11-21 23:27:27
-
-### 任务
-Git 变更同步
-
-### 变更摘要
-- 变更文件 6 个 (+124 / -29 行)
-  - CONTEXT.md
-  - tests/conftest.py
-  - tests/test_supply_chain_compliance_policy.py
-  - tools/scripts/_sc_pypi.py
-  - tools/scripts/ai_native_mcp_server.py
-  - tools/scripts/search/tfidf_engine.py
-
-## 更新记录: 2026-11-21 23:22:38
+## 更新记录: 2026-11-30 23:38:28
 
 ### 任务
 Git 变更同步
 
 ### 变更摘要
-- 变更文件 6 个 (+123 / -29 行)
+- 变更文件 28 个 (+689 / -402 行)
+  - .adg/config.yml
+  - .gitignore
+  - .jcode/AGENTS.md
+  - .jcode/config.yml
+  - .jcode/hooks.json
+  - .jcode/registry.json
+  - .jcode/scripts/hooks_runner.py
+  - .jcode/scripts/multi-agent-orch.py
+  - AGENTS.md
+  - CLAUDE.md
   - CONTEXT.md
-  - tests/conftest.py
-  - tests/test_supply_chain_compliance_policy.py
-  - tools/scripts/_sc_pypi.py
-  - tools/scripts/ai_native_mcp_server.py
-  - tools/scripts/search/tfidf_engine.py
+  - CONTRIBUTING.md
+  - GOVERNANCE.md
+  - Makefile
+  - Makefile.release
+  - README.md
+  - UBIQUITOUS_LANGUAGE.md
+  - agents/community-catalyst.md
+  - agents/governance-auditor.md
+  - agents/knowledge-curator.md
+  - ... 等共 28 个文件
 
-## 更新记录: 2026-11-21 23:17:30
+## 更新记录: 2026-11-30 23:37:46
 
 ### 任务
 Git 变更同步
 
 ### 变更摘要
-- 变更文件 6 个 (+121 / -29 行)
+- 变更文件 28 个 (+689 / -402 行)
+  - .adg/config.yml
+  - .gitignore
+  - .jcode/AGENTS.md
+  - .jcode/config.yml
+  - .jcode/hooks.json
+  - .jcode/registry.json
+  - .jcode/scripts/hooks_runner.py
+  - .jcode/scripts/multi-agent-orch.py
+  - AGENTS.md
+  - CLAUDE.md
   - CONTEXT.md
-  - tests/conftest.py
-  - tests/test_supply_chain_compliance_policy.py
-  - tools/scripts/_sc_pypi.py
-  - tools/scripts/ai_native_mcp_server.py
-  - tools/scripts/search/tfidf_engine.py
+  - CONTRIBUTING.md
+  - GOVERNANCE.md
+  - Makefile
+  - Makefile.release
+  - README.md
+  - UBIQUITOUS_LANGUAGE.md
+  - agents/community-catalyst.md
+  - agents/governance-auditor.md
+  - agents/knowledge-curator.md
+  - ... 等共 28 个文件
 
 <!-- 滚动窗口: 已自动裁剪 1 条旧更新记录 -->

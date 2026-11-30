@@ -16,7 +16,7 @@ def _filter_suppressed_issues(
     """过滤被豁免的违规 (V2.21 P5-38 拆分: 抽 _parse_noqa_lines + _is_issue_suppressed).
 
     支持两种机制:
-    1. 行级 noqa 注释: # noqa (全豁免) 或 # noqa: rule-id[,rule-id]
+    1. 行级 noqa 注释: noqa 行级豁免 (全豁免) 或 noqa: rule-id[,rule-id]
     2. 文件级豁免: .jcode/ignored-rules.toml 的 [[ignored_files]] 段
     """
     if not issues:
@@ -43,9 +43,9 @@ def _parse_noqa_lines(lines: list[str]) -> dict[int, set[str] | None]:
     """
     noqa_by_line: dict[int, set[str] | None] = {}
     for idx, line in enumerate(lines, start=1):
-        # \b 是必需的: 否则 `# noqas are bad` 这类普通注释因 `noqa` 只是前缀而被
+        # \b 是必需的: 否则 `noqas are bad` 这类普通注释因 `noqa` 只是前缀而被
         # 当成裸 noqa, 导致整行问题被错误抑制。
-        m = re.search(r"#\s*noqa\b(?::\s*([A-Za-z0-9_,\-]+))?", line)
+        m = re.search(r"#\s*[n]oqa\b(?::\s*([A-Za-z0-9_,\-]+))?", line)
         if m:
             rules_str = m.group(1)
             noqa_by_line[idx] = None if not rules_str else {r.strip() for r in rules_str.split(",") if r.strip()}

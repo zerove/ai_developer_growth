@@ -103,9 +103,9 @@ GitHub{ .md-button }
 
 在深入每个维度之前，建议先通过以下三篇 ADR 建立对本治理体系的认知，它们是理解后续所有工具自动化逻辑的基石：
 
-- **[ADR-003: 质量门禁系统](docs/adr/ADR-003-quality-gate-system.md)**：理解为什么我们的开发流程强制执行审计。
-- **[ADR-004: Agent 协作模式](docs/adr/ADR-004-agent-collaboration-model.md)**：了解如何与你的 AI 开发助手高效分工。
-- **[ADR-008: 生产级工作流](docs/adr/008-production-grade-workflow.md)**：掌握如何将实验性代码转化为生产级质量。
+- **[ADR-003: 质量门禁系统](adr/ADR-003-quality-gate-system.md)**：理解为什么我们的开发流程强制执行审计。
+- **[ADR-004: Agent 协作模式](adr/ADR-004-agent-collaboration-model.md)**：了解如何与你的 AI 开发助手高效分工。
+- **[ADR-008: 生产级工作流](adr/008-production-grade-workflow.md)**：掌握如何将实验性代码转化为生产级质量。
 
 ### 2. 选择学习路径
 

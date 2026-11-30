@@ -82,6 +82,7 @@ bandit-report.json
 .jcode/*
 !.jcode/skills/
 !.jcode/PROJECT.md
+!.jcode/DEV_WORKFLOW.md
 !.jcode/SWARM.md
 !.jcode/hooks/
 !.jcode/hooks.json

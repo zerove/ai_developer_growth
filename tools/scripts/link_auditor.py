@@ -4,6 +4,23 @@ import os
 import re
 import sys
 
+# 不扫描这些目录（虚拟环境/缓存/VCS 产物里的 .md 不是知识库，且会破坏断链判定）
+EXCLUDED_DIRS = {
+    ".venv",
+    ".git",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".hypothesis",
+    ".cache",
+    ".tox",
+    "node_modules",
+    ".nox",
+    ".eggs",
+    "site-packages",
+    ".semantic_graph.json",
+}
+
 
 def _build_index(directory: str) -> dict[str, str]:
     """Build a lookup map of all .md files in the vault.
@@ -14,7 +31,8 @@ def _build_index(directory: str) -> dict[str, str]:
       - relative dir path (for directory wikilinks)
     """
     index: dict[str, str] = {}
-    for root, _, files in os.walk(directory):
+    for root, dirs, files in os.walk(directory):
+        dirs[:] = [d for d in dirs if d not in EXCLUDED_DIRS and not d.startswith(".venv")]
         for f in files:
             if not f.endswith(".md"):
                 continue
@@ -90,7 +108,8 @@ def find_broken_links(directory: str) -> list[tuple[str, str]]:
     skip_dirs = {".github/PULL_REQUEST_TEMPLATE", ".opencode"}
     placeholder_pattern = re.compile(r"^[\{\.\\/]+|[\{\.]{2,}")
 
-    for root, _, files in os.walk(directory):
+    for root, dirs, files in os.walk(directory):
+        dirs[:] = [d for d in dirs if d not in EXCLUDED_DIRS and not d.startswith(".venv")]
         if _is_skipped_dir(root, directory, skip_dirs):
             continue
         broken.extend(_scan_markdown_links(root, files, directory, link_pattern, placeholder_pattern, index))
@@ -224,7 +243,8 @@ def find_broken_links_with_index(directory: str, index: dict[str, str]) -> list[
     # 其中的 [[...]] 是日志内容而非文档链接, 扫描它只会让门禁恒红。
     skip_dirs = {".github/PULL_REQUEST_TEMPLATE", ".opencode"}
 
-    for root, _, files in os.walk(directory):
+    for root, dirs, files in os.walk(directory):
+        dirs[:] = [d for d in dirs if d not in EXCLUDED_DIRS and not d.startswith(".venv")]
         rel_root = os.path.relpath(root, directory)
         if any(rel_root.startswith(skip) for skip in skip_dirs):
             continue

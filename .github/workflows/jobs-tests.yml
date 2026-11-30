@@ -44,7 +44,7 @@ jobs:
         print(f"branch_fail_under={adg.get('branch_cov_min', 75)}")
         PY
     - name: Restore coverage cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: .coverage*
         key: ${{ github.repository }}-coverage-${{ inputs.python-version }}-${{ github.sha }}

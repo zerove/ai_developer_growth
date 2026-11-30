@@ -14,7 +14,7 @@ jobs:
         cache-dependency-path: pyproject.toml
     - run: pip install mypy
     - name: Restore mypy cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: .mypy_cache
         key: ${{ github.repository }}-mypy-${{ hashFiles('tools/**/*.py', '.jcode/scripts/**/*.py', 'ai-dev-framework/src/**/*.py', 'pyproject.toml') }}

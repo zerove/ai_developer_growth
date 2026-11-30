@@ -21,7 +21,7 @@ WORKFLOWS_DIR = ROOT / ".github" / "workflows"
 #: 允许使用的第三方 action 引用 (本地 ./ 复用工作流不在此列)
 ALLOWED_ACTION_REFS = {
     "actions/attest-build-provenance@v2",
-    "actions/cache@v4",
+    "actions/cache@v6",
     "actions/checkout@v5",
     "actions/dependency-review-action@v4",
     "actions/deploy-pages@v4",

@@ -171,7 +171,7 @@ jobs:
           fi
           cat release_notes.md
       - name: Create release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: dist/*
           body_path: release_notes.md
@@ -191,7 +191,7 @@ jobs:
       contents: write
     steps:
       - name: Update latest release tag
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const tag = context.ref.replace('refs/tags/', '');

@@ -20,28 +20,26 @@ WORKFLOWS_DIR = ROOT / ".github" / "workflows"
 
 #: 允许使用的第三方 action 引用 (本地 ./ 复用工作流不在此列)
 ALLOWED_ACTION_REFS = {
-    "actions/attest-build-provenance@v2",
+    "actions/attest-build-provenance@v4",
     "actions/cache@v6",
     "actions/checkout@v5",
-    "actions/dependency-review-action@v4",
-    "actions/deploy-pages@v4",
+    "actions/dependency-review-action@v5",
+    "actions/deploy-pages@v5",
     "actions/download-artifact@v8",
-    "actions/github-script@v7",
-    "actions/setup-go@v5",
-    "actions/setup-java@v4",
-    "actions/setup-node@v4",
+    "actions/github-script@v8",
+    "actions/setup-go@v6",
+    "actions/setup-java@v5",
+    "actions/setup-node@v5",
     "actions/setup-python@v6",
     "actions/upload-artifact@v7",
-    "actions/upload-pages-artifact@v3",
+    "actions/upload-pages-artifact@v5",
     "dtolnay/rust-toolchain@stable",
     "github/codeql-action/upload-sarif@v4",
-    "open-policy-agent/setup-opa@v2",
-    "pre-commit/action@v3.0.1",
     "pypa/gh-action-pypi-publish@release/v1",
     "sigstore/cosign-installer@v3.5.0",
     "slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v1.9.0",
-    "softprops/action-gh-release@v2",
-    "tj-actions/changed-files@v45",
+    "softprops/action-gh-release@v3",
+    "tj-actions/changed-files@v47",
 }
 
 #: 上游已删除、曾经把远端流水线打红的 ref —— 再次出现即为回归

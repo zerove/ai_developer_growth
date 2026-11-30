@@ -17,9 +17,12 @@ jobs:
     # tree-sitter; 统计检查需要与标准测试环境一致的可选依赖(否则 collect-only
     # 会跳过部分测试模块, 导致测试用例数口径漂移); uv-lock-sync 钩子还要 uv。
     - run: pip install -e ".[dev-core,dev-semantic,search,dev-integration]"
-    - run: pip install uv
+    - run: pip install uv pre-commit
     # README 统计在 docs-only 变更走 docs-governance, 但“新增/删除测试”只改 .py
     # 时 docs-governance 不触发; 在此补检可在代码 PR 上尽早发现统计漂移。
     - name: Stats drift check (README vs update_stats)
       run: python -m tools.scripts.update_stats --check
-    - uses: pre-commit/action@v3.0.1
+    # 不用 pre-commit/action@v3.0.1：它内部仍使用 actions/cache@v4 (Node20)，
+    # 上游暂无 Node24 版本；这里直接执行等价的 `pre-commit run --all-files`。
+    - name: Run pre-commit
+      run: pre-commit run --all-files --show-diff-on-failure

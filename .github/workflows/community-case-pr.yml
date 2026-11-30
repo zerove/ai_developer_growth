@@ -31,7 +31,7 @@ jobs:
 
       - name: Get changed case study files
         id: changed
-        uses: tj-actions/changed-files@v45
+        uses: tj-actions/changed-files@v47
         with:
           files: docs/case-studies/**/*.md
 
@@ -79,7 +79,7 @@ jobs:
           python -m tools.scripts.contributor_dashboard --format markdown 2>/dev/null | head -50 >> $GITHUB_STEP_SUMMARY || true
 
       - name: Add community label
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         if: success()
         with:
           script: |
@@ -92,7 +92,7 @@ jobs:
 
       - name: Request maintainer review
         if: success()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             github.rest.issues.createComment({

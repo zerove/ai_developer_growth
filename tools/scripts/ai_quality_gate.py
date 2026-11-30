@@ -28,6 +28,9 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
 from tools.scripts._common import walk_files  # noqa: E402
 from tools.scripts.rules_engine import CheckResult, check_directory  # noqa: E402
 
+#: 单文件行数上限（GOVERNANCE：新文件必须 ≤300；存量由 .jcode/baseline.json 棘轮豁免）
+MAX_FILE_LINES = 300
+
 # ──────────────────────────────────────────────────────────
 # 向后兼容函数（供 tests/test_enforcement.py 和 test_enforcement_supplement.py 使用）
 # ──────────────────────────────────────────────────────────
@@ -113,6 +116,17 @@ def check_structure_patterns(filepath: Path) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
     content = filepath.read_text(encoding="utf-8")
     lines = content.split("\n")
+
+    line_count = len(content.splitlines())
+    if line_count > MAX_FILE_LINES:
+        issues.append(
+            {
+                "line": 1,
+                "type": "structure",
+                "message": f"文件超过 {MAX_FILE_LINES} 行 (实际 {line_count} 行)",
+                "code": filepath.name[:60],
+            }
+        )
 
     i = 0
     while i < len(lines):

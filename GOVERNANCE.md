@@ -129,7 +129,7 @@ agent-name: kebab-case 命名 (如: code-reviewer)
 |------|------|
 | 错误处理 | 使用自定义 Error 类型，禁止 `unwrap()`/`expect()` |
 | 类型安全 | 禁止 `as any` / `@ts-ignore` / `@ts-expect-error` |
-| 文件大小 | 建议单文件不超过 300 行（当前门禁仅强制单函数 ≤50 行与圈复杂度 ≤10，单文件行数不做硬性检查） |
+| 文件大小 | 新文件必须 ≤300 行；存量超限文件由 `.jcode/baseline.json` 棘轮豁免，拆分后移除对应条目（`quality-gate` + `baseline recompute` 双重校验，见 ADR-088） |
 | 函数大小 | 单函数不超过 50 行 |
 | 测试覆盖 | 核心逻辑 > 80% |
 

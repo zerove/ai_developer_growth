@@ -172,9 +172,6 @@
     "tools/scripts/adg_cli/core.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/adg_cli/parser.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/adg_cli/check.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },

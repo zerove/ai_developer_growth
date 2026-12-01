@@ -139,9 +139,6 @@
       "structure:文件超过 N 行 (实际 N 行)": 1,
       "structure:函数超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/link_efficiency_cases.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/auto_fix.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },

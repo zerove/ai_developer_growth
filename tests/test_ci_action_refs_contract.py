@@ -36,8 +36,8 @@ ALLOWED_ACTION_REFS = {
     "dtolnay/rust-toolchain@stable",
     "github/codeql-action/upload-sarif@v4",
     "pypa/gh-action-pypi-publish@release/v1",
-    "sigstore/cosign-installer@v3.5.0",
-    "slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v1.9.0",
+    "sigstore/cosign-installer@v4.1.2",
+    "slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0",
     "softprops/action-gh-release@v3",
     "tj-actions/changed-files@v47",
 }

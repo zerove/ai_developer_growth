@@ -28,28 +28,7 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
 
 
 from tools.scripts._common import EXCLUDE_DIRS, EXTENSION_MAP, detect_language_from_file  # noqa: E402, F401
-
-# Framework detection patterns
-FRAMEWORK_PATTERNS: dict[str, list[str]] = {
-    "nextjs": ["next.config.js", "next.config.ts", "pages/", "app/"],
-    "react": ["package.json", "react", "jsx", "tsx"],
-    "vue": ["package.json", "vue", "vue.config.js"],
-    "express": ["package.json", "express", "server.js"],
-    "django": ["manage.py", "settings.py", "wsgi.py", "urls.py"],
-    "fastapi": ["main.py", "fastapi", "uvicorn"],
-    "flask": ["app.py", "flask"],
-    "spring-boot": [
-        "pom.xml",
-        "build.gradle",
-        "SpringApplication",
-        "@SpringBootApplication",
-    ],
-    "rails": ["Gemfile", "rails", "config/application.rb"],
-    "laravel": ["composer.json", "laravel", "artisan"],
-    "dotnet": ["*.csproj", "*.sln", "Program.cs", "Startup.cs"],
-    "go": ["go.mod", "go.sum", "main.go"],
-    "rust": ["Cargo.toml", "Cargo.lock", "src/main.rs"],
-}
+from tools.scripts._detect_language_data import CONFIG_MARKERS, FRAMEWORK_PATTERNS  # noqa: E402, F401
 
 
 def _check_requirements_for_framework(project_dir: Path) -> str | None:
@@ -104,26 +83,6 @@ def detect_framework(project_dir: Path, language: str) -> str | None:
     elif language == "go":
         return detect_framework_from_go_mod(project_dir)
     return None
-
-
-# Config file to language/framework mapping
-CONFIG_MARKERS: dict[str, str | list[str]] = {
-    "tsconfig.json": "typescript",
-    "pyproject.toml": "python",
-    "requirements.txt": "python",
-    "setup.py": "python",
-    "Cargo.toml": "rust",
-    "go.mod": "go",
-    "pom.xml": ["java", "maven"],
-    "build.gradle": ["java", "gradle"],
-    "package.json": ["javascript", "typescript"],
-    "composer.json": "php",
-    "Gemfile": "ruby",
-    "CMakeLists.txt": "cpp",
-    "Makefile": ["c", "cpp"],
-    "docker-compose.yml": "docker",
-    "Dockerfile": "docker",
-}
 
 
 # ----------------------------------------------------------

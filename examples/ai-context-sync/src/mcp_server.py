@@ -10,7 +10,10 @@ from __future__ import annotations
 import os
 import sys
 
-from mcp.server.fastmcp import FastMCP
+try:  # MCP v2
+    from mcp.server.mcpserver import MCPServer
+except ModuleNotFoundError:  # 兼容 MCP v1
+    from mcp.server.fastmcp import FastMCP as MCPServer  # type: ignore[no-redef]
 
 # Add project root to path for imports
 _project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -21,7 +24,7 @@ if _project_root not in sys.path:
 from src.core import AIContextSync
 from src.handlers import register_resources, register_tools
 
-mcp = FastMCP("AI-Context-Sync")
+mcp = MCPServer("AI-Context-Sync")
 
 
 def _get_sync_tool(config: str = ".ai-sync.json", dry_run: bool = False) -> AIContextSync:

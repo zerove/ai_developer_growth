@@ -16,7 +16,7 @@ def register(mcp: object, get_sync_tool: Callable) -> None:
     """Register all resource handlers with the MCP server.
 
     Args:
-        mcp: FastMCP server instance (uses __call__ for decorator protocol).
+        mcp: MCPServer instance (uses __call__ for decorator protocol).
         get_sync_tool: Factory function returning AIContextSync instances.
     """
 

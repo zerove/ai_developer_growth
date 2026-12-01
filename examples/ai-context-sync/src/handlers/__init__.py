@@ -1,7 +1,7 @@
 """Handler registration for AI-Context-Sync MCP server.
 
 Provides register_tools() and register_resources() to attach all
-handlers to a FastMCP instance without circular imports.
+handlers to an MCPServer instance without circular imports.
 """
 
 from __future__ import annotations

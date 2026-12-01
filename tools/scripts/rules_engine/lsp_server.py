@@ -20,6 +20,9 @@ import sys
 from pathlib import Path
 from typing import Any, cast
 
+from tools.scripts.rules_engine._lsp_metadata import EXT_LANG_MAP as EXT_LANG_MAP
+from tools.scripts.rules_engine._lsp_metadata import LANG_MAP as LANG_MAP
+from tools.scripts.rules_engine._lsp_metadata import _create_code_action as _create_code_action
 from tools.scripts.rules_engine.logger import logger
 from tools.scripts.rules_engine.regex_cache import guard_pattern
 
@@ -27,7 +30,6 @@ try:
     from pygls.lsp.server import LanguageServer
     from pygls.lsp.types import (
         CodeAction,
-        CodeActionKind,
         CodeActionParams,
         Diagnostic,
         DiagnosticSeverity,
@@ -37,7 +39,6 @@ try:
         HoverParams,
         Position,
         Range,
-        TextEdit,
     )
 
     HAS_PYGLS = True
@@ -135,33 +136,6 @@ def _check_document(content: str, language: str) -> list[Diagnostic]:
     return diagnostics
 
 
-LANG_MAP = {
-    "python": "python",
-    "javascript": "javascript",
-    "typescript": "typescript",
-    "rust": "rust",
-    "java": "java",
-    "csharp": "csharp",
-    "go": "go",
-    "kotlin": "kotlin",
-    "swift": "swift",
-}
-
-EXT_LANG_MAP = {
-    ".py": "python",
-    ".js": "javascript",
-    ".jsx": "javascript",
-    ".ts": "typescript",
-    ".tsx": "typescript",
-    ".rs": "rust",
-    ".java": "java",
-    ".cs": "csharp",
-    ".go": "go",
-    ".kt": "kotlin",
-    ".swift": "swift",
-}
-
-
 def _setup_did_open(server: LanguageServer) -> None:
     """Set up textDocument/didOpen handler."""
 
@@ -227,28 +201,6 @@ def _setup_hover(server: LanguageServer) -> None:
                 md += f"**Fix:** {rule['fix_hint']}\n"
             return Hover(contents={"kind": "markdown", "value": md})
         return None
-
-
-def _create_code_action(rule: dict[str, Any], diag: Diagnostic, line_text: str, uri: str) -> CodeAction:
-    """Create a code action for a rule fix."""
-    return CodeAction(
-        title=f"Fix: {rule.get('name', rule.get('id', ''))}",
-        kind=CodeActionKind.QuickFix,
-        diagnostics=[diag],
-        edit={
-            "changes": {
-                uri: [
-                    TextEdit(
-                        range=Range(
-                            start=Position(line=diag.range.start.line, character=0),
-                            end=Position(line=diag.range.end.line, character=len(line_text)),
-                        ),
-                        new_text=line_text,  # Placeholder - actual fix requires pattern matching
-                    )
-                ]
-            }
-        },
-    )
 
 
 def _setup_code_actions(server: LanguageServer) -> None:

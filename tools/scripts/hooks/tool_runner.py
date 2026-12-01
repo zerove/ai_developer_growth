@@ -14,6 +14,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from tools.scripts.hooks._language_parser import _parse_languages as _parse_languages
 from tools.scripts.language_registry import (
     EXTENSION_MAP,
     Language,
@@ -287,22 +288,3 @@ def _run_security_multi(args: argparse.Namespace) -> tuple[bool, str]:
         # 兼容模式：默认只检查 Python（向后兼容）
         langs = [Language.PYTHON]
     return _run_basic_check_for_languages(langs, ToolCategory.SECURITY, args.path)
-
-
-def _parse_languages(lang_str: str) -> list[Language]:
-    """解析逗号分隔的语言字符串"""
-    languages = []
-    for part in lang_str.split(","):
-        part = part.strip()
-        if part:
-            try:
-                languages.append(Language(part.lower()))
-            except ValueError:
-                # 尝试别名
-                from tools.scripts.language_registry import LANGUAGE_ALIASES
-
-                if part.lower() in LANGUAGE_ALIASES:
-                    languages.append(LANGUAGE_ALIASES[part.lower()])
-                else:
-                    print(f"  ⚠️  未知语言: {part}，跳过")
-    return languages

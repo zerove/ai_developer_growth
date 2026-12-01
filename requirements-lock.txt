@@ -26,7 +26,7 @@ iniconfig==2.3.0
     # via pytest
 libcst==1.9.0
     # via mutmut
-librt==0.15.0
+librt==0.17.0
     # via mypy
 linkify-it-py==2.2.0
     # via markdown-it-py
@@ -37,7 +37,7 @@ markdown-it-py==4.2.0
     #   mdit-py-plugins
     #   rich
     #   textual
-mdit-py-plugins==0.6.1
+mdit-py-plugins==0.7.0
     # via textual
 mdurl==0.1.2
     # via markdown-it-py

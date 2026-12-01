@@ -30,7 +30,7 @@ dev-core = [
     "pytest-cov>=4.0.0",
     "pytest-rerunfailures>=14.0",
     "pytest-timeout>=2.1.0",
-    "ruff==0.15.17",
+    "ruff==0.17.6",
     "mypy>=1.0.0",
     "pyyaml>=6.0",
 ]
@@ -73,7 +73,7 @@ dev = [
     "pytest-cov>=4.0.0",
     "pytest-rerunfailures>=14.0",
     "pytest-timeout>=2.1.0",
-    "ruff==0.15.17",
+    "ruff==0.17.6",
     "mypy>=1.0.0",
     "pyyaml>=6.0",
     "mutmut>=2.4.0,<3",

@@ -42,9 +42,6 @@
     ".jcode/scripts/governance-auditor.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/fix_engine/__init__.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/benchmarks/__init__.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
@@ -139,16 +136,10 @@
       "structure:文件超过 N 行 (实际 N 行)": 1,
       "structure:函数超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/link_efficiency_cases.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/auto_fix.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
     "tools/scripts/chaos_experiment_runner.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/rule_editor.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
     "tools/scripts/naming_analyzer.py": {
@@ -175,13 +166,7 @@
     "tools/scripts/adg_cli/core.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/adg_cli/parser.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/adg_cli/check.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/rules_engine/ai_rules_generator.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
     "tools/scripts/rules_engine/rule_loader.py": {
@@ -238,9 +223,6 @@
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
     "tools/scripts/hooks/supply_runner.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/hooks/tool_runner.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
     "tools/scripts/hooks/misc_runner.py": {

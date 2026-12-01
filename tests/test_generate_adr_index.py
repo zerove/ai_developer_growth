@@ -89,6 +89,13 @@ class ParseADRTest(unittest.TestCase):
         self.assertEqual(entry.status, "✏️ 已修订")
         self.assertIn("假 0%", entry.title)
 
+    def test_parses_inline_status_and_date(self) -> None:
+        """新 ADR 的行内元数据 '**状态**:/**日期**:' 不能丢失。"""
+        entry = self._parse("ADR-089-split-domain-checks.md")
+        assert entry is not None
+        self.assertEqual(entry.status, "✅ 已接受")
+        self.assertEqual(entry.date, "2026-12-01")
+
     def test_parses_adr_without_status_section(self) -> None:
         """ADR-017 确实没有 '## 状态', 应降级为 '—' 而非报错。"""
         entry = self._parse("ADR-017-py-log-print-downgrade.md")

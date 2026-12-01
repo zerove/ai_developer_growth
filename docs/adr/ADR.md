@@ -14,7 +14,7 @@ updated: 2026-11-21
 
 > ⚠️ **历史编号说明**：ADR-001 ~ ADR-004 及变体 001b/002b 已于 2026-11 恢复（重命名归档文件后回归），
 > ADR-005/007/008/009 为保留编号（无记录，未复用）；ADR-006 为历史空号（已删除未复用），ADR-040 为 2026-10-02 追补。
-> 下方表格覆盖当前磁盘上存在的全部 83 个 `ADR-*.md`，从 ADR-001 开始。
+> 下方表格覆盖当前磁盘上存在的全部 `ADR-*.md`，从 ADR-001 开始。
 
 ---
 
@@ -24,12 +24,13 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
-| [[ADR-088-file-length-ratchet|ADR-088]] | 单文件 300 行限制以棘轮方式接入 quality-gate | — | — |
-| [[ADR-087-governance-hardening-and-atomic-agent-queue|ADR-087]] | 治理加固、统计单一来源与多 Agent 队列原子持久化 | — | — |
+| [[ADR-089-split-domain-checks|ADR-089]] | 拆分 hooks/domain_checks.py 以落实单文件 300 行限制 | ✅ 已接受 | 2026-12-01 |
+| [[ADR-088-file-length-ratchet|ADR-088]] | 单文件 300 行限制以棘轮方式接入 quality-gate | ✅ 已接受 | 2026-12-01 |
+| [[ADR-087-governance-hardening-and-atomic-agent-queue|ADR-087]] | 治理加固、统计单一来源与多 Agent 队列原子持久化 | ✅ 已接受 | 2026-11-30 |
 | [[ADR-086-adr-number-reserved-ranges|ADR-086]] | ADR 编号保留段 | ✅ 已接受 | 2026-11-21 |
 | [[ADR-085-archive-not-in-moc|ADR-085]] | 归档层不纳入 MOC 导航 | ✅ 已接受 | 2026-11-21 |
-| [[ADR-084-config-toml-resilience|ADR-084]] | pyproject.toml 配置加载的链式调用容错 | — | — |
-| [[ADR-083-sys-path-shadowing|ADR-083]] | 防范 sys.path 顺序导致的模块遮蔽 | — | — |
+| [[ADR-084-config-toml-resilience|ADR-084]] | pyproject.toml 配置加载的链式调用容错 | ✅ 已接受 | 2026-08-27 |
+| [[ADR-083-sys-path-shadowing|ADR-083]] | 防范 sys.path 顺序导致的模块遮蔽 | ❌ 已废弃 | 2026-08-27 |
 | [[ADR-082-adg-check-uses-checkstore-cache|ADR-082]] | adg check 引入 CheckStore 文件级增量缓存 | ✅ 已接受 | 2026-11-12 |
 | [[ADR-081-auto-fix-must-only-change-reported-occurrence|ADR-081]] | 自动修复必须只改上报的那一处命中 | ✅ 已接受 | 2026-11-12 |
 | [[ADR-080-canonical-rule-id-prefix|ADR-080]] | 规则 ID 前缀必须来自共享规范映射，不得由语言名截断推导 | ✅ 已接受 | 2026-10-28 |
@@ -103,9 +104,9 @@ updated: 2026-11-21
 | [[ADR-012-vector-rag-not-core|ADR-012]] | 向量 RAG 不作为 ai_developer_growth 检索核心 | ✅ 已接受 | — |
 | [[ADR-011-phase18-ai-native-dialogue-community-cleanup|ADR-011]] | Phase 18 - 对话界面、社区案例清理、AI-Native 生态完善 | 已拆分关闭 (2026-08-29) | — |
 | [[ADR-010-community-growth-infrastructure|ADR-010]] | P2 社区增长基础设施 | ✅ 已通过 | — |
-| [[ADR-004-agent-collaboration-model|ADR-004]] | 多 Agent 协作模型与编排模式 | — | — |
-| [[ADR-003-quality-gate-system|ADR-003]] | 四道质量门禁系统设计 | — | — |
-| [[ADR-002-knowledge-first-restructure|ADR-002]] | 知识优先重构——项目定位重定向 | — | — |
+| [[ADR-004-agent-collaboration-model|ADR-004]] | 多 Agent 协作模型与编排模式 | 已通过 | 2026-07-18 |
+| [[ADR-003-quality-gate-system|ADR-003]] | 四道质量门禁系统设计 | 已通过 | 2026-07-18 |
+| [[ADR-002-knowledge-first-restructure|ADR-002]] | 知识优先重构——项目定位重定向 | 已通过 | 2026-07-18 |
 | [[ADR-002b-refactor-validate-language-rules|ADR-002b]] | 重构 validate_language_rules.py 模块化 | 已通过 | 2026-07-23 |
 | [[ADR-001-enhanced-git-analyzer|ADR-001]] | 增强 Git 变更解析的鲁棒性 | 已通过 | — |
 | [[ADR-001b-language-rules-engine-architecture|ADR-001b]] | 语言规则引擎架构设计 | 已通过 | 2026-07-23 |

@@ -39,6 +39,9 @@ FILENAME_RE = re.compile(r"^ADR-(\d{3})(?P<suffix>[a-z]?)-.+\.md$", re.IGNORECAS
 # 区块末尾不要求一定有下一个 '##' —— 部分 ADR 把 '## 状态' 放在文末。
 STATUS_RE = re.compile(r"^##+\s*状态\s*$(.*?)(?=^##|\Z)", re.MULTILINE | re.DOTALL)
 DATE_RE = re.compile(r"^##+\s*日期\s*$(.*?)(?=^##|\Z)", re.MULTILINE | re.DOTALL)
+# 新 ADR 常用行内元数据: "**状态**: 接受" / "**日期**: 2026-12-01"。
+INLINE_STATUS_RE = re.compile(r"^\s*\*\*\s*状态\s*\*\*\s*[:：]\s*(?P<value>.*?)\s*$", re.MULTILINE)
+INLINE_DATE_RE = re.compile(r"^\s*\*\*\s*日期\s*\*\*\s*[:：]\s*(?P<value>.*?)\s*$", re.MULTILINE)
 # 标题的冒号前可能夹着修饰, 如 "# ADR-013 (修订): 覆盖率报告..."。
 # 必须允许 ')' 与空白, 否则会漏掉这类文件。
 TITLE_RE = re.compile(r"^#\s*(ADR-\d{3}[a-z]?)\s*(?:\([^)]*\))?\s*[:：]\s*(.+?)\s*$", re.MULTILINE)
@@ -122,8 +125,10 @@ def parse_adr(path: Path) -> Entry | None:
 
     number = int(name_match.group(1))
     suffix = name_match.group("suffix").lower()
-    status = _status_badge(_clean_block(STATUS_RE.search(text)))
-    date = _clean_block(DATE_RE.search(text))
+    # 兼容历史 "## 状态/## 日期" 区块, 同时支持新 ADR 的行内元数据。
+    status_raw = _clean_block(STATUS_RE.search(text)) or _clean_block(INLINE_STATUS_RE.search(text))
+    date = _clean_block(DATE_RE.search(text)) or _clean_block(INLINE_DATE_RE.search(text))
+    status = _status_badge(status_raw)
 
     slug = path.stem.split("-", 2)[2] if path.stem.count("-") >= 2 else ""
 

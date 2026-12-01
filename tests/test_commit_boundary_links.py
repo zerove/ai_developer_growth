@@ -172,17 +172,11 @@ class TestStagedFilesHaveNoDanglingLinks:
                     target = m.group(1).split("|")[0].strip()
                     if not target or target.startswith(("http://", "https://", "mailto:")):
                         continue
+                    # 复用提交树解析: 支持文件相对/仓库根/docs vault、同名回退,
+                    # 以及非 Markdown 目标(如 README.md -> LICENSE)。
+                    if _committed_resolve(rel, target, committed, stems):
+                        continue
                     resolved = _resolve(rel, target)
-                    if resolved in committed:
-                        continue
-                    # 同名回退只对**裸文件名**成立: Obsidian 的 [[ADR-078]] 是按
-                    # 文件名在整个 vault 内解析的。但对写了显式路径的链接, 路径是
-                    # 权威的 —— 干净 clone 里 .jcode/AGENTS.md 不存在, 只有根目录
-                    # 的 AGENTS.md, 同名不能互相顶替。
-                    # 少了这个限定, 本用例会漏检真实断链(实测确有: .jcode/AGENTS.md
-                    # 未被跟踪, 却被 staged 的 CONTEXT.md 引用)。
-                    if "/" not in target and Path(target).stem in stems:
-                        continue
                     if _is_gitignored(resolved):
                         continue
                     dangling.append(f"{rel} -> {target}")

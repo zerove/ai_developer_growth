@@ -11,6 +11,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+try:  # python -m tools.scripts.X
+    from tools.scripts import _bootstrap
+except ModuleNotFoundError:  # python tools/scripts/X.py
+    import _bootstrap  # type: ignore[no-redef]  # noqa: F401
+
+from tools.scripts._contributor_case_studies import analyze_case_studies as _analyze_case_studies  # noqa: E402
+
 
 class ContributorDashboard:
     def __init__(self, repo_root: Path = Path(".")) -> None:
@@ -19,49 +26,7 @@ class ContributorDashboard:
 
     def analyze_case_studies(self) -> dict[str, Any]:
         """分析案例研究统计"""
-        cases_dir = self.repo_root / "docs" / "case-studies"
-        if not cases_dir.exists():
-            return {
-                "total": 0,
-                "by_type": {},
-                "by_tool": {},
-                "avg_boost": 0,
-                "max_boost": 0,
-            }
-
-        total = 0
-        by_type: Counter[str] = Counter()
-        by_tool: Counter[str] = Counter()
-        boosts: list[float] = []
-
-        for case_file in cases_dir.glob("*.md"):
-            if case_file.name in ["README.md", "INDEX.md"]:
-                continue
-            content = case_file.read_text(encoding="utf-8")
-            total += 1
-
-            # 提取项目类型
-            type_match = re.search(r"项目类型[：:]\s*([^\n|]+)", content)
-            if type_match:
-                by_type[type_match.group(1).strip()] += 1
-
-            # 提取工具栈
-            tool_match = re.search(r"AI 工具栈[：:]\s*([^\n|]+)", content)
-            if tool_match:
-                by_tool[tool_match.group(1).strip()] += 1
-
-            # 提取效率提升
-            boost_match = re.search(r"效率提升[：:]\s*([\d.]+)x", content)
-            if boost_match:
-                boosts.append(float(boost_match.group(1)))
-
-        return {
-            "total": total,
-            "by_type": dict(by_type),
-            "by_tool": dict(by_tool),
-            "avg_boost": round(sum(boosts) / len(boosts), 1) if boosts else 0,
-            "max_boost": max(boosts) if boosts else 0,
-        }
+        return _analyze_case_studies(self.repo_root / "docs" / "case-studies")
 
     def analyze_tool_matrix(self) -> dict[str, int]:
         """分析工具矩阵"""

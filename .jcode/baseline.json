@@ -63,9 +63,6 @@
     "tools/scripts/audit_to_pr.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/_lang_data_a.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/sync_issues.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },

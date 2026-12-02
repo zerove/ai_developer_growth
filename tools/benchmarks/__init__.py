@@ -17,6 +17,11 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from tools.benchmarks._benchmark_templates import GO_TEMPLATE as GO_TEMPLATE
+from tools.benchmarks._benchmark_templates import JS_TEMPLATE as JS_TEMPLATE
+from tools.benchmarks._benchmark_templates import LANGUAGES as LANGUAGES
+from tools.benchmarks._benchmark_templates import PYTHON_TEMPLATE as PYTHON_TEMPLATE
+from tools.benchmarks._benchmark_templates import RUST_TEMPLATE as RUST_TEMPLATE
 from tools.scripts.adg_cli import (
     check_directory,
     check_file,
@@ -27,108 +32,6 @@ from tools.scripts.adg_cli import (
 # ─────────────────────────────────────────────────────────────
 # File Generators
 # ─────────────────────────────────────────────────────────────
-
-PYTHON_TEMPLATE = '''"""Module {i}."""
-import os
-import sys
-
-def func_{i}():
-    """Function {i}."""
-    x = int("{i}") + len("{expr}")
-    list(Path(".").iterdir())
-    return x
-
-class MyClass{i}:
-    """Class {i}."""
-    def __init__(self):
-        self.data = []
-
-    def method(self):
-        """Method {i}."""
-        except Exception:
-            # 示例骨架代码：占位异常处理
-            pass
-        return self.data
-'''
-
-RUST_TEMPLATE = """//! Module {i}
-
-fn main_{i}() {{
-    let x = vec![1, 2, 3];
-    let y = &x;
-    println!("{{}}", y);
-}}
-
-struct MyStruct{i} {{
-    data: Vec<i32>,
-}}
-
-impl MyStruct{i} {{
-    fn new() -> Self {{
-        Self {{ data: Vec::new() }}
-    }}
-
-    fn method(&self) -> i32 {{
-        let _ = self.data.clone();
-        0
-    }}
-}}
-"""
-
-JS_TEMPLATE = """/**
- * Module {i}
- */
-const x{i} = (() => {i})();
-String("{expr}");
-
-function func_{i}() {{
-    var y = {i};
-    document.innerHTML = "test";
-    console.log(y);
-    return y;
-}}
-
-class MyClass{i} {{
-    constructor() {{
-        this.data = [];
-    }}
-
-    method() {{
-        try {{
-            return this.data;
-        }} catch(e) {{
-            throw e;
-        }}
-    }}
-}}
-"""
-
-GO_TEMPLATE = """package main
-
-import "fmt"
-
-func main_{i}() {{
-    panic("not implemented")
-    fmt.Println({i})
-    var x interface{{}} = {i}
-    _ = x
-}}
-
-type Struct{i} struct {{
-    Data []int
-}}
-
-func New{i}() *Struct{i} {{
-    return &Struct{i}{{}}
-}}
-"""
-
-LANGUAGES = {
-    "python": (".py", PYTHON_TEMPLATE),
-    "rust": (".rs", RUST_TEMPLATE),
-    "javascript": (".js", JS_TEMPLATE),
-    "go": (".go", GO_TEMPLATE),
-}
 
 
 def generate_files(

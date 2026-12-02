@@ -84,9 +84,6 @@
     "tools/scripts/ai_quality_gate.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/_sc_scanners.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/fix_applier.py": {
       "structure:函数超过 N 行 (实际 N 行)": 1
     },

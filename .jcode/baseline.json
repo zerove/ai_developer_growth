@@ -42,9 +42,6 @@
     ".jcode/scripts/governance-auditor.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/benchmarks/__init__.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/chat_integration/__init__.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },

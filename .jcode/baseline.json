@@ -54,9 +54,6 @@
     "tools/scripts/check_ai_annotation.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/_lang_data_b.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/ci_heartbeat.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },

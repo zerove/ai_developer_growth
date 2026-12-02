@@ -26,7 +26,6 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
@@ -38,6 +37,22 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
     import _bootstrap  # type: ignore[no-redef]  # noqa: F401
 
 
+from tools.scripts._ci_heartbeat_alert import ALERT_TITLE_PREFIX as ALERT_TITLE_PREFIX
+from tools.scripts._ci_heartbeat_alert import _alert_title as _alert_title
+from tools.scripts._ci_heartbeat_alert import _issue_body as _issue_body
+from tools.scripts._ci_heartbeat_models import HealthVerdict as HealthVerdict
+from tools.scripts._ci_heartbeat_verdicts import (
+    _local_fallback as _local_fallback,
+)
+from tools.scripts._ci_heartbeat_verdicts import (
+    _no_job_verdict as _no_job_verdict,
+)
+from tools.scripts._ci_heartbeat_verdicts import (
+    _no_steps_verdict as _no_steps_verdict,
+)
+from tools.scripts._ci_heartbeat_verdicts import (
+    _stale_verdict as _stale_verdict,
+)
 from tools.scripts._common import get_project_root, handle_error, print_check, print_section  # noqa: E402
 
 API_ROOT = "https://api.github.com"
@@ -47,18 +62,6 @@ STALE_HOURS = 24
 HTTP_TIMEOUT = 15
 # 告警 Issue 用「前缀 + 工作流名」做去重锚点：同一工作流同一时间只允许存在
 # 一条开放告警，且不同工作流互不覆盖（否则 A 恢复会误关 B 的告警）
-ALERT_TITLE_PREFIX = "CI 心跳: 门禁失效"
-
-
-@dataclass(frozen=True)
-class HealthVerdict:
-    """一次心跳检查的结论。"""
-
-    ok: bool
-    reason: str
-    detail: str = ""
-    run_id: int | None = None
-    ran_at: str | None = None
 
 
 def _parse_ts(value: str) -> datetime | None:
@@ -124,39 +127,6 @@ def _token() -> str:
     return ""
 
 
-def _no_job_verdict(run_id: int, status: str, conclusion: str, created: str, updated: str) -> HealthVerdict:
-    return HealthVerdict(
-        False,
-        "CI 已失效：最近一次 run 产生 0 个 job",
-        f"run #{run_id} 状态 {status}/{conclusion}，时间戳跨度 {created} → {updated}。"
-        "若三者相同，说明 run 被立即拒绝（私有仓库配额耗尽或工作流无法解析）",
-        run_id,
-        created,
-    )
-
-
-def _no_steps_verdict(run_id: int, status: str, conclusion: str, total: int, created: str) -> HealthVerdict:
-    """job 被创建但一步都没执行 → 门禁实际未运行（假绿灯，必须判失效）。"""
-    return HealthVerdict(
-        False,
-        f"CI 已失效：{total} 个 job 一个步骤都没执行",
-        f"run #{run_id} 状态 {status}/{conclusion}：job 被创建但 steps 为空，"
-        "说明 run 在调度阶段即被拒绝（私有仓库 Actions 配额耗尽），门禁实际未运行",
-        run_id,
-        created,
-    )
-
-
-def _stale_verdict(run_id: int, total: int, age_hours: float, stale_hours: int, created: str) -> HealthVerdict:
-    return HealthVerdict(
-        False,
-        f"CI 停滞：{age_hours:.0f} 小时没有新的 run（阈值 {stale_hours}h）",
-        f"最近 run #{run_id}，产出 {total} 个 job",
-        run_id,
-        created,
-    )
-
-
 def check_ci_health(repo: str, token: str, workflow: str, stale_hours: int) -> HealthVerdict:
     """查询最近一次 workflow run，判断门禁是否真的执行过。"""
     if not repo:
@@ -204,16 +174,6 @@ def check_ci_health(repo: str, token: str, workflow: str, stale_hours: int) -> H
     )
 
 
-def _local_fallback() -> HealthVerdict:
-    """无 token 时不静默失败，而是给出可执行的排查指引。"""
-    return HealthVerdict(
-        False,
-        "未配置 GITHUB_TOKEN，无法探测远端 CI",
-        "设置 GITHUB_TOKEN（需 repo 权限）后重试；"
-        "或手动访问 https://github.com/zerove/ai_developer_growth/actions 查看",
-    )
-
-
 def _probe(args: argparse.Namespace) -> HealthVerdict:
     """执行探测，把网络/鉴权异常统一收敛为 HealthVerdict。"""
     token = _token()
@@ -250,45 +210,12 @@ def _render(verdict: HealthVerdict, as_json: bool) -> None:
         print("  因为配额耗尽时 CI 内的任何检测器都会一并死亡。")
 
 
-def _alert_title(workflow: str) -> str:
-    """按工作流生成唯一告警标题，使不同工作流的告警互不干扰。"""
-    return f"{ALERT_TITLE_PREFIX} ({workflow})"
-
-
 def _find_alert_issue(repo: str, token: str, workflow: str) -> int | None:
     """查找该工作流已存在的开放告警 Issue，返回其编号。"""
     query = urllib.parse.quote(f'repo:{repo} is:issue is:open in:title "{_alert_title(workflow)}"')
     result = _api_get(f"/search/issues?q={query}&per_page=1", token)
     items = result.get("items") or []
     return items[0]["number"] if items else None
-
-
-def _issue_body(verdict: HealthVerdict, workflow: str, recovered: bool) -> str:
-    """构造告警 Issue 正文；带检测时间戳，便于判断是否为陈旧告警。"""
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-    state = "已恢复" if recovered else "仍失效"
-    lines = [
-        "由 `make ci-alert` 自动维护，请勿手工关闭。",
-        "",
-        f"- 状态：**{state}**",
-        f"- 工作流：`{workflow}`",
-        f"- 结论：{verdict.reason}",
-        f"- 检测时间：{stamp}",
-    ]
-    if verdict.detail:
-        lines.append(f"- 详情：{verdict.detail}")
-    if verdict.run_id:
-        lines.append(f"- 相关 run：#{verdict.run_id}")
-    lines += [
-        "",
-        "排查顺序：",
-        "1. `make ci-heartbeat` 复现并查看详情",
-        "2. 若提示配额耗尽，检查账户 Actions 用量：https://github.com/settings/billing",
-        "3. 若提示工作流问题，运行 actionlint 检查 `.github/workflows/`",
-        "",
-        "背景见 ADR-057：检测器必须在 CI 之外运行，配额耗尽时 CI 内的检测器会一并死亡。",
-    ]
-    return "\n".join(lines)
 
 
 def _raise_alert(repo: str, token: str, workflow: str, verdict: HealthVerdict) -> str:

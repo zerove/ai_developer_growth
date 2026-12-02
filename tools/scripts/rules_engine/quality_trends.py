@@ -14,165 +14,17 @@ Usage:
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
-from .models import CheckResult
+from ._quality_trend_helpers import _aggregate_results as _aggregate_results
+from ._quality_trend_helpers import _calculate_delta as _calculate_delta
+from ._quality_trend_helpers import _detect_hallucinations as _detect_hallucinations
+from ._quality_trend_helpers import _get_comparison_metrics as _get_comparison_metrics
+from ._quality_trend_helpers import _metric_regression_message as _metric_regression_message
+from ._quality_trend_models import QualitySnapshot as QualitySnapshot
+from ._quality_trend_models import TrendDelta as TrendDelta
+from ._quality_trend_models import TrendReport as TrendReport
 from .store import CheckStore
-
-
-@dataclass
-class QualitySnapshot:
-    """A point-in-time quality measurement."""
-
-    timestamp: float
-    total_files: int
-    total_issues: int
-    errors: int
-    warnings: int
-    info: int
-    categories: dict[str, int] = field(default_factory=dict)
-    rule_counts: dict[str, int] = field(default_factory=dict)
-    languages: dict[str, int] = field(default_factory=dict)
-    semantic_issues: int = 0
-    hallucination_findings: int = 0
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "timestamp": self.timestamp,
-            "total_files": self.total_files,
-            "total_issues": self.total_issues,
-            "errors": self.errors,
-            "warnings": self.warnings,
-            "info": self.info,
-            "categories": self.categories,
-            "rule_counts": self.rule_counts,
-            "languages": self.languages,
-            "semantic_issues": self.semantic_issues,
-            "hallucination_findings": self.hallucination_findings,
-        }
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> QualitySnapshot:
-        return cls(
-            timestamp=data["timestamp"],
-            total_files=data["total_files"],
-            total_issues=data["total_issues"],
-            errors=data.get("errors", 0),
-            warnings=data.get("warnings", 0),
-            info=data.get("info", 0),
-            categories=data.get("categories", {}),
-            rule_counts=data.get("rule_counts", {}),
-            languages=data.get("languages", {}),
-            semantic_issues=data.get("semantic_issues", 0),
-            hallucination_findings=data.get("hallucination_findings", 0),
-        )
-
-
-@dataclass
-class TrendDelta:
-    """Change between two snapshots."""
-
-    metric: str
-    previous: int | float
-    current: int | float
-    change: int | float
-    change_pct: float
-    direction: str  # "improved", "regressed", "unchanged"
-
-
-@dataclass
-class TrendReport:
-    """Report of quality trends over time."""
-
-    snapshot_count: int
-    latest: QualitySnapshot | None
-    deltas: list[TrendDelta] = field(default_factory=list)
-    recommendations: list[str] = field(default_factory=list)
-
-    def has_regressions(self) -> bool:
-        """Check if any metrics regressed."""
-        return any(d.direction == "regressed" for d in self.deltas)
-
-
-def _aggregate_results(results: list[CheckResult]) -> dict[str, Any]:
-    """Aggregate check results into metrics."""
-    categories: dict[str, int] = {}
-    rule_counts: dict[str, int] = {}
-    languages: dict[str, int] = {}
-    errors = warnings = info_count = 0
-    semantic_issues = 0
-
-    for result in results:
-        lang = result.language or "unknown"
-        languages[lang] = languages.get(lang, 0) + 1
-
-        for issue in result.issues:
-            categories[issue.category] = categories.get(issue.category, 0) + 1
-            rule_counts[issue.rule_id] = rule_counts.get(issue.rule_id, 0) + 1
-
-            if issue.severity == "error":
-                errors += 1
-            elif issue.severity == "warning":
-                warnings += 1
-            else:
-                info_count += 1
-
-            if issue.rule_id.startswith("semantic-"):
-                semantic_issues += 1
-
-    return {
-        "categories": categories,
-        "rule_counts": rule_counts,
-        "languages": languages,
-        "errors": errors,
-        "warnings": warnings,
-        "info_count": info_count,
-        "semantic_issues": semantic_issues,
-    }
-
-
-def _detect_hallucinations(dirpath: Path) -> int:
-    """Detect hallucinations and return count."""
-    try:
-        from tools.scripts.rules_engine.hallucination_detector import (
-            detect_hallucinations,
-        )
-
-        h_report = detect_hallucinations(dirpath)
-        return h_report.total_findings
-    except ImportError:
-        return 0
-
-
-def _calculate_delta(prev_val: int, curr_val: int, lower_is_better: bool | None) -> tuple[int, float, str]:
-    """Calculate delta between two values."""
-    change = curr_val - prev_val
-    pct = (change / prev_val * 100) if prev_val > 0 else (100 if change > 0 else 0)
-
-    if lower_is_better is None:
-        direction = "unchanged"
-    elif change < 0:
-        direction = "improved"
-    elif change > 0:
-        direction = "regressed"
-    else:
-        direction = "unchanged"
-
-    return change, pct, direction
-
-
-def _get_comparison_metrics() -> list[tuple[str, str, bool | None]]:
-    """Get list of metrics to compare."""
-    return [
-        ("total_issues", "Total Issues", False),
-        ("errors", "Errors", False),
-        ("warnings", "Warnings", False),
-        ("semantic_issues", "Semantic Issues", False),
-        ("hallucination_findings", "Hallucination Findings", False),
-        ("total_files", "Files Scanned", None),
-    ]
 
 
 def _build_deltas(prev: QualitySnapshot, curr: QualitySnapshot) -> list[TrendDelta]:
@@ -194,17 +46,6 @@ def _build_deltas(prev: QualitySnapshot, curr: QualitySnapshot) -> list[TrendDel
             )
         )
     return deltas
-
-
-def _metric_regression_message(delta: TrendDelta) -> str | None:
-    """回归指标对应的建议文案 (Phase 36c cc 拆分: 从 _generate_recommendations 抽出)."""
-    if delta.metric == "Errors" and delta.change > 0:
-        return f"Errors increased by {delta.change}. Investigate new error patterns."
-    if delta.metric == "Semantic Issues" and delta.change > 0:
-        return f"Semantic issues increased by {delta.change}. Check for new code without proper structure."
-    if delta.metric == "Hallucination Findings" and delta.change > 0:
-        return f"Hallucination patterns increased by {delta.change}. Review recent AI-generated code."
-    return None
 
 
 def _generate_recommendations(deltas: list[TrendDelta]) -> list[str]:

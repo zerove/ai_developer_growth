@@ -32,12 +32,7 @@ def test_total_lines_real_tools_scripts() -> None:
 
 def test_total_lines_specific_file() -> None:
     """特定文件 total_lines 等于实际行数."""
-    # Phase 35 拆分后最大的数据模块 (ast_parser.py 已降为 275 行 facade)
-    f = Path("tools/scripts/_lang_data_a.py")
-    expected_lines = len(f.read_text().splitlines())
-    assert expected_lines > 500  # 确保是大文件
-
-    # 构造含已知行数的临时文件
+    # `_lang_data_a.py` 在 ADR-088 拆分后不再是大文件；此处只验证临时已知行数。
     test_file = Path("tools/scripts/rules_engine/_test_line_count.py")
     test_content = "\n".join(f"line {i}" for i in range(50)) + "\n"
     test_file.write_text(test_content)

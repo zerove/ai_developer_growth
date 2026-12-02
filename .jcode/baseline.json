@@ -57,9 +57,6 @@
     "tools/scripts/sync_issues.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/rule_tracker.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/quality_gate.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },

@@ -17,37 +17,68 @@ AI 代码标注检查器
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from pathlib import Path
 from typing import Any
 
-AI_GENERATED_PATTERN = re.compile(r"#\s*ai-generated:\s*(\S+)\s+(\S+)\s+(.+)")
-AI_ASSISTED_PATTERN = re.compile(r"#\s*ai-assisted:\s*(\S+)\s+(\S+)\s+(.+)")
-AI_REVIEWED_PATTERN = re.compile(r"#\s*ai-reviewed:\s*(\S+)\s+(\S+)")
-AI_GEN_PATTERN = re.compile(r"#\s*\[AI-GEN\]")
-
-# 需要检查的文件类型
-TARGET_EXTENSIONS = {".py", ".js", ".ts", ".jsx", ".tsx", ".rs", ".go", ".java", ".kt"}
-
-# AI 生成注释标识 (detect_ai_generated_functions 使用)
-_AI_GENERATED_INDICATORS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"# AI-generated", re.IGNORECASE),
-    re.compile(r"# Generated with", re.IGNORECASE),
-    re.compile(r"# AI assistant", re.IGNORECASE),
-    re.compile(r"# This code is AI", re.IGNORECASE),
-    re.compile(r"# This function was generated", re.IGNORECASE),
+from ._check_ai_annotation_constants import (
+    _AI_GENERATED_INDICATORS as _AI_GENERATED_INDICATORS,
 )
-_FUNCTION_DEF_RE = re.compile(r"\s*def\s+(\w+)\s*\(")
-_FORWARD_WINDOW = 10  # 注释后多少行内查找函数定义
-
-# 严格模式下需要检查的核心目录 + 头部行数 + 非空阈值
-_STRICT_SCAN_HEADER_LINES = 30
-_STRICT_MIN_CONTENT_LEN = 100
-_STRICT_CORE_PREFIX = "tools/scripts"
-
-# 默认扫描根目录
-_DEFAULT_SCAN_ROOT = "tools/scripts"
+from ._check_ai_annotation_constants import (
+    _DEFAULT_SCAN_ROOT as _DEFAULT_SCAN_ROOT,
+)
+from ._check_ai_annotation_constants import (
+    _FORWARD_WINDOW as _FORWARD_WINDOW,
+)
+from ._check_ai_annotation_constants import (
+    _FUNCTION_DEF_RE as _FUNCTION_DEF_RE,
+)
+from ._check_ai_annotation_constants import (
+    _STRICT_CORE_PREFIX as _STRICT_CORE_PREFIX,
+)
+from ._check_ai_annotation_constants import (
+    _STRICT_MIN_CONTENT_LEN as _STRICT_MIN_CONTENT_LEN,
+)
+from ._check_ai_annotation_constants import (
+    _STRICT_SCAN_HEADER_LINES as _STRICT_SCAN_HEADER_LINES,
+)
+from ._check_ai_annotation_constants import (
+    AI_ASSISTED_PATTERN as AI_ASSISTED_PATTERN,
+)
+from ._check_ai_annotation_constants import (
+    AI_GEN_PATTERN as AI_GEN_PATTERN,
+)
+from ._check_ai_annotation_constants import (
+    AI_GENERATED_PATTERN as AI_GENERATED_PATTERN,
+)
+from ._check_ai_annotation_constants import (
+    AI_REVIEWED_PATTERN as AI_REVIEWED_PATTERN,
+)
+from ._check_ai_annotation_constants import (
+    TARGET_EXTENSIONS as TARGET_EXTENSIONS,
+)
+from ._check_ai_annotation_output import (
+    _build_missing_annotation_issue as _build_missing_annotation_issue,
+)
+from ._check_ai_annotation_output import (
+    _content_has_ai_marker as _content_has_ai_marker,
+)
+from ._check_ai_annotation_output import (
+    _decide_status as _decide_status,
+)
+from ._check_ai_annotation_output import (
+    _has_strict_annotation as _has_strict_annotation,
+)
+from ._check_ai_annotation_output import (
+    _print_issues as _print_issues,
+)
+from ._check_ai_annotation_output import (
+    _print_summary as _print_summary,
+)
+from ._check_ai_annotation_output import (
+    _read_file_or_error as _read_file_or_error,
+)
+from ._check_ai_annotation_scan import _scan_path as _scan_path
 
 
 def has_ai_annotation(content: str) -> bool:
@@ -107,28 +138,6 @@ def detect_ai_generated_functions(content: str) -> list[dict[str, Any]]:
     return results
 
 
-def _read_file_or_error(filepath: Path) -> dict[str, Any] | str:
-    """读取文件, 失败时返回失败 dict, 成功时返回内容字符串.
-
-    V2.19 P3-21 拆分: 从 check_file (B=7) 抽出.
-    """
-    try:
-        return filepath.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return {"passed": False, "issues": ["文件不存在"], "has_annotation": False}
-    except OSError as e:
-        return {"passed": False, "issues": [f"读取失败: {e}"], "has_annotation": False}
-
-
-def _content_has_ai_marker(content: str) -> bool:
-    """检查内容是否包含 AI 生成标记 (复用 _AI_GENERATED_INDICATORS).
-
-    V2.19 P3-21 拆分: 从 check_file (B=7) 抽出.
-    复用 _line_has_ai_indicator 的判定.
-    """
-    return any(p.search(content) for p in _AI_GENERATED_INDICATORS)
-
-
 def check_file(filepath: Path) -> dict[str, Any]:
     """检查单个文件的 AI 标注 (orchestrator).
 
@@ -171,29 +180,6 @@ def fix_file(filepath: Path, model: str = "AI") -> bool:
         return False
 
 
-def _has_strict_annotation(lines: list[str]) -> bool:
-    """扫描文件头部 30 行, 检查是否有 AI 标注 (任一 pattern).
-
-    V2.19 P3-18 拆分: 从 check_strict_mode (B=9) 抽出.
-    """
-    for line in lines[:_STRICT_SCAN_HEADER_LINES]:
-        if AI_GENERATED_PATTERN.match(line) or AI_ASSISTED_PATTERN.match(line) or AI_REVIEWED_PATTERN.match(line):
-            return True
-    return False
-
-
-def _build_missing_annotation_issue(filepath: Path) -> dict[str, Any]:
-    """构造"核心脚本缺少 AI 标注"建议项.
-
-    V2.19 P3-18 拆分: 从 check_strict_mode (B=9) 抽出.
-    """
-    return {
-        "file": str(filepath),
-        "issue": "核心脚本建议添加 AI 标注 (# ai-generated/ai-assisted/ai-reviewed)",
-        "severity": "info",
-    }
-
-
 def check_strict_mode(filepath: Path) -> list[dict[str, Any]]:
     """严格模式：检查所有非空 Python 文件是否有 AI 标注（可选策略）.
 
@@ -218,14 +204,6 @@ def check_strict_mode(filepath: Path) -> list[dict[str, Any]]:
     return [_build_missing_annotation_issue(filepath)]
 
 
-def _scan_path(path: str | Path) -> list[Path]:
-    """递归扫描 path 下后缀在 TARGET_EXTENSIONS 内的文件.
-
-    V2.19 P3-20 拆分: 从 _collect_files (B=8) 抽出.
-    """
-    return [f for f in Path(path).rglob("*") if f.is_file() and f.suffix in TARGET_EXTENSIONS]
-
-
 def _scan_default_root() -> list[Path]:
     """默认扫描 tools/scripts 下所有 .py (排除 __pycache__).
 
@@ -247,15 +225,6 @@ def _collect_files(args: argparse.Namespace) -> list[Path]:
     return _scan_default_root()
 
 
-def _print_issues(result: dict[str, Any]) -> None:
-    """打印 check_file 返回的 issues.
-
-    V2.19 P3-19 拆分: 从 _process_file (B=9) 抽出.
-    """
-    for issue in result["issues"]:
-        print(f"   {issue}")
-
-
 def _try_apply_fix(filepath: Path, args: argparse.Namespace, has_annotation: bool) -> int:
     """尝试自动修复, 打印提示, 返回是否修复 (0/1).
 
@@ -267,24 +236,6 @@ def _try_apply_fix(filepath: Path, args: argparse.Namespace, has_annotation: boo
         return 0
     print(f"   🔧 {filepath.name} - 已自动标注")
     return 1
-
-
-def _decide_status(
-    passed: bool,
-    has_annotation: bool,
-    strict: bool,
-    fix_applied: int,
-) -> tuple[str, int]:
-    """根据 passed / has_annotation / strict 决定 status.
-
-    V2.19 P3-49 拆分: 从 _process_file (B=6) 抽出.
-    规则: pass / warn (strict+无标注) / fail.
-    """
-    if passed and not (strict and not has_annotation):
-        return ("pass", fix_applied)
-    if passed:
-        return ("warn", fix_applied)
-    return ("fail", fix_applied)
 
 
 def _process_file(filepath: Path, args: argparse.Namespace) -> tuple[str, int]:
@@ -301,14 +252,6 @@ def _process_file(filepath: Path, args: argparse.Namespace) -> tuple[str, int]:
         _print_issues(result)
     fix_applied = _try_apply_fix(filepath, args, has_annotation)
     return _decide_status(passed, has_annotation, args.strict, fix_applied)
-
-
-def _print_summary(passed: int, warned: int, failed: int) -> None:
-    """Print summary and exit."""
-    print("\n" + "=" * 60)
-    print(f"  结果: {passed} 通过, {warned} 警告, {failed} 失败")
-    print("=" * 60)
-    sys.exit(1 if failed > 0 else 0)
 
 
 def main() -> int:

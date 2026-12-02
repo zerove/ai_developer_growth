@@ -4,22 +4,18 @@ import os
 import re
 import sys
 
-# 不扫描这些目录（虚拟环境/缓存/VCS 产物里的 .md 不是知识库，且会破坏断链判定）
-EXCLUDED_DIRS = {
-    ".venv",
-    ".git",
-    ".mypy_cache",
-    ".pytest_cache",
-    ".ruff_cache",
-    ".hypothesis",
-    ".cache",
-    ".tox",
-    "node_modules",
-    ".nox",
-    ".eggs",
-    "site-packages",
-    ".semantic_graph.json",
-}
+# ADR-079: 统一路径引导 —— `python -m tools.scripts.X` 与
+# `python tools/scripts/X.py` 均由 _bootstrap 幂等补齐仓库根。
+try:  # python -m tools.scripts.X (根已在 path)
+    from tools.scripts import _bootstrap as _bootstrap  # noqa: F401
+except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
+    import _bootstrap as _bootstrap  # type: ignore[no-redef]  # noqa: F401
+
+from tools.scripts._link_auditor_helpers import EXCLUDED_DIRS as EXCLUDED_DIRS
+from tools.scripts._link_auditor_helpers import _is_skippable_target as _is_skippable_target
+from tools.scripts._link_auditor_helpers import _is_skipped_dir as _is_skipped_dir
+from tools.scripts._link_auditor_helpers import _strip_code_blocks as _strip_code_blocks
+from tools.scripts._link_auditor_helpers import find_moc_unreferenced_indexes as find_moc_unreferenced_indexes
 
 
 def _build_index(directory: str) -> dict[str, str]:
@@ -86,17 +82,6 @@ def _check_target(target: str, index: dict[str, str], directory: str, file_dir: 
     return False
 
 
-def _strip_code_blocks(content: str) -> str:
-    """Remove content inside fenced code blocks to avoid false positives."""
-    # Remove ``` blocks (```...```)
-    content = re.sub(r"```[\s\S]*?```", "", content)
-    # Remove ~~~ blocks (~~~...~~~)
-    content = re.sub(r"~~~[\s\S]*?~~~", "", content)
-    # Remove inline code (`...`)
-    content = re.sub(r"`[^`]+`", "", content)
-    return content
-
-
 def find_broken_links(directory: str) -> list[tuple[str, str]]:
     """Scan directory for .md files, extract [[wikilinks]], report broken ones (V2.22 P6-5 拆分: 抽 _scan_markdown_links + _is_skippable_target)."""
     broken: list[tuple[str, str]] = []
@@ -114,21 +99,6 @@ def find_broken_links(directory: str) -> list[tuple[str, str]]:
             continue
         broken.extend(_scan_markdown_links(root, files, directory, link_pattern, placeholder_pattern, index))
     return broken
-
-
-def _is_skipped_dir(root: str, directory: str, skip_dirs: set[str]) -> bool:
-    """判断目录是否应跳过 (模板目录, 模块级 helper).
-
-    Args:
-        root: 当前遍历的根目录
-        directory: 扫描根目录
-        skip_dirs: 跳过的相对路径集合
-
-    Returns:
-        True 表示应跳过
-    """
-    rel_root = os.path.relpath(root, directory)
-    return any(rel_root.startswith(skip) for skip in skip_dirs)
 
 
 # 捕获 [text](target)但排除图片 ![alt](img)。
@@ -178,23 +148,6 @@ def _scan_markdown_links(
             if not _check_target(target_path, index, directory, root):
                 broken.append((file_path, match.group(1)))
     return broken
-
-
-def _is_skippable_target(target_path: str, placeholder_pattern: re.Pattern[str]) -> bool:
-    """判断 wikilink target 是否应跳过 (外部/锚点/占位符, 模块级 helper).
-
-    Args:
-        target_path: wikilink target 路径
-        placeholder_pattern: 占位符正则
-
-    Returns:
-        True 表示应跳过
-    """
-    if target_path.startswith(("http://", "https://", "#")):
-        return True
-    if placeholder_pattern.match(target_path):
-        return True
-    return False
 
 
 def _scan_markdown_file(
@@ -255,34 +208,6 @@ def find_broken_links_with_index(directory: str, index: dict[str, str]) -> list[
             file_path = os.path.join(root, file)
             broken.extend(_scan_markdown_file(file_path, link_pattern, index, directory, root))
     return broken
-
-
-def find_moc_unreferenced_indexes(directory: str = ".", moc_path: str = "docs/MOC.md") -> list[str]:
-    """返回 docs/MOC.md 未直接引用的层索引 (docs/<层>/README.md)."""
-    docs_dir = os.path.join(directory, "docs")
-    moc_file = os.path.join(directory, moc_path)
-    if not os.path.isfile(moc_file):
-        return []
-
-    with open(moc_file, encoding="utf-8") as f:
-        moc_text = f.read().replace("\\|", "|")
-
-    try:
-        layers = sorted(os.listdir(docs_dir))
-    except OSError:
-        return []
-
-    orphans: list[str] = []
-    for layer in layers:
-        if layer == "archive":
-            # 归档目录收录已停止维护的历史资产, 不是知识层, 不入 MOC 导航
-            continue
-        if not os.path.isfile(os.path.join(docs_dir, layer, "README.md")):
-            continue
-        # MOC 以 [[docs/<层>/README|标题]] 或相对路径引用
-        if f"docs/{layer}/README" not in moc_text and f"{layer}/README" not in moc_text:
-            orphans.append(f"docs/{layer}/README.md")
-    return orphans
 
 
 def check_all_links() -> bool:

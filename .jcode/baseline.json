@@ -96,9 +96,6 @@
     "tools/scripts/hooks_runner.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/link_auditor.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/secret_scanner.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },

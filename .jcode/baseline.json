@@ -120,9 +120,6 @@
     "tools/scripts/config/loader.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/search/tfidf_engine.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/adg_cli/detect.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },

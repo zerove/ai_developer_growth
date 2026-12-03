@@ -67,6 +67,7 @@ UNSAFE_PATTERNS: list[UnsafePattern] = [
             "ai_quality_gate.py",
             "rule_editor.py",
             "hallucination_detector.py",
+            "_hallucination_patterns.py",
             "fix_heuristics.py",
         ],
     ),
@@ -79,6 +80,7 @@ UNSAFE_PATTERNS: list[UnsafePattern] = [
             "ai_quality_gate.py",
             "rule_editor.py",
             "hallucination_detector.py",
+            "_hallucination_patterns.py",
             "fix_heuristics.py",
         ],
     ),
@@ -88,6 +90,7 @@ UNSAFE_PATTERNS: list[UnsafePattern] = [
         exclude_files=[
             "generate_fixes.py",
             "hallucination_detector.py",
+            "_hallucination_patterns.py",
             "fix_heuristics.py",
             "auto_fix.py",
         ],
@@ -105,7 +108,7 @@ UNSAFE_PATTERNS: list[UnsafePattern] = [
         # 导致排除永远先命中并 continue —— 这条规则从此永不触发（死规则），
         # 恰好掩盖了它本该检出的不安全反序列化。改为只靠 exclude_files 排除
         # 规则定义文件里描述该模式的字符串字面量。
-        exclude_files=["generate_fixes.py", "hallucination_detector.py", "auto_fix.py"],
+        exclude_files=["generate_fixes.py", "hallucination_detector.py", "_hallucination_patterns.py", "auto_fix.py"],
     ),
 ]
 
@@ -476,6 +479,7 @@ _EXCLUDE_FROM_UNSAFE_AUDIT = {
     "fix_heuristics.py",
     "generate_fixes.py",
     "hallucination_detector.py",
+    "_hallucination_patterns.py",
     "ide_rules_sync.py",
 }
 if __name__ == "__main__":

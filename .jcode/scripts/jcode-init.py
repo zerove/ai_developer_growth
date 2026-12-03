@@ -15,47 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 
-from _jcode_init_templates import LANGUAGE_TEMPLATES
-
-# 预设项目模板
-PROJECT_TEMPLATES: dict[str, Any] = {
-    "web": {
-        "description": "Web 应用项目 (前端 + 后端)",
-        "languages": ["typescript", "python"],
-        "primary": "typescript",
-        "secondary": ["python"],
-    },
-    "api": {
-        "description": "REST/gRPC API 服务",
-        "languages": ["go", "python"],
-        "primary": "go",
-        "secondary": ["python"],
-    },
-    "cli": {
-        "description": "命令行工具",
-        "languages": ["rust", "go", "python"],
-        "primary": "rust",
-        "secondary": ["go", "python"],
-    },
-    "library": {
-        "description": "库/包开发",
-        "languages": ["python", "typescript", "rust"],
-        "primary": "python",
-        "secondary": ["typescript", "rust"],
-    },
-    "data": {
-        "description": "数据科学/ML 项目",
-        "languages": ["python", "sql", "r"],
-        "primary": "python",
-        "secondary": ["sql", "r"],
-    },
-    "fullstack": {
-        "description": "全栈应用",
-        "languages": ["typescript", "python", "rust"],
-        "primary": "typescript",
-        "secondary": ["python", "rust"],
-    },
-}
+from _jcode_init_templates import LANGUAGE_TEMPLATES, PROJECT_TEMPLATES
 
 
 def generate_config(args: argparse.Namespace) -> str:
@@ -131,7 +91,7 @@ def generate_config(args: argparse.Namespace) -> str:
     lang_cfg = cast(dict[str, object], config["language"])
     if args.template and args.template in PROJECT_TEMPLATES:
         template = PROJECT_TEMPLATES[args.template]
-        primary_lang = template["primary"]
+        primary_lang = cast(str, template["primary"])
         lang_cfg["primary"] = primary_lang
         lang_cfg["secondary"] = template.get("secondary", [])
     elif args.lang:

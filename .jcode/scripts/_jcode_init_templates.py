@@ -141,3 +141,43 @@ LANGUAGE_TEMPLATES: dict[str, object] = {
         },
     },
 }
+
+# 预设项目模板
+PROJECT_TEMPLATES: dict[str, dict[str, object]] = {
+    "web": {
+        "description": "Web 应用项目 (前端 + 后端)",
+        "languages": ["typescript", "python"],
+        "primary": "typescript",
+        "secondary": ["python"],
+    },
+    "api": {
+        "description": "REST/gRPC API 服务",
+        "languages": ["go", "python"],
+        "primary": "go",
+        "secondary": ["python"],
+    },
+    "cli": {
+        "description": "命令行工具",
+        "languages": ["rust", "go", "python"],
+        "primary": "rust",
+        "secondary": ["go", "python"],
+    },
+    "library": {
+        "description": "库/包开发",
+        "languages": ["python", "typescript", "rust"],
+        "primary": "python",
+        "secondary": ["typescript", "rust"],
+    },
+    "data": {
+        "description": "数据科学/ML 项目",
+        "languages": ["python", "sql", "r"],
+        "primary": "python",
+        "secondary": ["sql", "r"],
+    },
+    "fullstack": {
+        "description": "全栈应用",
+        "languages": ["typescript", "python", "rust"],
+        "primary": "typescript",
+        "secondary": ["python", "rust"],
+    },
+}

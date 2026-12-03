@@ -23,7 +23,7 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 | 测试规模 | **5975 collected**（`pytest --collect-only`，含 `ai-dev-framework/tests`）；最近本地/CI 口径随 README 统计同步（见 `README.md` 与 `.quality-trends/`） |
 | 覆盖率 | CI/门禁统一口径 `--cov=tools --cov=.jcode/scripts`，阈值来自 `[tool.adg].cov_min/branch_cov_min`；最近全量实测 **87%**（2026-11-21 `coverage report` 实测，门槛 80%） |
 | 类型检查 | mypy **255 source files** clean（`mypy tools .jcode ai-dev-framework/src`，遵循 `pyproject.toml`）；CI `jobs-type-check.yml` 同口径 |
-| 代码风格 | ruff check + ruff format（`ruff==0.15.17` 锁定；`make check-all`/CI/门禁统一） |
+| 代码风格 | ruff check + ruff format（`ruff==0.17.6` 锁定；`make check-all`/CI/门禁统一） |
 | ADR 累计 | 86 篇（`docs/adr/ADR-*.md`，与 `update_stats.py` 口径一致；另有 4 个数字编号历史文件 005/007/008/009 未计入，ADR-006 为空号，ADR-040 为追补；最新至 ADR-089） |
 
 ## 核心目录
@@ -46,7 +46,7 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
   曾长期在门禁之外造成静默劣化区（见 `pyproject.toml` `[tool.adg] cov_min` 注释）
 - **覆盖率口径与阈值已统一**：CI（`.github/workflows/jobs/tests.yml`）与 hooks/本地（`hooks/basic_checks.py`）均使用 `pytest --cov=tools --cov=.jcode/scripts`，阈值统一读取 `[tool.adg] cov_min` / `branch_cov_min`（`[tool.coverage.report]` 不再声明 `fail_under`，避免双源漂移）。注意 `--cov=tools`（包根，含 `tools/scripts`）与 `--cov=tools/scripts`（子目录）统计范围不同，数字不可直接比较。
 - **mypy 口径已对齐**：CI（`jobs/type-check.yml`）与 `hooks/basic_checks.run_typecheck` 均执行 `mypy tools .jcode ai-dev-framework/src`（遵循 `pyproject.toml` 配置）。`example-ci-template.yml` 里的 `mypy .` 是**模板示例**，不是真实门禁，按它去理解 CI 会得出错误结论。
-- **ruff 版本锁定** 0.15.17：0.16+ 启用 2025 format style 会造成 CI 与本地结果不一致
+- **ruff 版本锁定** 0.17.6：pyproject/uv.lock/requirements/pre-commit/CI/`.venv` 统一单一版本，避免 format style 漂移
 - **`adg check` 默认并行度**：显式 `--jobs N` > `[tool.adg].jobs`（默认 4）；
   JSON `meta.jobs` 必须与实际执行一致。配置非法（非数字 / <=0）回退 4，
   不阻断检查（P-01，2026-11-09）

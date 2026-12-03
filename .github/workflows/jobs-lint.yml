@@ -17,7 +17,7 @@ jobs:
       run: "python -c \"\nimport tomllib\nimport re\nwith open('pyproject.toml', 'rb')\
         \ as f:\n    data = tomllib.load(f)\n# Find ruff version in dev dependencies\n\
         dev_deps = data.get('project', {}).get('optional-dependencies', {}).get('dev',\
-        \ [])\nruff_version = '0.15.17'  # fallback\nfor dep in dev_deps:\n    if\
+        \ [])\nruff_version = '0.17.6'  # fallback\nfor dep in dev_deps:\n    if\
         \ dep.startswith('ruff'):\n        # Extract version specifier (==, >=, etc.)\n\
         \        ruff_version = dep[4:]  # remove 'ruff'\n        break\nprint(f'ruff_version={ruff_version}')\n\
         \" >> $GITHUB_OUTPUT\n"

@@ -22,6 +22,7 @@ custom_rules:
   exclude_files:
     - "*/tools/scripts/fix_heuristics.py"
     - "*/tools/scripts/rules_engine/hallucination_detector.py"
+    - "*/tools/scripts/rules_engine/_hallucination_patterns.py"
     - "*/tools/scripts/rules_engine/auto_fix.py"
   severity: error
 - category: security

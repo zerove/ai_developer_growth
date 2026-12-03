@@ -17,6 +17,13 @@ ADR-087 将 `GOVERNANCE.md` 的“单文件 ≤300 行”下调为建议，理�
 3. **拆分是增量动作**：每拆完一个文件（≤300 行），删除其 baseline 条目；`baseline recompute` 会因“基线 > 实际”失败，提醒清理失效条目，保持棘轮只紧不松。
 4. **阈值单一来源**：`rules_engine` 的 `max_lines_per_file` 仍可配置（默认 300）；`quality-gate` 的 `MAX_FILE_LINES` 与其默认值一致。两者服务于不同入口：前者供规则引擎/`adg`，后者供 pre-commit 质量门禁。
 
+### 最佳实践：避免为拆分而拆分
+
+- 只抽具有独立职责、可独立测试、可保留原名 re-export 的自包含 helper；不为满足行数增加空壳、重复封装、`exec`/`noqa` 格式化规避或 baseline 伪造。
+- 按“纯数据/常量 → 自包含 helper → core logic → TS-JS”顺序；优先 output/scanner/IO 与 core orchestrator 真实分离。
+- 小 output helper 单独抽出后仍超 300 行时，不把 partial PR 当完成；补齐一个有职责边界的主拆分（如 `_smart_scan_ruff_issues`），并验证 `cmd_fix._smart_scan_ruff_issues` 等原 patch 路径。
+- 每个 PR 一个小安全增量；删除已失效 `.jcode/baseline.json`；`baseline recompute` + `update_stats --check` + `quality-gate` + full pytest；独立 commit/PR；`CI Summary`；不 `--auto` / `--admin`；等显式 `squash merge PR <N>`。
+
 ## 后果
 
 - ✅ `quality-gate` 对 `tools/scripts` 通过：220 passed / 0 failed，baseline 豁免 81 个存量问题（70 个文件行数 + 11 个既有结构/类型问题）。

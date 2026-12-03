@@ -45,9 +45,6 @@
     "extensions/vscode-adg/src/extension.ts": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/report_generator.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/_sc_sbom.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },

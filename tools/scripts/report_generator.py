@@ -12,6 +12,16 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from tools.scripts._report_generator_html import _build_html_template as _build_html_template
+from tools.scripts._report_generator_html import _build_result_row as _build_result_row
+from tools.scripts._report_generator_html import _count_severity_totals as _count_severity_totals
+from tools.scripts._report_generator_html import _html_escape as _html_escape
+from tools.scripts._report_generator_junit import _build_failure_testcase as _build_failure_testcase
+from tools.scripts._report_generator_junit import _build_header_lines as _build_header_lines
+from tools.scripts._report_generator_junit import _xml_escape as _xml_escape
+from tools.scripts._report_generator_sarif import _build_sarif_result_entry as _build_sarif_result_entry
+from tools.scripts._report_generator_sarif import _build_sarif_rules as _build_sarif_rules
+from tools.scripts._report_generator_sarif import _map_severity_to_sarif_level as _map_severity_to_sarif_level
 from tools.scripts.rules_engine.models import CheckResult, ValidationResult
 
 # 报告输入项: pipeline 产出 ValidationResult, checker.check_directory 产出 CheckResult。
@@ -22,16 +32,6 @@ ReportItem = ValidationResult | CheckResult
 def _is_skipped(result: ReportItem) -> bool:
     """判断结果是否为"跳过检查的文件" (仅 CheckResult 携带 skipped 标记)."""
     return isinstance(result, CheckResult) and result.skipped
-
-
-def _xml_escape(s: str) -> str:
-    """Escape XML special characters."""
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
-
-
-def _html_escape(s: str) -> str:
-    """Escape HTML special characters."""
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def _gate_results(results: Sequence[ReportItem]) -> Sequence[ReportItem]:
@@ -59,41 +59,6 @@ def _count_summary_stats(results: Sequence[ReportItem]) -> tuple[int, int, int, 
     total_tests = len(results)
     failures = sum(1 for r in _gate_results(results) if not r.passed)
     return total_errors, total_warnings, total_tests, failures
-
-
-def _build_header_lines(
-    total_errors: int,
-    total_warnings: int,
-    total_tests: int,
-    failures: int,
-) -> list[str]:
-    """构建 JUnit XML 头部 (XML decl + testsuite 开标签).
-
-    V2.18 P3-3 拆分: 从 generate_junit_xml (C=14) 抽出.
-    """
-    return [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        f'<testsuite name="language-rules" tests="{total_tests}" '
-        f'failures="{failures}" errors="{total_errors}" warnings="{total_warnings}">',
-    ]
-
-
-def _build_failure_testcase(result: ReportItem) -> list[str]:
-    """构建失败 case 的 XML 块 (含 failure 子标签).
-
-    V2.18 P3-3 拆分: 从 generate_junit_xml (C=14) 抽出.
-    包含首个 error severity issue, 后续 issue 截断.
-    """
-    testcase = f'  <testcase name="{_xml_escape(result.file)}" classname="{result.language}">'
-    lines = [testcase]
-    for issue in result.issues:
-        if issue.severity == "error":
-            lines.append(f'    <failure message="{_xml_escape(issue.message)}">')
-            lines.append(f"      {issue.rule_id}: {issue.message} (line {issue.line})")
-            lines.append("    </failure>")
-            lines.append("  </testcase>")
-            return lines
-    return [*lines, f"{testcase}</testcase>"]
 
 
 def _build_pass_testcase(result: ReportItem) -> list[str]:
@@ -137,18 +102,6 @@ def generate_junit_xml(results: Sequence[ReportItem]) -> str:
     return "\n".join(lines)
 
 
-def _count_severity_totals(results: Sequence[ReportItem]) -> dict[str, int]:
-    """统计 results 中 errors / warnings / info 总数.
-
-    V2.19 P3-33 拆分: 从 _count_html_summary (B=6) 抽出.
-    """
-    return {
-        "total_errors": sum(r.error_count for r in results),
-        "total_warnings": sum(r.warning_count for r in results),
-        "total_info": sum(r.info_count for r in results),
-    }
-
-
 def _count_html_summary(results: Sequence[ReportItem]) -> dict[str, int]:
     """汇总 HTML 报告所需 4 项计数 (orchestrator).
 
@@ -161,73 +114,6 @@ def _count_html_summary(results: Sequence[ReportItem]) -> dict[str, int]:
     summary["passed_count"] = sum(1 for r in results if r.passed and not _is_skipped(r))
     summary["skipped_count"] = sum(1 for r in results if _is_skipped(r))
     return summary
-
-
-def _build_result_row(result: ReportItem) -> list[str]:
-    """构建单条 result 的 HTML 表格行 (含最多 3 条 detail).
-
-    V2.18 P3-11 拆分: 从 generate_html_report (C=11) 抽出.
-    """
-    status_class = "pass" if result.passed else "fail"
-    rows: list[str] = [
-        f"""      <tr class="{status_class}">
-        <td>{_html_escape(result.file)}</td>
-        <td>{result.language}</td>
-        <td class="num">{result.error_count}</td>
-        <td class="num">{result.warning_count}</td>
-        <td class="num">{result.info_count}</td>
-        <td>{"PASS" if result.passed else "FAIL"}</td>
-      </tr>"""
-    ]
-    if not result.passed:
-        for issue in result.issues[:3]:
-            rows.append(f"""      <tr class="detail">
-        <td colspan="6">[{issue.severity}] {issue.rule_id}: {_html_escape(issue.message)} (line {issue.line})</td>
-      </tr>""")
-    return rows
-
-
-def _build_html_template(counts: dict[str, int], table_rows: list[str]) -> str:
-    """组装完整 HTML 文档 (含 CSS + summary + table).
-
-    V2.18 P3-11 拆分: 从 generate_html_report (C=11) 抽出.
-    """
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Language Rules Report</title>
-  <style>
-    body {{ font-family: -apple-system, sans-serif; margin: 2rem; }}
-    .summary {{ display: flex; gap: 2rem; margin-bottom: 2rem; }}
-    .card {{ padding: 1rem 1.5rem; border-radius: 8px; }}
-    .card.error {{ background: #fee; border: 1px solid #fcc; }}
-    .card.warn {{ background: #ffd; border: 1px solid #ff8; }}
-    .card.pass {{ background: #efe; border: 1px solid #8c8; }}
-    .card.info {{ background: #eef; border: 1px solid #88c; }}
-    table {{ border-collapse: collapse; width: 100%; }}
-    th, td {{ padding: 0.5rem 1rem; border: 1px solid #ddd; text-align: left; }}
-    th {{ background: #f5f5f5; }}
-    tr.pass td {{ background: #efe; }}
-    tr.fail td {{ background: #fee; }}
-    tr.detail td {{ background: #f9f9f9; font-size: 0.9em; color: #666; }}
-    .num {{ text-align: right; }}
-  </style>
-</head>
-<body>
-  <h1>Language Rules Report</h1>
-  <div class="summary">
-    <div class="card pass"><strong>{counts["passed_count"]}</strong> files passed</div>
-    <div class="card error"><strong>{counts["total_errors"]}</strong> errors</div>
-    <div class="card warn"><strong>{counts["total_warnings"]}</strong> warnings</div>
-    <div class="card info"><strong>{counts["total_info"]}</strong> info</div>
-  </div>
-  <table>
-    <tr><th>File</th><th>Language</th><th>Errors</th><th>Warnings</th><th>Info</th><th>Status</th></tr>
-{chr(10).join(table_rows)}
-  </table>
-</body>
-</html>"""
 
 
 def generate_html_report(results: Sequence[ReportItem]) -> str:
@@ -246,63 +132,6 @@ def generate_html_report(results: Sequence[ReportItem]) -> str:
         table_rows.extend(_build_result_row(result))
 
     return _build_html_template(counts, table_rows)
-
-
-def _build_sarif_rules(results: Sequence[ReportItem]) -> dict[str, dict[str, Any]]:
-    """Build SARIF rule definitions from results."""
-    rules: dict[str, dict[str, Any]] = {}
-    for result in results:
-        for issue in result.issues:
-            if issue.rule_id not in rules:
-                rules[issue.rule_id] = {
-                    "id": issue.rule_id,
-                    "shortDescription": {"text": issue.message},
-                    "helpUri": f"https://github.com/example/rules/{issue.rule_id}",
-                    "properties": {"category": issue.category},
-                }
-    return rules
-
-
-def _map_severity_to_sarif_level(severity: str) -> str:
-    """将 severity 映射到 SARIF level (error/warning/note).
-
-    V2.19 P3-31 拆分: 从 _build_sarif_results (B=6) 抽出.
-    """
-    if severity == "error":
-        return "error"
-    if severity == "warning":
-        return "warning"
-    return "note"
-
-
-def _build_sarif_result_entry(
-    file_uri: str,
-    rule_id: str,
-    level: str,
-    message: str,
-    line: int,
-    column: int,
-) -> dict[str, Any]:
-    """构造单条 SARIF result entry.
-
-    V2.19 P3-31 拆分: 从 _build_sarif_results (B=6) 抽出.
-    """
-    return {
-        "ruleId": rule_id,
-        "level": level,
-        "message": {"text": message},
-        "locations": [
-            {
-                "physicalLocation": {
-                    "artifactLocation": {"uri": file_uri},
-                    "region": {
-                        "startLine": line,
-                        "startColumn": column or 1,
-                    },
-                }
-            }
-        ],
-    }
 
 
 def _build_sarif_results(results: Sequence[ReportItem]) -> list[dict[str, Any]]:

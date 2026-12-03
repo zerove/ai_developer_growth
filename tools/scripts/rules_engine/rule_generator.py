@@ -16,8 +16,19 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
-from typing import Any, TextIO, cast
+from typing import Any, cast
 
+from tools.scripts.rules_engine._rule_generator_data import _EXT_TO_LANG as _EXT_TO_LANG
+from tools.scripts.rules_engine._rule_generator_data import KNOWN_LANGUAGES as KNOWN_LANGUAGES
+from tools.scripts.rules_engine._rule_generator_data import LANGUAGE_EXTENSIONS as LANGUAGE_EXTENSIONS
+from tools.scripts.rules_engine._rule_generator_data import RULE_TEMPLATE as RULE_TEMPLATE
+from tools.scripts.rules_engine._rule_generator_output import _print_empty as _print_empty
+from tools.scripts.rules_engine._rule_generator_output import _print_language_details as _print_language_details
+from tools.scripts.rules_engine._rule_generator_output import _print_overview as _print_overview
+from tools.scripts.rules_engine._rule_generator_validation import _validate_patterns as _validate_patterns
+from tools.scripts.rules_engine._rule_generator_validation import _validate_root_structure as _validate_root_structure
+from tools.scripts.rules_engine._rule_generator_validation import _validate_single_rule as _validate_single_rule
+from tools.scripts.rules_engine._rule_generator_validation import _validate_yaml_syntax as _validate_yaml_syntax
 from tools.scripts.rules_engine.logger import logger
 
 # ── 生成规则缓存目录 ──────────────────────────────────────
@@ -36,80 +47,8 @@ def get_generated_rules_dir() -> Path:
 
 # ── 已知语言列表（用于验证语言名） ──────────────────────────
 
-KNOWN_LANGUAGES: dict[str, str] = {
-    "python": "Python",
-    "javascript": "JavaScript",
-    "typescript": "TypeScript",
-    "rust": "Rust",
-    "go": "Go",
-    "java": "Java",
-    "kotlin": "Kotlin",
-    "csharp": "C#",
-    "cpp": "C++",
-    "c": "C",
-    "ruby": "Ruby",
-    "php": "PHP",
-    "swift": "Swift",
-    "dart": "Dart",
-    "scala": "Scala",
-    "elixir": "Elixir",
-    "clojure": "Clojure",
-    "haskell": "Haskell",
-    "lua": "Lua",
-    "zig": "Zig",
-    "mojo": "Mojo",
-    "solidity": "Solidity",
-    "r": "R",
-    "matlab": "MATLAB",
-    "perl": "Perl",
-    "powershell": "PowerShell",
-    "assembly": "Assembly",
-    "fortran": "Fortran",
-    "graphql": "GraphQL",
-    "toml": "TOML",
-    "markdown": "Markdown",
-    "yaml": "YAML",
-    "json": "JSON",
-}
 
 # 语言到文件扩展名映射（用于 skill 的自动检测）
-LANGUAGE_EXTENSIONS: dict[str, list[str]] = {
-    "python": [".py", ".pyi", ".pyx"],
-    "javascript": [".js", ".jsx", ".mjs", ".cjs"],
-    "typescript": [".ts", ".tsx"],
-    "rust": [".rs"],
-    "go": [".go"],
-    "java": [".java"],
-    "kotlin": [".kt", ".kts"],
-    "csharp": [".cs"],
-    "cpp": [".cpp", ".cxx", ".cc", ".hpp"],
-    "c": [".c", ".h"],
-    "ruby": [".rb"],
-    "php": [".php"],
-    "swift": [".swift"],
-    "dart": [".dart"],
-    "scala": [".scala"],
-    "elixir": [".ex", ".exs"],
-    "clojure": [".clj", ".cljs"],
-    "haskell": [".hs"],
-    "lua": [".lua"],
-    "zig": [".zig"],
-    "mojo": [".mojo", ".🔥"],
-    "solidity": [".sol"],
-    "r": [".r", ".R"],
-    "matlab": [".m"],
-    "perl": [".pl", ".pm"],
-    "powershell": [".ps1", ".psm1"],
-    "assembly": [".asm", ".s"],
-    "fortran": [".f", ".f90", ".f95"],
-    "graphql": [".graphql", ".gql"],
-    "toml": [".toml"],
-    "markdown": [".md"],
-    "yaml": [".yml", ".yaml"],
-    "json": [".json"],
-}
-
-_EXT_TO_LANG = {ext: lang for lang, exts in LANGUAGE_EXTENSIONS.items() for ext in exts}
 
 
 def detect_language_from_extension(filepath: str | Path) -> str | None:
@@ -118,20 +57,6 @@ def detect_language_from_extension(filepath: str | Path) -> str | None:
 
 
 # ── 规则模板 ──────────────────────────────────────────────
-
-RULE_TEMPLATE = """\
-language: {language}
-version: '>=1.0'
-config_version: '1.0'
-generated_by: ai-dev-framework
-description: >
-  Auto-generated quality rules for {language}.
-  These rules detect common anti-patterns, security issues,
-  and code quality problems specific to {language}.
-
-anti_patterns:
-{patterns}
-"""
 
 
 def format_rules(language: str, rules: list[dict[str, Any]]) -> str:
@@ -269,70 +194,6 @@ def list_generated_languages() -> list[str]:
 # ── 验证 ──────────────────────────────────────────────────
 
 
-def _validate_yaml_syntax(content: str) -> tuple[list[str], dict[str, Any] | None]:
-    """Validate YAML syntax and return errors and parsed data."""
-    errors: list[str] = []
-    try:
-        import yaml
-
-        data = yaml.safe_load(content)
-    except yaml.YAMLError as e:
-        return [f"YAML parse error: {e}"], None
-    return errors, data
-
-
-def _validate_root_structure(data: object) -> list[str]:
-    """Validate root structure of rules YAML."""
-    errors: list[str] = []
-    if not isinstance(data, dict):
-        return ["Root must be a dict with 'anti_patterns' key"]
-    if "language" not in data:
-        errors.append("Missing 'language' field")
-    if "anti_patterns" not in data:
-        errors.append("Missing 'anti_patterns' field")
-    return errors
-
-
-def _validate_patterns(patterns: object) -> list[str]:
-    """Validate anti-patterns list."""
-    errors: list[str] = []
-    if not isinstance(patterns, list):
-        return ["'anti_patterns' must be a list"]
-    return errors
-
-
-def _validate_single_rule(rule: object, index: int, seen_ids: set[str]) -> list[str]:
-    """Validate a single rule and return errors."""
-    errors: list[str] = []
-    if not isinstance(rule, dict):
-        errors.append(f"Rule #{index}: must be a dict")
-        return errors
-
-    # 必需字段
-    for field in ("id", "name", "severity", "category", "pattern", "message"):
-        if field not in rule:
-            errors.append(f"Rule #{index} ({rule.get('id', '?')}): missing '{field}'")
-
-    rid = rule.get("id", "")
-    if rid in seen_ids:
-        errors.append(f"Duplicate rule ID: {rid}")
-    seen_ids.add(rid)
-
-    # 验证 severity
-    if rule.get("severity") not in ("error", "warning", "info"):
-        errors.append(f"Rule '{rid}': severity must be error/warning/info")
-
-    # 验证正则合法性
-    try:
-        import re
-
-        re.compile(rule.get("pattern", ""))
-    except re.error as e:
-        errors.append(f"Rule '{rid}': invalid regex pattern: {e}")
-
-    return errors
-
-
 def validate_rules_yaml(content: str) -> list[str]:
     """验证 YAML 规则格式，返回错误列表。"""
     errors, data = _validate_yaml_syntax(content)
@@ -371,50 +232,6 @@ def print_status(language: str | None = None) -> None:
     if language:
         _print_language_details(language, _out)
     _out.write(f"\n  Cache: {get_generated_rules_dir()}\n")
-
-
-def _print_empty(_out: TextIO) -> None:
-    """打印空状态 (无生成规则, 模块级 helper).
-
-    Args:
-        _out: 输出流
-    """
-    _out.write("📭 No generated rules found.\n")
-    _out.write(f"   Cache directory: {get_generated_rules_dir()}\n")
-    _out.write("   Use 'adg-dev generate-rules <language> [--file sample.ext]' to generate.\n")
-
-
-def _print_overview(gen_langs: list[str], _out: TextIO) -> None:
-    """打印所有生成语言总览 (模块级 helper).
-
-    Args:
-        gen_langs: 已生成语言列表
-        _out: 输出流
-    """
-    _out.write(f"📦 Generated rules ({len(gen_langs)} languages):\n")
-    for lang in gen_langs:
-        rules = load_generated_rules(lang)
-        errors = sum(1 for r in rules if r.get("severity") == "error")
-        warnings = sum(1 for r in rules if r.get("severity") == "warning")
-        info = sum(1 for r in rules if r.get("severity") == "info")
-        _out.write(f"  {lang}: {len(rules)} rules ({errors}e/{warnings}w/{info}i)\n")
-
-
-def _print_language_details(language: str, _out: TextIO) -> None:
-    """打印单语言规则详情 (含 icon, 模块级 helper).
-
-    Args:
-        language: 目标语言
-        _out: 输出流
-    """
-    rules = load_generated_rules(language)
-    if rules:
-        _out.write(f"\n  Details for '{language}':\n")
-        for r in rules:
-            icon = {"error": "🔴", "warning": "🟡", "info": "ℹ️"}.get(r.get("severity", ""), "•")
-            _out.write(f"    {icon} [{r.get('id', '')}] {r.get('message', '')}\n")
-    else:
-        _out.write(f"\n  No generated rules for '{language}'\n")
 
 
 if __name__ == "__main__":

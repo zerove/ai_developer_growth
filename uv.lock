@@ -69,6 +69,8 @@ dev-integration = [
     { name = "hypothesis" },
     { name = "jieba" },
     { name = "kubernetes" },
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-sdk" },
     { name = "pygithub" },
     { name = "starlette" },
 ]
@@ -106,9 +108,9 @@ tools = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fastapi", marker = "extra == 'dev'", specifier = ">=0.110" },
-    { name = "fastapi", marker = "extra == 'dev-integration'", specifier = ">=0.110" },
-    { name = "fastapi", marker = "extra == 'search'", specifier = ">=0.110" },
+    { name = "fastapi", marker = "extra == 'dev'", specifier = ">=0.110,<0.150" },
+    { name = "fastapi", marker = "extra == 'dev-integration'", specifier = ">=0.110,<0.150" },
+    { name = "fastapi", marker = "extra == 'search'", specifier = ">=0.110,<0.150" },
     { name = "httpx", marker = "extra == 'dev'" },
     { name = "httpx", marker = "extra == 'dev-integration'" },
     { name = "hypothesis", marker = "extra == 'dev'" },
@@ -125,12 +127,14 @@ requires-dist = [
     { name = "mypy", marker = "extra == 'dev-core'", specifier = ">=1.0.0" },
     { name = "openai", marker = "extra == 'tools'", specifier = ">=1.0.0" },
     { name = "opentelemetry-api", marker = "extra == 'dev'", specifier = ">=1.20,<1.46" },
+    { name = "opentelemetry-api", marker = "extra == 'dev-integration'", specifier = ">=1.20,<1.46" },
     { name = "opentelemetry-api", marker = "extra == 'dev-observability'", specifier = ">=1.20,<1.46" },
     { name = "opentelemetry-exporter-otlp", marker = "extra == 'dev'", specifier = ">=1.20,<1.46" },
     { name = "opentelemetry-exporter-otlp", marker = "extra == 'dev-observability'", specifier = ">=1.20,<1.46" },
     { name = "opentelemetry-instrumentation", marker = "extra == 'dev'" },
     { name = "opentelemetry-instrumentation", marker = "extra == 'dev-observability'" },
     { name = "opentelemetry-sdk", marker = "extra == 'dev'", specifier = ">=1.20,<1.46" },
+    { name = "opentelemetry-sdk", marker = "extra == 'dev-integration'", specifier = ">=1.20,<1.46" },
     { name = "opentelemetry-sdk", marker = "extra == 'dev-observability'", specifier = ">=1.20,<1.46" },
     { name = "pygithub", marker = "extra == 'dev'" },
     { name = "pygithub", marker = "extra == 'dev-integration'" },

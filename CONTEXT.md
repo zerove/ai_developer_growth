@@ -19,10 +19,10 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 |---|---|
 | 版本 | v2.24.0（`pyproject.toml`） |
 | 语言 | Python 3.11+ 工具链 + Markdown 文档 |
-| 源码规模 | `tools/scripts` + `.jcode/scripts` 共 232 个 `.py` 文件 |
-| 测试规模 | **5975 collected**（`pytest --collect-only`，含 `ai-dev-framework/tests`）；最近本地/CI 口径随 README 统计同步（见 `README.md` 与 `.quality-trends/`） |
+| 源码规模 | `tools/scripts` + `.jcode/scripts` 共 280 个 `.py` 文件 |
+| 测试规模 | **6035 collected**（`pytest --collect-only`，含 `ai-dev-framework/tests`）；最近本地/CI 口径随 README 统计同步（见 `README.md` 与 `.quality-trends/`） |
 | 覆盖率 | CI/门禁统一口径 `--cov=tools --cov=.jcode/scripts`，阈值来自 `[tool.adg].cov_min/branch_cov_min`；最近全量实测 **87%**（2026-11-21 `coverage report` 实测，门槛 80%） |
-| 类型检查 | mypy **255 source files** clean（`mypy tools .jcode ai-dev-framework/src`，遵循 `pyproject.toml`）；CI `jobs-type-check.yml` 同口径 |
+| 类型检查 | mypy **306 source files** clean（`mypy tools .jcode ai-dev-framework/src`，遵循 `pyproject.toml`）；CI `jobs-type-check.yml` 同口径 |
 | 代码风格 | ruff check + ruff format（`ruff==0.17.6` 锁定；`make check-all`/CI/门禁统一） |
 | ADR 累计 | 86 篇（`docs/adr/ADR-*.md`，与 `update_stats.py` 口径一致；另有 4 个数字编号历史文件 005/007/008/009 未计入，ADR-006 为空号，ADR-040 为追补；最新至 ADR-089） |
 

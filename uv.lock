@@ -99,6 +99,7 @@ dev-semantic = [
 search = [
     { name = "fastapi" },
     { name = "jieba" },
+    { name = "opentelemetry-api" },
     { name = "uvicorn" },
 ]
 tools = [
@@ -129,6 +130,7 @@ requires-dist = [
     { name = "opentelemetry-api", marker = "extra == 'dev'", specifier = ">=1.20,<1.46" },
     { name = "opentelemetry-api", marker = "extra == 'dev-integration'", specifier = ">=1.20,<1.46" },
     { name = "opentelemetry-api", marker = "extra == 'dev-observability'", specifier = ">=1.20,<1.46" },
+    { name = "opentelemetry-api", marker = "extra == 'search'", specifier = ">=1.44.0,<1.46" },
     { name = "opentelemetry-exporter-otlp", marker = "extra == 'dev'", specifier = ">=1.20,<1.46" },
     { name = "opentelemetry-exporter-otlp", marker = "extra == 'dev-observability'", specifier = ">=1.20,<1.46" },
     { name = "opentelemetry-instrumentation", marker = "extra == 'dev'" },

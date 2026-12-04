@@ -22,6 +22,7 @@ search = [
     "fastapi>=0.110,<0.150",
     "uvicorn>=0.29",
     "jieba>=0.42",
+    "opentelemetry-api>=1.44.0,<1.46",
 ]
 # Phase 3: 分层 extras（CI 可按 job 最小安装；`dev` 保持向后兼容全量）
 dev-core = [

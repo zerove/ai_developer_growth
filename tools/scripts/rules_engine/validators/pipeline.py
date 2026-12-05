@@ -19,7 +19,9 @@ from ..regex_cache import guard_pattern
 from ._pipeline_rule_merge import (
     _is_rule_excluded,
     _merge_common_rules,
-    _merge_rules,
+)
+from ._pipeline_rule_merge import (
+    _merge_rules as _merge_rules,
 )
 from .models import Issue, ValidationResult
 

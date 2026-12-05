@@ -14,7 +14,7 @@ from __future__ import annotations
 import os
 import threading
 from collections.abc import Callable
-from dataclasses import asdict, fields, is_dataclass
+from dataclasses import fields
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +22,7 @@ import yaml
 
 from tools.scripts._common import load_yaml
 
+from ._loader_merge import _dataclass_to_dict, _deep_merge, _merge_lists
 from .models import (
     DEFAULT_CONFIG_PATHS,
     BaselineConfig,
@@ -46,42 +47,6 @@ _config_instance: GovernanceConfig | None = None
 _config_lock = threading.RLock()
 _config_mtime: float = 0.0
 _config_path: Path | None = None
-
-
-def _merge_lists(base: list[Any], override: list[Any]) -> list[Any]:
-    """列表合并: 去重保序 (Phase 36c cc 拆分: 从 _deep_merge 抽出)."""
-    seen = set()
-    merged = []
-    for item in base + override:
-        if item not in seen:
-            seen.add(item)
-            merged.append(item)
-    return merged
-
-
-def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
-    """深度合并字典，override 覆盖 base"""
-    result = base.copy()
-    for key, value in override.items():
-        if key in result and isinstance(result[key], dict) and isinstance(value, dict):
-            result[key] = _deep_merge(result[key], value)
-        elif key in result and isinstance(result[key], list) and isinstance(value, list):
-            result[key] = _merge_lists(result[key], value)
-        else:
-            result[key] = value
-    return result
-
-
-def _dataclass_to_dict(obj: object) -> Any:
-    """递归转换 dataclass 为字典"""
-    if is_dataclass(obj) and not isinstance(obj, type):
-        return {k: _dataclass_to_dict(v) for k, v in asdict(obj).items()}
-    elif isinstance(obj, list):
-        return [_dataclass_to_dict(v) for v in obj]
-    elif isinstance(obj, dict):
-        return {k: _dataclass_to_dict(v) for k, v in obj.items()}
-    else:
-        return obj
 
 
 def _known_sections() -> set[str]:
@@ -533,3 +498,6 @@ def create_default_config(output_path: Path) -> None:
         yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
 
     print(f"✅ 默认配置已生成: {output_path}")
+
+
+__all__ = ["_merge_lists", "create_default_config", "get_config", "load_config", "reload_config", "watch_config"]

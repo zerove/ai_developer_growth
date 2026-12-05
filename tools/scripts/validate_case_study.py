@@ -15,9 +15,15 @@ import argparse
 import json
 import re
 import sys
-from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
+
+from tools.scripts._case_study_results import (
+    Severity,
+    ValidationResult,
+    _discover_case_studies,
+    _partition_by_severity,
+    _print_severity_section,
+)
 
 try:  # python -m tools.scripts.validate_case_study (根已在 path)
     from tools.scripts import _bootstrap
@@ -32,20 +38,6 @@ from tools.scripts._case_study_common import (  # noqa: E402
     parse_efficiency_values,
 )
 from tools.scripts._paths import resolve_repo_path  # noqa: E402
-
-
-class Severity(Enum):
-    ERROR = "ERROR"
-    WARNING = "WARNING"
-    INFO = "INFO"
-
-
-@dataclass
-class ValidationResult:
-    severity: Severity
-    message: str
-    file: str = ""
-    line: int = 0
 
 
 class CaseStudyValidator:
@@ -485,41 +477,6 @@ def print_results(results: list[ValidationResult], case_name: str = "") -> None:
     _print_severity_section("❌", "Error(s)", errors)
     _print_severity_section("⚠️ ", "Warning(s)", warnings)
     print()
-
-
-def _partition_by_severity(results: list[ValidationResult]) -> tuple[list[ValidationResult], list[ValidationResult]]:
-    """按严重度二分: errors / warnings (模块级 helper).
-
-    Args:
-        results: 校验结果列表
-
-    Returns:
-        (errors, warnings) 元组
-    """
-    errors = [r for r in results if r.severity == Severity.ERROR]
-    warnings = [r for r in results if r.severity == Severity.WARNING]
-    return errors, warnings
-
-
-def _print_severity_section(icon: str, label: str, items: list[ValidationResult]) -> None:
-    """打印单个严重度段 (模块级 helper).
-
-    Args:
-        icon: 段落图标 (❌ / ⚠️)
-        label: 段落标签 (Error(s) / Warning(s))
-        items: 该严重度的 result 列表
-    """
-    if not items:
-        return
-    print(f"\n  {icon} {len(items)} {label}:")
-    for item in items:
-        loc = f" ({item.file}:{item.line})" if item.file else ""
-        print(f"  {loc}  {item.message}")
-
-
-def _discover_case_studies(base: Path) -> list[Path]:
-    """Discover case study items in the base directory."""
-    return sorted([d for d in base.iterdir() if not d.name.startswith(".") and (d.is_dir() or d.suffix == ".md")])
 
 
 def _validate_all_cases(case_items: list[Path], strict: bool) -> bool:

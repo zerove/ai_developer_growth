@@ -23,93 +23,13 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
-SCHEMA_VERSION = 2
-
-
-def _now_iso() -> str:
-    """当前时间 ISO 格式（SQLite 排序友好）。"""
-    return datetime.now().isoformat()
-
-
-def _create_quality_tables(conn: sqlite3.Connection) -> None:
-    """创建质量运行/文件结果/规则违规表（与 dashboard 兼容）。"""
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS quality_runs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            timestamp TEXT NOT NULL,
-            total_files INTEGER,
-            total_errors INTEGER,
-            total_warnings INTEGER,
-            total_info INTEGER,
-            passed_files INTEGER,
-            failed_files INTEGER,
-            report_json TEXT
-        )
-        """)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS file_results (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            run_id INTEGER,
-            file_path TEXT,
-            language TEXT,
-            errors INTEGER,
-            warnings INTEGER,
-            info INTEGER,
-            passed BOOLEAN,
-            issues_json TEXT,
-            FOREIGN KEY (run_id) REFERENCES quality_runs(id)
-        )
-        """)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS rule_violations (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            run_id INTEGER,
-            rule_id TEXT,
-            severity TEXT,
-            count INTEGER,
-            FOREIGN KEY (run_id) REFERENCES quality_runs(id)
-        )
-        """)
-
-
-def _create_cache_tables(conn: sqlite3.Connection) -> None:
-    """创建增量缓存与趋势快照表（任务7 新增；v2 增加 rules_hash 列）。"""
-    # 增量检查缓存: (file_path, mtime, size, rules_hash) 唯一 → 上次结果。
-    # rules_hash 使规则内容/引擎版本变化时旧缓存自然失效（键不匹配即未命中），
-    # 无需迁移清理，陈旧条目由 prune_cache 按时间裁剪。
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS check_cache (
-            file_path TEXT NOT NULL,
-            mtime REAL NOT NULL,
-            size INTEGER NOT NULL,
-            rules_hash TEXT NOT NULL DEFAULT '',
-            language TEXT,
-            passed BOOLEAN,
-            errors INTEGER,
-            warnings INTEGER,
-            info INTEGER,
-            issues_json TEXT,
-            updated_at TEXT NOT NULL,
-            PRIMARY KEY (file_path, mtime, size, rules_hash)
-        )
-        """)
-    # 趋势快照（替代 quality_trends 的 JSON 文件）
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS trend_snapshots (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            timestamp REAL NOT NULL,
-            total_files INTEGER,
-            total_issues INTEGER,
-            errors INTEGER,
-            warnings INTEGER,
-            info INTEGER,
-            categories_json TEXT,
-            rule_counts_json TEXT,
-            languages_json TEXT,
-            semantic_issues INTEGER,
-            hallucination_findings INTEGER
-        )
-        """)
+from ._store_schema import (
+    SCHEMA_VERSION,
+    _create_cache_tables,
+    _create_quality_tables,
+    _default_db_path,
+    _now_iso,
+)
 
 
 def compute_rules_signature() -> str:
@@ -132,16 +52,6 @@ def compute_rules_signature() -> str:
         return h.hexdigest()[:16]
     except Exception:  # noqa: BLE001 - 签名失败不应阻断检查
         return ""
-
-
-def _default_db_path() -> str:
-    """统一存储默认路径：优先 [tool.adg].trend_db 配置。"""
-    try:
-        from tools.scripts.app_config import get_path
-
-        return str(get_path("trend_db", Path("adg_quality.db")))
-    except Exception:
-        return "adg_quality.db"
 
 
 def _migrate_schema(conn: sqlite3.Connection) -> None:

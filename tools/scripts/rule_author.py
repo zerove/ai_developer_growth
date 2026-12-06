@@ -14,12 +14,20 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from tools.scripts._rule_author_validate import (
+    _check_duplicate_id,
+    _check_name,
+    _check_pattern,
+    _check_required_fields,
+    _check_test_cases,
+    _validate_pattern,
+)
 
 # ADR-079: 统一路径引导 —— `python -m tools.scripts.X`（包上下文）与
 # `python tools/scripts/X.py`（path[0]=tools/scripts）均由 _bootstrap 幂等补齐仓库根。
@@ -80,6 +88,7 @@ TEMPLATES = {
         },
     },
 }
+
 
 SEVERITY_LEVELS = ["error", "warning", "info"]
 CATEGORY_TYPES = [
@@ -206,30 +215,6 @@ def _prompt_required_pair(
     return name, message
 
 
-def _validate_pattern(pattern: str) -> bool:
-    """Validate regex pattern."""
-    if pattern:
-        try:
-            re.compile(pattern)
-        except re.error as e:
-            print(f"Invalid regex pattern: {e}")
-            return False
-    return True
-
-
-def _check_duplicate_id(data: dict[str, Any], rule_id: str) -> bool:
-    """Check if rule ID already exists."""
-    existing_ids = set()
-    for cat in ["anti_patterns", "naming_conventions", "complexity"]:
-        for existing_rule in data.get(cat, []):
-            existing_ids.add(existing_rule.get("id", ""))
-
-    if rule_id in existing_ids:
-        print(f"Rule '{rule_id}' already exists. Use a different ID.")
-        return True
-    return False
-
-
 def _build_rule(rule_details: dict[str, str]) -> dict[str, Any]:
     """Build rule dict from details."""
     new_rule: dict[str, Any] = {
@@ -325,86 +310,6 @@ def _validate_single_rule(category: str, rule: dict[str, Any], rule_id: str) -> 
     errors += _check_test_cases(category, rule)
 
     return errors, warnings
-
-
-def _check_required_fields(category: str, rule: dict[str, Any]) -> int:
-    """检查 id + severity 必填字段 (模块级 helper).
-
-    Args:
-        category: 类别名
-        rule: rule dict
-
-    Returns:
-        错误数
-    """
-    errors = 0
-    if not rule.get("id"):
-        print(f"  ✗ {category}: rule missing 'id'")
-        errors += 1
-    if not rule.get("severity"):
-        print(f"  ✗ {category}/{rule.get('id', '?')}: missing 'severity'")
-        errors += 1
-    elif rule["severity"] not in SEVERITY_LEVELS:
-        print(f"  ✗ {category}/{rule['id']}: invalid severity '{rule['severity']}'")
-        errors += 1
-    return errors
-
-
-def _check_name(category: str, rule: dict[str, Any]) -> tuple[int, int]:
-    """检查 name 必填字段 (warning, 模块级 helper).
-
-    Args:
-        category: 类别名
-        rule: rule dict
-
-    Returns:
-        (errors, warnings) 元组 (name 缺失只增加 warnings)
-    """
-    if not rule.get("name"):
-        print(f"  ✗ {category}/{rule.get('id', '?')}: missing 'name'")
-        return 0, 1
-    return 0, 0
-
-
-def _check_pattern(category: str, rule: dict[str, Any]) -> int:
-    """检查 pattern 正则编译 (模块级 helper).
-
-    Args:
-        category: 类别名
-        rule: rule dict
-
-    Returns:
-        错误数 (0 if 无 pattern 或 pattern 合法)
-    """
-    if "pattern" not in rule:
-        return 0
-    try:
-        re.compile(rule["pattern"])
-    except re.error as e:
-        print(f"  ✗ {category}/{rule['id']}: invalid regex: {e}")
-        return 1
-    return 0
-
-
-def _check_test_cases(category: str, rule: dict[str, Any]) -> int:
-    """遍历 test_cases 检查 code + should_match 必填 (模块级 helper).
-
-    Args:
-        category: 类别名
-        rule: rule dict
-
-    Returns:
-        错误数
-    """
-    errors = 0
-    for i, tc in enumerate(rule.get("test_cases", [])):
-        if "code" not in tc:
-            print(f"  ✗ {category}/{rule['id']}/test[{i}]: missing 'code'")
-            errors += 1
-        if "should_match" not in tc:
-            print(f"  ✗ {category}/{rule['id']}/test[{i}]: missing 'should_match'")
-            errors += 1
-    return errors
 
 
 def cmd_validate(args: argparse.Namespace) -> None:

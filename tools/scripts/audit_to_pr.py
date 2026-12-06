@@ -20,6 +20,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from tools.scripts._audit_to_pr_counts import (
+    _count_violations_by_severity,
+    _severity_icon,
+)
+
 
 def _build_audit_cmd(full: bool) -> list[str]:
     """构造 governance-audit 子进程命令.
@@ -393,38 +398,6 @@ def create_github_pr(title: str, body: str, base_branch: str = "main") -> dict[s
             os.unlink(body_file)
         except Exception:  # noqa: BLE001 - ignore cleanup failures
             pass
-
-
-def _count_by_severity(
-    violations: list[dict[str, Any]],
-    severity: str,
-) -> int:
-    """统计 violations 中指定 severity 的数量.
-
-    V2.19 P3-35 拆分: 从 _count_violations_by_severity (B=7) 抽出.
-    """
-    return sum(1 for v in violations if v.get("severity") == severity)
-
-
-def _count_violations_by_severity(violations: list[dict[str, Any]]) -> dict[str, int]:
-    """按严重性统计违规数 (orchestrator).
-
-    V2.19 P3-35 拆分: 从 B=7 / 10 行函数拆出 _count_by_severity.
-    返回 {"Critical": N, "Warning": N, "Info": N}.
-    """
-    return {
-        "Critical": _count_by_severity(violations, "Critical"),
-        "Warning": _count_by_severity(violations, "Warning"),
-        "Info": _count_by_severity(violations, "Info"),
-    }
-
-
-def _severity_icon(severity: str) -> str:
-    """严重性字符串 → emoji 图标.
-
-    V2.18 P3-8 拆分: 从 format_audit_results_json (C=12) 抽出.
-    """
-    return {"Critical": "🔴", "Warning": "🟡"}.get(severity, "🔵")
 
 
 def _build_violations_table(violations: list[dict[str, Any]]) -> list[str]:

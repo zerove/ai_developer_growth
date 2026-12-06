@@ -17,7 +17,6 @@ GitHub Projects/Issue 双向同步工具
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 from dataclasses import dataclass
@@ -28,6 +27,8 @@ from github import Github
 from github.Issue import Issue
 from github.Label import Label
 from github.Milestone import Milestone
+
+from tools.scripts._sync_issues_io import _print_json_result, _resolve_token
 
 
 class ProjectCard(Protocol):
@@ -466,15 +467,6 @@ def _build_sync_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _print_json_result(result: object) -> None:
-    """以 JSON 格式打印同步子命令结果.
-
-    V2.19 P3-26 拆分: 从 _execute_sync_command (B=7) 抽出.
-    消除 6 个 elif 分支的 print(json.dumps(..., indent=2, ensure_ascii=False)) 重复.
-    """
-    print(json.dumps(result, indent=2, ensure_ascii=False))
-
-
 def _dispatch_sync_command(
     sync: GitHubProjectsSync,
     args: argparse.Namespace,
@@ -505,17 +497,6 @@ def _execute_sync_command(sync: GitHubProjectsSync, args: argparse.Namespace) ->
     result = _dispatch_sync_command(sync, args)
     if result is not None:
         _print_json_result(result)
-
-
-def _resolve_token(args: argparse.Namespace) -> str | None:
-    """解析 token: 优先 args.token, 其次 GITHUB_TOKEN 环境变量.
-
-    V2.19 P3-50 拆分: 从 main (B=6) 抽出.
-    返回 None 表示无 token.
-    """
-    if args.token:
-        return str(args.token)
-    return os.getenv("GITHUB_TOKEN")
 
 
 def _run_with_sync(args: argparse.Namespace) -> int:

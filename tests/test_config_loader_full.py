@@ -247,3 +247,14 @@ class TestSingletonAndWatch:
             assert fired.wait(timeout=5), "回调未被触发"
         finally:
             t.join(timeout=1)
+
+
+class TestMergeListsUnhashable:
+    def test_unhashable_items_dedup_preserve_order(self) -> None:
+        from tools.scripts.config.loader import _merge_lists
+
+        base = [{"a": 1}, ["x"], "s", 1]
+        override = [{"a": 1}, ["x"], {"b": 2}, "s", 1]
+        assert _merge_lists(base, override) == [{"a": 1}, ["x"], "s", 1, {"b": 2}]
+        assert base == [{"a": 1}, ["x"], "s", 1]
+        assert override == [{"a": 1}, ["x"], {"b": 2}, "s", 1]

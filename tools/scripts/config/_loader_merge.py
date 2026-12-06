@@ -8,11 +8,9 @@ from typing import Any
 
 def _merge_lists(base: list[Any], override: list[Any]) -> list[Any]:
     """列表合并: 去重保序。"""
-    seen = set()
     merged = []
     for item in base + override:
-        if item not in seen:
-            seen.add(item)
+        if item not in merged:
             merged.append(item)
     return merged
 

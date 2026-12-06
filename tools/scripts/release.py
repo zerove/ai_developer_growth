@@ -24,6 +24,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from tools.scripts._release_semver import parse_version
+
 # ──────────────────────────────────────────────────────────
 # 常量与配置
 # ──────────────────────────────────────────────────────────
@@ -88,15 +90,6 @@ def get_current_version() -> str:
     if code == 0 and output:
         return output.lstrip("v")
     return "0.0.0"
-
-
-def parse_version(version: str) -> tuple[int, int, int]:
-    """解析版本字符串为元组"""
-    version = version.lstrip("v")
-    parts = version.split(".")
-    while len(parts) < 3:
-        parts.append("0")
-    return int(parts[0]), int(parts[1]), int(parts[2])
 
 
 def bump_version(version: str, bump_type: str) -> str:

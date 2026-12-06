@@ -12,6 +12,7 @@ from tools.scripts.adg_cli._cache import (
     init_worker_cache,
     worker_cache,
 )
+from tools.scripts.adg_cli._check_paths import _is_test_file
 from tools.scripts.adg_cli.core import (
     SKIP_EXTENSIONS,
     Issue,
@@ -407,22 +408,6 @@ def _check_files_parallel(
                 )
 
     return all_issues
-
-
-def _is_test_file(fp: Path) -> bool:
-    """Heuristically determine whether this is a test file (consistent with the pre_tool hook exemption criteria)."""
-    parts = fp.parts
-    name = fp.name
-    return (
-        "tests" in parts
-        or "test" in parts
-        or name.startswith("test_")
-        or name.endswith("_test.py")
-        or name.endswith("_test.go")
-        or name.endswith("Test.java")
-        or name.endswith("Tests.cs")
-        or name == "conftest.py"
-    )
 
 
 def _build_exclude_patterns(args: argparse.Namespace) -> list[str]:

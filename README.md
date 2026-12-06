@@ -163,7 +163,7 @@ python ai-dev-framework/src/ai_dev_framework/jcode_init.py your-project --langua
 
 | 指标 | 数量 |
 |------|------|
-| 📄 核心文档 | 421 篇 |
+| 📄 核心文档 | 422 篇 |
 | 📚 实践案例 | 48 个 |
 | 🛠️ 代码示例 | 8 个 |
 | 📋 架构决策 | 86 条 |

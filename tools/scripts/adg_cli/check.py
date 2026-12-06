@@ -12,7 +12,7 @@ from tools.scripts.adg_cli._cache import (
     init_worker_cache,
     worker_cache,
 )
-from tools.scripts.adg_cli._check_paths import _is_test_file
+from tools.scripts.adg_cli._check_paths import _build_exclude_patterns, _is_test_file
 from tools.scripts.adg_cli.core import (
     SKIP_EXTENSIONS,
     Issue,
@@ -408,17 +408,6 @@ def _check_files_parallel(
                 )
 
     return all_issues
-
-
-def _build_exclude_patterns(args: argparse.Namespace) -> list[str]:
-    """从 CLI 参数构造排除 glob 列表.
-
-    V2.17 拆分: 从 _collect_check_files (C=31) 抽出.
-    """
-    patterns: list[str] = list(getattr(args, "exclude", []) or [])
-    if getattr(args, "exclude_tests", False):
-        patterns += ["tests/*", "**/tests/*", "test_*", "*_test.py", "conftest.py"]
-    return patterns
 
 
 def _collect_directory_files(target: Path, skip_patterns: list[str]) -> list[Path]:

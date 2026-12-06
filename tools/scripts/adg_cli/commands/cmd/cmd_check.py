@@ -12,6 +12,7 @@ from tools.scripts.adg_cli._cache import (
     effective_rules_signature,
     hit_rate,
 )
+from tools.scripts.adg_cli.commands.cmd._cmd_check_flags import _is_truthy_flag
 from tools.scripts.app_config import get_setting
 
 from ._shared import (
@@ -89,16 +90,6 @@ def _handle_post_check_actions(all_issues: list[Issue], target: Path, language: 
 # 未知 severity 在 _severity_rank 中只映射为 rank-3, 规则仍会执行与展示。
 _RULE_DISABLE_VALUES = {"off", "ignore", "disabled"}
 _CUSTOM_RULE_ID_RECOMMENDED_RE = re.compile(r"[a-z0-9]+(?:[-_:.][a-z0-9]+)*")
-
-
-def _is_truthy_flag(value: object) -> bool:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, (int, float)):
-        return value == 1
-    if isinstance(value, str):
-        return value.strip().lower() in {"1", "true", "yes", "on", "strict"}
-    return False
 
 
 def _strict_custom_rule_ids_enabled(project_config: dict[str, object] | None = None) -> bool:

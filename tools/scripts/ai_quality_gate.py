@@ -25,6 +25,15 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
     import _bootstrap  # type: ignore[no-redef]  # noqa: F401
 
 
+from tools.scripts._ai_quality_gate_helpers import (
+    _append_if_flag,
+    _is_any_in_brackets,
+    _is_import_line,
+    _is_in_string,
+)
+from tools.scripts._ai_quality_gate_helpers import (
+    _process_string_char as _process_string_char,
+)
 from tools.scripts._common import walk_files  # noqa: E402
 from tools.scripts.rules_engine import CheckResult, check_directory  # noqa: E402
 
@@ -34,44 +43,6 @@ MAX_FILE_LINES = 300
 # ──────────────────────────────────────────────────────────
 # 向后兼容函数（供 tests/test_enforcement.py 和 test_enforcement_supplement.py 使用）
 # ──────────────────────────────────────────────────────────
-
-
-def _is_in_string(line: str, pos: int) -> bool:
-    """检查 pos 位置是否在字符串字面量内部.
-
-    V2.20 P4-54 拆分: 抽 _process_string_char 收口单字符状态机更新,
-    主函数仅 while 循环.
-    """
-    in_str = False
-    str_char: str | None = None
-    i = 0
-    while i < pos and i < len(line):
-        ch = line[i]
-        in_str, str_char, i = _process_string_char(ch, in_str, str_char, i)
-    return in_str
-
-
-def _process_string_char(ch: str, in_str: bool, str_char: str | None, i: int) -> tuple[bool, str | None, int]:
-    """处理单字符状态机更新 (模块级 helper).
-
-    Args:
-        ch: 当前字符
-        in_str: 当前是否在字符串内
-        str_char: 字符串边界字符 (\" or ')
-        i: 当前索引
-
-    Returns:
-        (new_in_str, new_str_char, new_i) 元组
-    """
-    if in_str:
-        if ch == "\\":
-            return in_str, str_char, i + 2  # 跳过转义字符
-        if ch == str_char:
-            return False, None, i + 1
-        return in_str, str_char, i + 1
-    if ch in ('"', "'"):
-        return True, ch, i + 1
-    return in_str, str_char, i + 1
 
 
 def check_annotation(filepath: Path) -> list[dict[str, Any]]:
@@ -313,35 +284,6 @@ _TYPE_PATTERNS: list[tuple[str, str]] = [
 ]
 
 
-def _is_import_line(line: str) -> bool:
-    """检查行是否为 import/from 行 (模块级 helper).
-
-    Args:
-        line: 单行代码
-
-    Returns:
-        True if 行以 from/import 开头
-    """
-    import re
-
-    return bool(re.match(r"^(?:from|import)\b", line.strip()))
-
-
-def _is_any_in_brackets(line: str) -> bool:
-    """检查行内 Any 是否仅在括号/中括号中 (模块级 helper).
-
-    注: 旧逻辑 "import in line and Any in line" → 复合类型场景会被误判.
-    本 helper 替换为更精确的 import 守卫.
-
-    Args:
-        line: 单行代码
-
-    Returns:
-        True if 行仅为 import 语句 (含 Any 也跳过)
-    """
-    return "import" in line and "Any" in line
-
-
 def check_error_patterns(filepath: Path) -> list[dict[str, Any]]:
     """向后兼容: 检查错误处理模式 (保持原始中文消息)"""
     import re
@@ -507,18 +449,6 @@ _ALL_CHECKS = [
     "language_rules",
 ]
 _DEFAULT_CHECKS = ["annotation", "security", "type", "error"]
-
-
-def _append_if_flag(checks: list[str], check_name: str, flag: bool) -> None:
-    """若 flag=True 则 append check_name (模块级 helper).
-
-    Args:
-        checks: 累积列表 (in-place)
-        check_name: 检查名
-        flag: 触发标志
-    """
-    if flag:
-        checks.append(check_name)
 
 
 def _collect_files(args: argparse.Namespace) -> list[Path]:

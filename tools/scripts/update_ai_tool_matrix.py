@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from tools.scripts._tool_matrix_cli import _parse_args as _parse_args
+from tools.scripts._tool_matrix_cli import _run_checks as _run_checks
 from tools.scripts._tool_matrix_parse import (
     SourceType,
     ToolInfo,
@@ -460,12 +461,6 @@ class ToolMatrixUpdater:
             self.matrix_content = new_content
             return True
         return False
-
-
-async def _run_checks(updater: ToolMatrixUpdater) -> None:
-    """Run all update checks."""
-    await updater.check_model_updates()
-    updater._check_cli_versions()
 
 
 async def _handle_report(updater: ToolMatrixUpdater, args: argparse.Namespace) -> None:

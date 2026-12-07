@@ -10,6 +10,7 @@ from tools.scripts._common import rules_dir, walk_files
 from tools.scripts.app_config import get_setting
 from tools.scripts.rules_engine.logger import logger
 
+from ._checker_cache import _cache_hit_rate as _cache_hit_rate
 from ._checker_file import _apply_context_role as _apply_context_role
 from ._checker_file import _check_file_skip_conditions as _check_file_skip_conditions
 from ._checker_file import _degraded_issue as _degraded_issue
@@ -60,16 +61,6 @@ __all__ = [
 #   cache_hit_rate  : hits/(hits+misses)；计数不可知时为 None（不臆造 0）
 CACHE_ENGINE_ID = "rules_engine_check_store"
 CACHE_REASON_DISABLED = "cache_disabled"
-
-
-def _cache_hit_rate(hits: int | None, misses: int | None) -> float | None:
-    """缓存命中率；计数不可知或无缓存操作时返回 None（不臆造 0）。"""
-    if hits is None or misses is None:
-        return None
-    total = hits + misses
-    if total <= 0:
-        return None
-    return hits / total
 
 
 def _load_directory_rules(dirpath: Path, base_rules: dict[str, Any] | None) -> dict[str, Any] | None:

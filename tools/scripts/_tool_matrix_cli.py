@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -39,3 +40,15 @@ async def _handle_update(updater: ToolMatrixUpdater) -> None:
         logger.info("Matrix updated successfully")
     else:
         logger.info("No changes needed")
+
+
+async def _handle_report(updater: ToolMatrixUpdater, args: argparse.Namespace) -> None:
+    """Generate and output report."""
+    from tools.scripts.update_ai_tool_matrix import logger
+
+    report = updater.generate_report()
+    if args.output:
+        Path(args.output).write_text(report, encoding="utf-8")
+        logger.info(f"Report saved to {args.output}")
+    else:
+        print(report)

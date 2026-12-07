@@ -28,3 +28,14 @@ async def _run_checks(updater: ToolMatrixUpdater) -> None:
     """Run all update checks."""
     await updater.check_model_updates()
     updater._check_cli_versions()
+
+
+async def _handle_update(updater: ToolMatrixUpdater) -> None:
+    """Handle matrix update."""
+    from tools.scripts.update_ai_tool_matrix import logger
+
+    changed = updater.update_matrix()
+    if changed:
+        logger.info("Matrix updated successfully")
+    else:
+        logger.info("No changes needed")

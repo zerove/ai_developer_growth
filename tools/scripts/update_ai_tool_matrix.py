@@ -11,7 +11,6 @@ Usage:
     python update_ai_tool_matrix.py --generate-report # Generate update report
 """
 
-import argparse
 import asyncio
 import json
 import logging
@@ -22,9 +21,18 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from tools.scripts._tool_matrix_cli import _handle_update as _handle_update
-from tools.scripts._tool_matrix_cli import _parse_args as _parse_args
-from tools.scripts._tool_matrix_cli import _run_checks as _run_checks
+from tools.scripts._tool_matrix_cli import (
+    _handle_report as _handle_report,
+)
+from tools.scripts._tool_matrix_cli import (
+    _handle_update as _handle_update,
+)
+from tools.scripts._tool_matrix_cli import (
+    _parse_args as _parse_args,
+)
+from tools.scripts._tool_matrix_cli import (
+    _run_checks as _run_checks,
+)
 from tools.scripts._tool_matrix_parse import (
     SourceType,
     ToolInfo,
@@ -462,16 +470,6 @@ class ToolMatrixUpdater:
             self.matrix_content = new_content
             return True
         return False
-
-
-async def _handle_report(updater: ToolMatrixUpdater, args: argparse.Namespace) -> None:
-    """Generate and output report."""
-    report = updater.generate_report()
-    if args.output:
-        Path(args.output).write_text(report, encoding="utf-8")
-        logger.info(f"Report saved to {args.output}")
-    else:
-        print(report)
 
 
 async def main() -> int:

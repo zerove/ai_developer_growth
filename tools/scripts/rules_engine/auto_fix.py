@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from ._auto_fix_verify import _verify_syntax as _verify_syntax
 from .models import FixResult
 
 # ADR-072: 表示"工具没能完成写盘"的结果 ID。CLI 用它决定退出码,
@@ -19,32 +20,6 @@ from .models import FixResult
 # 刻意**不含** flag-only 规则的 MANUAL FIX REQUIRED: 那是"建议人工
 # 处理"的正常产物, 把退出码一并弄成非零会让既有 CI 长期红。
 FAILED_WRITE_RULE_IDS: frozenset[str] = frozenset({"syntax-check-rejected", "write-failed"})
-
-
-def _verify_syntax(content: str, language: str | None) -> tuple[bool, bool, str | None]:
-    """校验修复结果是否仍可解析 (ADR-072).
-
-    直接复用 ``ASTFixer._verify_syntax`` —— 本模块与
-    ``ast_fixer`` 是两条独立的写盘路径, 但"修复结果能否解析"这个
-    判据完全相同, 没有理由各写一份(各写一份就意味着将来会各自漂移)。
-
-    实测依据 (真实 CLI, 无需注入任何缺陷): ``py-os-system`` 的
-    pattern ``os\\.system\\(([^)]+)\\]`` 捕获组遇嵌套括号即在第一个
-    ``)`` 处截断, 于是
-
-        os.system(get_cmd())  ->  subprocess.run(get_cmd(, shell=True, check=True))
-
-    ``language-rules --fix`` 会打印 "1 auto-fixed"、退出 0, 并把
-    无法解析的文件留在磁盘上 —— 比 ADR-070 那处更糟, 因为它的汇总
-    明确声称修复成功。
-
-    Returns:
-        ``(checked, violation, error)``, 语义同 ADR-070。
-    """
-    from .ast_fixer import ASTFixer
-
-    lang = language if language else "python"
-    return ASTFixer()._verify_syntax(content, lang)
 
 
 # Fix patterns organized by language

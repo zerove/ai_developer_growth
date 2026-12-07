@@ -22,6 +22,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from tools.scripts._tool_matrix_cli import _handle_update as _handle_update
 from tools.scripts._tool_matrix_cli import _parse_args as _parse_args
 from tools.scripts._tool_matrix_cli import _run_checks as _run_checks
 from tools.scripts._tool_matrix_parse import (
@@ -471,15 +472,6 @@ async def _handle_report(updater: ToolMatrixUpdater, args: argparse.Namespace) -
         logger.info(f"Report saved to {args.output}")
     else:
         print(report)
-
-
-async def _handle_update(updater: ToolMatrixUpdater) -> None:
-    """Handle matrix update."""
-    changed = updater.update_matrix()
-    if changed:
-        logger.info("Matrix updated successfully")
-    else:
-        logger.info("No changes needed")
 
 
 async def main() -> int:

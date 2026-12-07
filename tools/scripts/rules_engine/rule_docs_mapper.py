@@ -16,7 +16,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from ._rule_docs_mapper_parse import (
     _KNOWN_YAML_KEYS,
@@ -34,6 +34,7 @@ from ._rule_docs_mapper_parse import (
     _simple_parse_rules,
     extract_keywords_from_rule,
 )
+from ._rule_docs_mapper_query import query_mapping as query_mapping
 
 # ─────────────────────────────────────────────────────────────
 # Constants
@@ -230,19 +231,6 @@ def rebuild_mapping(
     )
     print(f"✅ Mapping saved: {output_path} ({len(mapping)} rules mapped)")
     return mapping
-
-
-def query_mapping(rule_id: str, mapping_path: Path | None = None) -> list[dict[str, str]]:
-    """查询单条规则的关联文档。"""
-    # 同 rebuild_mapping: 必须在调用时读 MAPPING_CACHE, 否则
-    # monkeypatch 无法替换它 (见上方说明)。
-    if mapping_path is None:
-        mapping_path = MAPPING_CACHE
-    if not mapping_path.exists():
-        print("Mapping not found. Run with --rebuild first.")
-        return []
-    mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
-    return cast(list[dict[str, str]], mapping.get(rule_id, []))
 
 
 # ─────────────────────────────────────────────────────────────

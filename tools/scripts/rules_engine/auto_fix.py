@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from ._auto_fix_language import detect_language as detect_language
 from ._auto_fix_verify import _verify_syntax as _verify_syntax
 from .models import FixResult
 
@@ -290,35 +291,6 @@ def load_fix_patterns(language: str | None = None) -> dict[str, dict[str, Any]]:
     for lang_patterns in FIX_PATTERNS.values():
         all_patterns.update(lang_patterns)
     return all_patterns
-
-
-def detect_language(filepath: Path) -> str | None:
-    """Detect language from file extension.
-
-    Args:
-        filepath: Path to check.
-
-    Returns:
-        Language string or None if unknown.
-    """
-    ext = filepath.suffix.lower()
-    mapping = {
-        ".py": "python",
-        ".js": "javascript",
-        ".jsx": "javascript",
-        ".mjs": "javascript",
-        ".ts": "typescript",
-        ".tsx": "typescript",
-        ".rs": "rust",
-        ".java": "java",
-        ".cs": "csharp",
-        ".cpp": "cpp",
-        ".cc": "cpp",
-        ".cxx": "cpp",
-        ".c": "c",
-        ".go": "go",
-    }
-    return mapping.get(ext)
 
 
 def _flag_only_fixes(

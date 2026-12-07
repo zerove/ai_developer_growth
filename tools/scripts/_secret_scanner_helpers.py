@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from tools.scripts.secret_scanner import SecretFinding
 
 
 def _count_scanned_files(path: Path, scan_workspace: bool) -> int:
@@ -18,3 +22,22 @@ def _count_scanned_files(path: Path, scan_workspace: bool) -> int:
     if path.is_dir():
         return sum(1 for p in path.rglob("*") if p.is_file() and ".git" not in p.parts)
     return 0
+
+
+def _deduplicate_findings(findings: list[SecretFinding]) -> list[SecretFinding]:
+    """按 (tool, rule_id, file, line) 4 元组去重 (模块级 helper).
+
+    Args:
+        findings: 候选 findings 列表
+
+    Returns:
+        去重后 findings 列表
+    """
+    seen: set[tuple[str, str, str, int]] = set()
+    unique: list[SecretFinding] = []
+    for f in findings:
+        key = (f.tool, f.rule_id, f.file, f.line)
+        if key not in seen:
+            seen.add(key)
+            unique.append(f)
+    return unique

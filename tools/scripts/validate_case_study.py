@@ -38,7 +38,12 @@ from tools.scripts._case_study_common import (  # noqa: E402
     parse_efficiency_values,
 )
 from tools.scripts._paths import resolve_repo_path  # noqa: E402
-from tools.scripts._validate_case_study_scan import _adg_scan as _adg_scan
+from tools.scripts._validate_case_study_scan import (
+    _adg_scan as _adg_scan,
+)
+from tools.scripts._validate_case_study_scan import (
+    _auth_check as _auth_check,
+)
 
 
 class CaseStudyValidator:
@@ -527,28 +532,6 @@ def _validate_single_case(case_path: Path, strict: bool, json_output: bool) -> i
         )
 
     return 0 if not any(r.severity == Severity.ERROR for r in results) else 1
-
-
-def _auth_check(changed_files_str: str) -> int:
-    """Check authenticity markers in changed files."""
-    import os
-    import re
-
-    changed_files = [f for f in changed_files_str.split() if f and os.path.exists(f)]
-    for filepath in changed_files:
-        print(f"=== Checking authenticity: {filepath} ===")
-        content = Path(filepath).read_text(encoding="utf-8")
-        checks = [
-            ("GitHub repo link", r"github\.com/[\w-]+/[\w-]+"),
-            ("PR link", r"github\.com/[\w-]+/[\w-]+/pull/\d+"),
-            ("Commit hash", r"[0-9a-f]{7,40}"),
-            ("Efficiency data", r"效率提升|提升.*x|\d+x"),
-        ]
-        for name, pattern in checks:
-            found = bool(re.search(pattern, content))
-            status = "OK" if found else "MISSING"
-            print(f"  {status} {name}")
-    return 0
 
 
 def main() -> int:

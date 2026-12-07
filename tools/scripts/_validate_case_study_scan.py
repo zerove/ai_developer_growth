@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 
 def _adg_scan(changed_files_str: str) -> int:
     """Scan code snippets in changed files using ADG."""
@@ -49,4 +51,26 @@ def _adg_scan(changed_files_str: str) -> int:
                         f"::warning file={file}::Found {len(errors)} error(s) in code block ({lang}): {errors[0]['message']}"
                     )
             pathlib.Path(tmp).unlink()
+    return 0
+
+
+def _auth_check(changed_files_str: str) -> int:
+    """Check authenticity markers in changed files."""
+    import os
+    import re
+
+    changed_files = [f for f in changed_files_str.split() if f and os.path.exists(f)]
+    for filepath in changed_files:
+        print(f"=== Checking authenticity: {filepath} ===")
+        content = Path(filepath).read_text(encoding="utf-8")
+        checks = [
+            ("GitHub repo link", r"github\.com/[\w-]+/[\w-]+"),
+            ("PR link", r"github\.com/[\w-]+/[\w-]+/pull/\d+"),
+            ("Commit hash", r"[0-9a-f]{7,40}"),
+            ("Efficiency data", r"效率提升|提升.*x|\d+x"),
+        ]
+        for name, pattern in checks:
+            found = bool(re.search(pattern, content))
+            status = "OK" if found else "MISSING"
+            print(f"  {status} {name}")
     return 0

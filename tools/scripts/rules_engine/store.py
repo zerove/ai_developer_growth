@@ -27,25 +27,10 @@ from ._store_schema import (
     _create_cache_tables,
     _create_quality_tables,
     _default_db_path,
+    _migrate_schema,
     _now_iso,
 )
 from ._store_signature import compute_rules_signature as compute_rules_signature
-
-
-def _migrate_schema(conn: sqlite3.Connection) -> None:
-    """增量 schema 迁移（按 user_version 逐步升级）。
-
-    v1 → v2: check_cache 增加 rules_hash 列（缓存失效维度）。
-    旧库已有条目的 rules_hash 填空串（视为未知规则版本，下次运行
-    因签名不匹配自然重查），避免整表丢弃。
-    """
-    version = conn.execute("PRAGMA user_version").fetchone()[0]
-    if version < 2:
-        cols = {r[1] for r in conn.execute("PRAGMA table_info(check_cache)").fetchall()}
-        # 表尚不存在时跳过（全新库由 _create_cache_tables 直接建 v2 schema）
-        if cols and "rules_hash" not in cols:
-            conn.execute("ALTER TABLE check_cache ADD COLUMN rules_hash TEXT NOT NULL DEFAULT ''")
-        conn.commit()
 
 
 def init_db(db_path: str = "") -> sqlite3.Connection:

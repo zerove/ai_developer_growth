@@ -1,0 +1,20 @@
+"""update_ai_tool_matrix 的 CLI 参数解析辅助。"""
+
+from __future__ import annotations
+
+import argparse
+
+
+async def _parse_args() -> argparse.Namespace:
+    """Parse command line arguments."""
+    parser = argparse.ArgumentParser(description="AI Tool Matrix Updater")
+    parser.add_argument("--check", action="store_true", help="Check for updates only")
+    parser.add_argument("--update", action="store_true", help="Apply updates to matrix")
+    parser.add_argument("--report", action="store_true", help="Generate update report")
+    parser.add_argument("--output", type=str, help="Output file for report")
+
+    args = parser.parse_args()
+
+    if not any([args.check, args.update, args.report]):
+        parser.print_help()
+    return args

@@ -15,7 +15,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from tools.scripts._secret_scanner_helpers import _count_scanned_files as _count_scanned_files
+from tools.scripts._secret_scanner_helpers import (
+    _count_scanned_files as _count_scanned_files,
+)
+from tools.scripts._secret_scanner_helpers import (
+    _deduplicate_findings as _deduplicate_findings,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -430,25 +435,6 @@ def _run_tool(
             all_findings.extend(findings)
         except Exception as e:
             errors.append(f"detect-secrets: {e}")
-
-
-def _deduplicate_findings(findings: list[SecretFinding]) -> list[SecretFinding]:
-    """按 (tool, rule_id, file, line) 4 元组去重 (模块级 helper).
-
-    Args:
-        findings: 候选 findings 列表
-
-    Returns:
-        去重后 findings 列表
-    """
-    seen: set[tuple[str, str, str, int]] = set()
-    unique: list[SecretFinding] = []
-    for f in findings:
-        key = (f.tool, f.rule_id, f.file, f.line)
-        if key not in seen:
-            seen.add(key)
-            unique.append(f)
-    return unique
 
 
 def scan_secrets(

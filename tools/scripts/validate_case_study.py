@@ -44,6 +44,9 @@ from tools.scripts._validate_case_study_scan import (
     _auth_check as _auth_check,
 )
 from tools.scripts._validate_case_study_scan import (
+    _validate_all_cases as _validate_all_cases,
+)
+from tools.scripts._validate_case_study_scan import (
     _validate_single_case as _validate_single_case,
 )
 
@@ -485,25 +488,6 @@ def print_results(results: list[ValidationResult], case_name: str = "") -> None:
     _print_severity_section("❌", "Error(s)", errors)
     _print_severity_section("⚠️ ", "Warning(s)", warnings)
     print()
-
-
-def _validate_all_cases(case_items: list[Path], strict: bool) -> bool:
-    """Validate all case studies. Returns True if all passed.
-
-    legacy_mode=True: "新提交要求"类问题（效率对比表、交付物清单、提交前检查）
-    不因 --strict 升级为 error。存量案例早于该要求出台，批量扫描不应因缺少
-    新格式而失败；提交前校验请用 --path <案例> --strict。
-    """
-    all_passed = True
-    for case_item in case_items:
-        validator = CaseStudyValidator(strict=strict, legacy_mode=True)
-        results = validator.validate(case_item)
-        print_results(results, case_item.name)
-
-        if any(r.severity == Severity.ERROR for r in results):
-            all_passed = False
-
-    return all_passed
 
 
 def main() -> int:

@@ -11,6 +11,7 @@ from tools.scripts.rules_engine.logger import logger
 
 from ._checker_arch import _run_architecture_analysis as _run_architecture_analysis
 from ._checker_cache import _cache_hit_rate as _cache_hit_rate
+from ._checker_cache import _init_cache_store as _init_cache_store
 from ._checker_cache import _result_payload as _result_payload
 from ._checker_file import _apply_context_role as _apply_context_role
 from ._checker_file import _check_file_skip_conditions as _check_file_skip_conditions
@@ -64,26 +65,6 @@ __all__ = [
 #   cache_hit_rate  : hits/(hits+misses)；计数不可知时为 None（不臆造 0）
 CACHE_ENGINE_ID = "rules_engine_check_store"
 CACHE_REASON_DISABLED = "cache_disabled"
-
-
-def _init_cache_store(use_cache: bool, db_path: str | Path) -> tuple[CheckStore | None, str]:
-    """初始化增量缓存。
-
-    ADR-014: 从 check_directory 拆出。失败时 store=None + rules_hash=""
-    表示退化为完整检查。
-    """
-    store = None
-    rules_hash = ""
-    if use_cache:
-        try:
-            from .store import CheckStore, compute_rules_signature
-
-            store = CheckStore(db_path)
-            rules_hash = compute_rules_signature()
-        except Exception as exc:  # noqa: BLE001 - 缓存库不可用属可降级故障，本次退化为完整检查
-            store = None
-            logger.warning(f"增量缓存初始化失败，本次退化为完整检查: {type(exc).__name__}: {exc}")
-    return store, rules_hash
 
 
 def _check_with_cache(

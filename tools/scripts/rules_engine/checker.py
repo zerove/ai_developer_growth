@@ -11,6 +11,7 @@ from tools.scripts.app_config import get_setting
 from tools.scripts.rules_engine.logger import logger
 
 from ._checker_cache import _cache_hit_rate as _cache_hit_rate
+from ._checker_cache import _result_payload as _result_payload
 from ._checker_file import _apply_context_role as _apply_context_role
 from ._checker_file import _check_file_skip_conditions as _check_file_skip_conditions
 from ._checker_file import _degraded_issue as _degraded_issue
@@ -240,18 +241,6 @@ def _check_with_cache(
             cache_degraded = True
             logger.debug(f"缓存写入失败（不影响检查结果）{filepath}: {exc}")
     return result, cache_degraded, (False if cache_enabled else None)
-
-
-def _result_payload(result: CheckResult) -> dict[str, Any]:
-    """CheckResult →缓存表行负载。"""
-    return {
-        "language": result.language,
-        "passed": result.passed,
-        "errors": result.error_count,
-        "warnings": result.warning_count,
-        "info": result.info_count,
-        "issues": [i.to_dict() for i in result.issues],
-    }
 
 
 def _check_files_serial(

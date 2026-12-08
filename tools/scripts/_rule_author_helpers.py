@@ -19,3 +19,18 @@ def _build_rule(rule_details: dict[str, str]) -> dict[str, Any]:
     if rule_details["fix_hint"]:
         new_rule["fix_hint"] = rule_details["fix_hint"]
     return new_rule
+
+
+def _summarize_validation(data: dict[str, Any], errors: int, warnings: int) -> None:
+    """汇总校验结果并打印 (模块级 helper).
+
+    Args:
+        data: 规则字典
+        errors: 错误计数
+        warnings: 警告计数
+    """
+    if errors == 0 and warnings == 0:
+        total_rules = sum(len(data.get(c, [])) for c in ["anti_patterns", "naming_conventions", "complexity"])
+        print(f"  ✓ Valid ({total_rules} rules)")
+    else:
+        print(f"\n  {errors} errors, {warnings} warnings")

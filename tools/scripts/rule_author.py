@@ -40,6 +40,7 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
 from tools.scripts._common import handle_error  # noqa: E402
 from tools.scripts._common import rules_dir as _rules_dir  # noqa: E402
 from tools.scripts._rule_author_helpers import _build_rule as _build_rule
+from tools.scripts._rule_author_helpers import _summarize_validation as _summarize_validation
 
 # Rule templates for each category
 TEMPLATES = {
@@ -343,21 +344,6 @@ def _load_rule_file(filepath: Path) -> dict[str, Any] | None:
         print(f"Invalid YAML: {filepath}")
         return None
     return data
-
-
-def _summarize_validation(data: dict[str, Any], errors: int, warnings: int) -> None:
-    """汇总校验结果并打印 (模块级 helper).
-
-    Args:
-        data: 规则字典
-        errors: 错误计数
-        warnings: 警告计数
-    """
-    if errors == 0 and warnings == 0:
-        total_rules = sum(len(data.get(c, [])) for c in ["anti_patterns", "naming_conventions", "complexity"])
-        print(f"  ✓ Valid ({total_rules} rules)")
-    else:
-        print(f"\n  {errors} errors, {warnings} warnings")
 
 
 def cmd_scaffold(args: argparse.Namespace) -> None:

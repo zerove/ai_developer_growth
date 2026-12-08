@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 from .models import FixResult
 
@@ -61,3 +62,32 @@ def _apply_replacement(
             )
         )
     return new_content, results
+
+
+def _apply_rule_to_content(
+    filepath: Path,
+    content: str,
+    original_content: str,
+    rule_id: str,
+    fix_config: dict[str, Any],
+) -> tuple[str, list[FixResult]]:
+    """应用单条规则到 content, 返回新 content + results (模块级 helper).
+
+    Args:
+        filepath: 文件路径
+        content: 当前内容
+        original_content: 原始内容 (用于比较)
+        rule_id: 规则 ID
+        fix_config: 规则配置 (含 pattern/replacement/description)
+
+    Returns:
+        (new_content, new_results) 元组
+    """
+    pattern = fix_config["pattern"]
+    replacement = fix_config.get("replacement")
+    description = fix_config["description"]
+
+    if replacement is None:
+        new_results = _flag_only_fixes(filepath, content, rule_id, pattern, description)
+        return content, new_results
+    return _apply_replacement(filepath, content, original_content, rule_id, pattern, replacement, description)

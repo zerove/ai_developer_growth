@@ -120,3 +120,21 @@ def _prompt_or_value(arg_value: str | None, prompt: str) -> str:
     if arg_value:
         return arg_value
     return input(prompt).strip()
+
+
+def _prompt_required(arg_value: str | None, prompt: str, error_msg: str) -> str | None:
+    """若 arg_value 为空则 input, 空字符串返回 None (模块级 helper).
+
+    Args:
+        arg_value: 命令行参数值
+        prompt: input 提示文本
+        error_msg: 必填为空时的错误消息
+
+    Returns:
+        值字符串, 若必填为空则 None
+    """
+    value = _prompt_or_value(arg_value, prompt)
+    if not value:
+        print(error_msg)
+        return None
+    return value

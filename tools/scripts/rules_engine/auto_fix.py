@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from ._auto_fix_apply import _flag_only_fixes as _flag_only_fixes
 from ._auto_fix_format import _format_text as _format_text
 from ._auto_fix_format import _summarize as _summarize
 from ._auto_fix_format import format_fix_results as format_fix_results
@@ -295,30 +296,6 @@ def load_fix_patterns(language: str | None = None) -> dict[str, dict[str, Any]]:
     for lang_patterns in FIX_PATTERNS.values():
         all_patterns.update(lang_patterns)
     return all_patterns
-
-
-def _flag_only_fixes(
-    filepath: Path,
-    content: str,
-    rule_id: str,
-    pattern: str,
-    description: str,
-) -> list[FixResult]:
-    """Find flag-only issues that cannot be auto-fixed."""
-    results: list[FixResult] = []
-    for match in re.finditer(pattern, content, re.MULTILINE):
-        line_num = content[: match.start()].count("\n") + 1
-        results.append(
-            FixResult(
-                file=str(filepath),
-                rule_id=rule_id,
-                line=line_num,
-                original=match.group(),
-                fixed="[MANUAL FIX REQUIRED]",
-                description=description,
-            )
-        )
-    return results
 
 
 def _apply_replacement(

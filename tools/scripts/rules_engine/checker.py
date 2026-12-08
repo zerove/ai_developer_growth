@@ -6,7 +6,7 @@ import contextlib
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from tools.scripts._common import rules_dir, walk_files
+from tools.scripts._common import rules_dir
 from tools.scripts.app_config import get_setting
 from tools.scripts.rules_engine.logger import logger
 
@@ -32,6 +32,7 @@ from ._checker_markers import _check_text_contains as _check_text_contains
 from ._checker_markers import _config_excluded_dirs as _config_excluded_dirs
 from ._checker_markers import _detect_framework as _detect_framework
 from ._checker_markers import _detect_language as _detect_language
+from ._checker_markers import _discover_target_files as _discover_target_files
 from ._checker_noqa import _filter_suppressed_issues as _filter_suppressed_issues
 from ._checker_noqa import _is_issue_suppressed as _is_issue_suppressed
 from ._checker_noqa import _load_ignored_rules as _load_ignored_rules
@@ -97,42 +98,6 @@ def _load_directory_rules(dirpath: Path, base_rules: dict[str, Any] | None) -> d
         logger.debug(f"域规则加载失败: {exc}")
 
     return rules
-
-
-def _discover_target_files(dirpath: Path, languages: list[str] | None) -> list[Path]:
-    """发现目录下所有可检查文件，按扩展名 + 排除目录 + 语言过滤。
-
-    ADR-014: 从 check_directory 拆出。
-    """
-    exts = {
-        ".py",
-        ".js",
-        ".jsx",
-        ".ts",
-        ".tsx",
-        ".rs",
-        ".go",
-        ".java",
-        ".cs",
-        ".cpp",
-        ".cc",
-        ".cxx",
-        ".c",
-        ".h",
-        ".hpp",
-    }
-    # 性能: 遍历中就地剪枝排除目录 —— rglob("*") 不剪枝，会把 .venv/.git/node_modules
-    # 一并枚举（仓库根实测 22755 路径，0.82s）。共享 _common.walk_files 统一实现。
-    files = [
-        path
-        for path in walk_files(dirpath, skip_dir=lambda name: name in DEFAULT_EXCLUDED_DIRS)
-        if path.suffix.lower() in exts
-    ]
-
-    if languages:
-        files = [f for f in files if _detect_language(f) in languages]
-
-    return files
 
 
 def _init_cache_store(use_cache: bool, db_path: str | Path) -> tuple[CheckStore | None, str]:

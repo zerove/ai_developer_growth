@@ -12,7 +12,6 @@ Usage:
 """
 
 import argparse
-import json
 import re
 import sys
 from pathlib import Path
@@ -43,6 +42,9 @@ from tools.scripts._validate_case_study_scan import (
 )
 from tools.scripts._validate_case_study_scan import (
     _auth_check as _auth_check,
+)
+from tools.scripts._validate_case_study_scan import (
+    _validate_single_case as _validate_single_case,
 )
 
 
@@ -502,36 +504,6 @@ def _validate_all_cases(case_items: list[Path], strict: bool) -> bool:
             all_passed = False
 
     return all_passed
-
-
-def _validate_single_case(case_path: Path, strict: bool, json_output: bool) -> int:
-    """Validate a single case study. Returns exit code."""
-    if not case_path.exists():
-        print(f"Error: Path not found: {case_path}")
-        return 1
-
-    validator = CaseStudyValidator(strict=strict)
-    results = validator.validate(case_path)
-    print_results(results, case_path.name)
-
-    if json_output:
-        print(
-            json.dumps(
-                [
-                    {
-                        "severity": r.severity.value,
-                        "message": r.message,
-                        "file": r.file,
-                        "line": r.line,
-                    }
-                    for r in results
-                ],
-                ensure_ascii=False,
-                indent=2,
-            )
-        )
-
-    return 0 if not any(r.severity == Severity.ERROR for r in results) else 1
 
 
 def main() -> int:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import os
+from dataclasses import dataclass
 from fnmatch import fnmatch
 from pathlib import PurePosixPath
 
@@ -66,5 +67,49 @@ def _matches_exclude(module: str, patterns: list[str]) -> bool:
         if fnmatch(module, pattern) or fnmatch(module, f"*/{pattern.lstrip('*/')}"):
             return True
         if pattern.endswith("/") and module.startswith(pattern):
+            return True
+    return False
+
+
+@dataclass
+class CycleExemption:
+    """已登记的循环豁免（存量债务, 附原因, 逐条可见）。"""
+
+    modules: frozenset[str]
+    reason: str = ""
+
+
+def _parse_cycle_exemptions(raw: object) -> list[CycleExemption]:
+    """解析 cycle_detection.exemptions 列表。"""
+    if not isinstance(raw, list):
+        return []
+    exemptions: list[CycleExemption] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        modules = item.get("modules")
+        if not isinstance(modules, list) or not modules:
+            continue
+        exemptions.append(
+            CycleExemption(
+                modules=frozenset(str(m) for m in modules),
+                reason=str(item.get("reason", "")),
+            )
+        )
+    return exemptions
+
+
+def _is_exempted_cycle(cycle: list[str], exemptions: list[CycleExemption]) -> bool:
+    """循环是否命中已登记的豁免。
+
+    豁免的 ``modules`` 支持 glob (``parsers/*.py``): 环中**每个**模块都能被
+    同一条豁免的某个模式匹配时才算豁免 —— 避免"沾边即豁免"。
+    """
+    if not exemptions:
+        return False
+    for exemption in exemptions:
+        if not exemption.modules:
+            continue
+        if all(any(_module_matches(m, pattern) for pattern in exemption.modules) for m in cycle):
             return True
     return False

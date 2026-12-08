@@ -158,3 +158,19 @@ def _load_rules_from_yml(filepath: Path) -> list[dict[str, Any]]:
         return _simple_parse_rules(filepath)
     except Exception:
         return []
+
+
+def _load_rules_from_directory(directory: Path, all_rules: dict[str, Any]) -> None:
+    """从单目录加载所有 anti_patterns.yml 规则 (模块级 helper, 内部修改 all_rules)."""
+    if not directory.exists():
+        return
+    for lang_dir in sorted(directory.iterdir()):
+        if not lang_dir.is_dir():
+            continue
+        rules_file = lang_dir / "rules.d" / "anti_patterns.yml"
+        if not rules_file.exists():
+            continue
+        for rule in _load_rules_from_yml(rules_file):
+            rule_id = rule.get("id", "")
+            if rule_id:
+                all_rules[rule_id] = rule

@@ -34,6 +34,9 @@ from ._rule_docs_mapper_parse import (
     _simple_parse_rules,
     extract_keywords_from_rule,
 )
+from ._rule_docs_mapper_parse import (
+    _load_rules_from_directory as _load_rules_from_directory,
+)
 from ._rule_docs_mapper_query import query_mapping as query_mapping
 
 # ─────────────────────────────────────────────────────────────
@@ -128,22 +131,6 @@ def _load_all_rules(rule_dir: Path | None) -> dict[str, dict[str, Any]]:
     framework_dir = PROJECT_ROOT / "ai-dev-framework" / "frameworks"
     _load_rules_from_directory(framework_dir, all_rules)
     return all_rules
-
-
-def _load_rules_from_directory(directory: Path, all_rules: dict[str, dict[str, Any]]) -> None:
-    """从单目录加载所有 anti_patterns.yml 规则 (模块级 helper, 内部修改 all_rules)."""
-    if not directory.exists():
-        return
-    for lang_dir in sorted(directory.iterdir()):
-        if not lang_dir.is_dir():
-            continue
-        rules_file = lang_dir / "rules.d" / "anti_patterns.yml"
-        if not rules_file.exists():
-            continue
-        for rule in _load_rules_from_yml(rules_file):
-            rule_id = rule.get("id", "")
-            if rule_id:
-                all_rules[rule_id] = rule
 
 
 def _match_rule_to_docs(

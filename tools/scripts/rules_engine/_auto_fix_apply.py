@@ -30,3 +30,34 @@ def _flag_only_fixes(
             )
         )
     return results
+
+
+def _apply_replacement(
+    filepath: Path,
+    content: str,
+    original_content: str,
+    rule_id: str,
+    pattern: str,
+    replacement: str,
+    description: str,
+) -> tuple[str, list[FixResult]]:
+    """Apply regex replacement and return updated content + results."""
+    results: list[FixResult] = []
+    new_content, count = re.subn(pattern, replacement, content, flags=re.MULTILINE)
+    if count == 0:
+        return content, results
+
+    for match in re.finditer(pattern, original_content, re.MULTILINE):
+        line_num = original_content[: match.start()].count("\n") + 1
+        fixed_line = re.sub(pattern, replacement, match.group(), count=1)
+        results.append(
+            FixResult(
+                file=str(filepath),
+                rule_id=rule_id,
+                line=line_num,
+                original=match.group(),
+                fixed=fixed_line,
+                description=description,
+            )
+        )
+    return new_content, results

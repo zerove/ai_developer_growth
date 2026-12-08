@@ -108,3 +108,25 @@ def _validate_single_case(case_path: Path, strict: bool, json_output: bool) -> i
         )
 
     return 0 if not any(r.severity == Severity.ERROR for r in results) else 1
+
+
+def _validate_all_cases(case_items: list[Path], strict: bool) -> bool:
+    """Validate all case studies. Returns True if all passed.
+
+    legacy_mode=True: "新提交要求"类问题（效率对比表、交付物清单、提交前检查）
+    不因 --strict 升级为 error。存量案例早于该要求出台，批量扫描不应因缺少
+    新格式而失败；提交前校验请用 --path <案例> --strict。
+    """
+    from tools.scripts._case_study_results import Severity
+    from tools.scripts.validate_case_study import CaseStudyValidator, print_results
+
+    all_passed = True
+    for case_item in case_items:
+        validator = CaseStudyValidator(strict=strict, legacy_mode=True)
+        results = validator.validate(case_item)
+        print_results(results, case_item.name)
+
+        if any(r.severity == Severity.ERROR for r in results):
+            all_passed = False
+
+    return all_passed

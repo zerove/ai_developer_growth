@@ -6,10 +6,10 @@ Reads fix patterns from tools/fix_engine/fixes.yml and applies them to files.
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any
 
+from ._auto_fix_apply import _apply_replacement as _apply_replacement
 from ._auto_fix_apply import _flag_only_fixes as _flag_only_fixes
 from ._auto_fix_format import _format_text as _format_text
 from ._auto_fix_format import _summarize as _summarize
@@ -296,37 +296,6 @@ def load_fix_patterns(language: str | None = None) -> dict[str, dict[str, Any]]:
     for lang_patterns in FIX_PATTERNS.values():
         all_patterns.update(lang_patterns)
     return all_patterns
-
-
-def _apply_replacement(
-    filepath: Path,
-    content: str,
-    original_content: str,
-    rule_id: str,
-    pattern: str,
-    replacement: str,
-    description: str,
-) -> tuple[str, list[FixResult]]:
-    """Apply regex replacement and return updated content + results."""
-    results: list[FixResult] = []
-    new_content, count = re.subn(pattern, replacement, content, flags=re.MULTILINE)
-    if count == 0:
-        return content, results
-
-    for match in re.finditer(pattern, original_content, re.MULTILINE):
-        line_num = original_content[: match.start()].count("\n") + 1
-        fixed_line = re.sub(pattern, replacement, match.group(), count=1)
-        results.append(
-            FixResult(
-                file=str(filepath),
-                rule_id=rule_id,
-                line=line_num,
-                original=match.group(),
-                fixed=fixed_line,
-                description=description,
-            )
-        )
-    return new_content, results
 
 
 def apply_fixes(

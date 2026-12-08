@@ -39,6 +39,7 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
 
 from tools.scripts._common import handle_error  # noqa: E402
 from tools.scripts._common import rules_dir as _rules_dir  # noqa: E402
+from tools.scripts._rule_author_helpers import _build_rule as _build_rule
 
 # Rule templates for each category
 TEMPLATES = {
@@ -213,22 +214,6 @@ def _prompt_required_pair(
         print(error_msg)
         return None, None
     return name, message
-
-
-def _build_rule(rule_details: dict[str, str]) -> dict[str, Any]:
-    """Build rule dict from details."""
-    new_rule: dict[str, Any] = {
-        "id": rule_details["id"],
-        "name": rule_details["name"],
-        "severity": rule_details["severity"],
-    }
-    if rule_details["pattern"]:
-        new_rule["pattern"] = rule_details["pattern"]
-    if rule_details["message"]:
-        new_rule["message"] = rule_details["message"]
-    if rule_details["fix_hint"]:
-        new_rule["fix_hint"] = rule_details["fix_hint"]
-    return new_rule
 
 
 def cmd_add_rule(args: argparse.Namespace) -> None:

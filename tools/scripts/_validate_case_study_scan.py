@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 
@@ -74,3 +75,36 @@ def _auth_check(changed_files_str: str) -> int:
             status = "OK" if found else "MISSING"
             print(f"  {status} {name}")
     return 0
+
+
+def _validate_single_case(case_path: Path, strict: bool, json_output: bool) -> int:
+    """Validate a single case study. Returns exit code."""
+    from tools.scripts._case_study_results import Severity
+    from tools.scripts.validate_case_study import CaseStudyValidator, print_results
+
+    if not case_path.exists():
+        print(f"Error: Path not found: {case_path}")
+        return 1
+
+    validator = CaseStudyValidator(strict=strict)
+    results = validator.validate(case_path)
+    print_results(results, case_path.name)
+
+    if json_output:
+        print(
+            json.dumps(
+                [
+                    {
+                        "severity": r.severity.value,
+                        "message": r.message,
+                        "file": r.file,
+                        "line": r.line,
+                    }
+                    for r in results
+                ],
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+
+    return 0 if not any(r.severity == Severity.ERROR for r in results) else 1

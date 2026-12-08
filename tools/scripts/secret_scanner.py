@@ -21,6 +21,9 @@ from tools.scripts._secret_scanner_helpers import (
 from tools.scripts._secret_scanner_helpers import (
     _deduplicate_findings as _deduplicate_findings,
 )
+from tools.scripts._secret_scanner_helpers import (
+    _run_tool as _run_tool,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -393,48 +396,6 @@ class SecretScanner:
         if scan_pr_diff:
             scan_types.append("pr-diff")
         return scan_types
-
-
-def _run_tool(
-    scanner: SecretScanner,
-    tool: str,
-    path: Path,
-    scan_types: list[str],
-    all_findings: list[SecretFinding],
-    tools_used: list[str],
-    errors: list[str],
-) -> None:
-    """执行单 tool 扫描 (模块级 helper, in-place 修改 3 列表).
-
-    Args:
-        scanner: SecretScanner 实例
-        tool: 工具名 (gitleaks/trufflehog/detect-secrets)
-        path: 扫描路径
-        scan_types: 扫描类型列表
-        all_findings: 累积 findings (in-place)
-        tools_used: 工具名累积 (in-place)
-        errors: 错误累积 (in-place)
-    """
-    tool_runners = {
-        "gitleaks": scanner._run_gitleaks,
-        "trufflehog": scanner._run_trufflehog,
-    }
-    if tool in tool_runners:
-        tools_used.append(tool)
-        runner = tool_runners[tool]
-        for st in scan_types:
-            try:
-                findings = runner(path, st)
-                all_findings.extend(findings)
-            except Exception as e:
-                errors.append(f"{tool} {st}: {e}")
-    elif tool == "detect-secrets":
-        tools_used.append(tool)
-        try:
-            findings = scanner._run_detect_secrets(path, "workspace")
-            all_findings.extend(findings)
-        except Exception as e:
-            errors.append(f"detect-secrets: {e}")
 
 
 def scan_secrets(

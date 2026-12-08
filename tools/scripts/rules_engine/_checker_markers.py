@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tools.scripts._common import walk_files
 from tools.scripts.rules_engine.logger import logger
 
 
@@ -176,3 +177,39 @@ def _detect_language(filepath: Path) -> str:
         ".hpp": "cpp",
     }
     return mapping.get(ext, "unknown")
+
+
+def _discover_target_files(dirpath: Path, languages: list[str] | None) -> list[Path]:
+    """发现目录下所有可检查文件，按扩展名 + 排除目录 + 语言过滤。
+
+    ADR-014: 从 check_directory 拆出。
+    """
+    exts = {
+        ".py",
+        ".js",
+        ".jsx",
+        ".ts",
+        ".tsx",
+        ".rs",
+        ".go",
+        ".java",
+        ".cs",
+        ".cpp",
+        ".cc",
+        ".cxx",
+        ".c",
+        ".h",
+        ".hpp",
+    }
+    # 性能: 遍历中就地剪枝排除目录 —— rglob("*") 不剪枝，会把 .venv/.git/node_modules
+    # 一并枚举（仓库根实测 22755 路径，0.82s）。共享 _common.walk_files 统一实现。
+    files = [
+        path
+        for path in walk_files(dirpath, skip_dir=lambda name: name in DEFAULT_EXCLUDED_DIRS)
+        if path.suffix.lower() in exts
+    ]
+
+    if languages:
+        files = [f for f in files if _detect_language(f) in languages]
+
+    return files

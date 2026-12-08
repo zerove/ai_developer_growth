@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 from tools.scripts._adg_bootstrap_cli import parse_args as parse_args
+from tools.scripts._adg_bootstrap_detect import _detect_by_markers as _detect_by_markers
 
 THIS_DIR = Path(__file__).parent
 PROJECT_ROOT = THIS_DIR.parent.parent
@@ -83,23 +84,6 @@ def detect_target_languages(target: Path) -> list[str]:
     found = _detect_by_markers(target, markers)
     found.extend(_detect_by_extensions(target, found))
     return found or ["python"]
-
-
-def _detect_by_markers(target: Path, markers: dict[str, list[str]]) -> list[str]:
-    """按 marker 文件检测语言 (模块级 helper).
-
-    Args:
-        target: 项目根目录
-        markers: {lang: marker 文件列表}
-
-    Returns:
-        检测到的语言列表
-    """
-    found: list[str] = []
-    for lang, files in markers.items():
-        if any((target / f).exists() for f in files):
-            found.append(lang)
-    return found
 
 
 def _detect_by_extensions(target: Path, found: list[str]) -> list[str]:

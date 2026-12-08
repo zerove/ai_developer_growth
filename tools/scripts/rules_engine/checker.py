@@ -6,7 +6,6 @@ import contextlib
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from tools.scripts._common import rules_dir
 from tools.scripts.app_config import get_setting
 from tools.scripts.rules_engine.logger import logger
 
@@ -38,6 +37,7 @@ from ._checker_noqa import _filter_suppressed_issues as _filter_suppressed_issue
 from ._checker_noqa import _is_issue_suppressed as _is_issue_suppressed
 from ._checker_noqa import _load_ignored_rules as _load_ignored_rules
 from ._checker_noqa import _parse_noqa_lines as _parse_noqa_lines
+from ._checker_rules import _load_directory_rules as _load_directory_rules
 from .models import CheckResult, Issue
 from .rule_loader import load_rules_for_language
 
@@ -64,41 +64,6 @@ __all__ = [
 #   cache_hit_rate  : hits/(hits+misses)；计数不可知时为 None（不臆造 0）
 CACHE_ENGINE_ID = "rules_engine_check_store"
 CACHE_REASON_DISABLED = "cache_disabled"
-
-
-def _load_directory_rules(dirpath: Path, base_rules: dict[str, Any] | None) -> dict[str, Any] | None:
-    """合并框架规则 + 域规则到 base_rules。
-
-    ADR-014: 从 check_directory 拆出。框架/域规则均 optional，失败回退
-    到 base_rules 不抛错。
-    """
-    rules = base_rules
-    framework = _detect_framework(dirpath)
-    if framework:
-        try:
-            fw_rules = load_rules_for_language(framework, rules_dir() / "frameworks" / framework)
-            if rules:
-                from .rule_loader import _merge_rules
-
-                rules = _merge_rules(rules, fw_rules)
-        except Exception as exc:
-            logger.debug(f"框架规则加载失败 {framework}: {exc}")
-
-    try:
-        from .rule_loader import load_domain_rules
-
-        domain_rules = load_domain_rules(dirpath)
-        if domain_rules.get("anti_patterns"):
-            if rules:
-                from .rule_loader import _merge_rules
-
-                rules = _merge_rules(rules, domain_rules)
-            else:
-                rules = domain_rules
-    except Exception as exc:
-        logger.debug(f"域规则加载失败: {exc}")
-
-    return rules
 
 
 def _init_cache_store(use_cache: bool, db_path: str | Path) -> tuple[CheckStore | None, str]:

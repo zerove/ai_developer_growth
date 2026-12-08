@@ -16,16 +16,11 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
-from typing import Any
 
 import yaml
 
 from tools.scripts._rule_author_validate import (
     _check_duplicate_id,
-    _check_name,
-    _check_pattern,
-    _check_required_fields,
-    _check_test_cases,
     _validate_pattern,
 )
 
@@ -43,6 +38,7 @@ from tools.scripts._rule_author_helpers import _build_rule as _build_rule
 from tools.scripts._rule_author_helpers import _load_rule_file as _load_rule_file
 from tools.scripts._rule_author_helpers import _save_rule_file as _save_rule_file
 from tools.scripts._rule_author_helpers import _summarize_validation as _summarize_validation
+from tools.scripts._rule_author_helpers import _validate_single_rule as _validate_single_rule
 
 # Rule templates for each category
 TEMPLATES = {
@@ -259,26 +255,6 @@ def cmd_add_rule(args: argparse.Namespace) -> None:
     data[category].append(new_rule)
 
     _save_rule_file(rules_file, data, rule_details, category)
-
-
-def _validate_single_rule(category: str, rule: dict[str, Any], rule_id: str) -> tuple[int, int]:
-    """Validate a single rule. Returns (errors, warnings).
-
-    V2.21 P5-5 拆分: 抽 _check_required_fields 收口 3 必填守卫 + severity 验证,
-    _check_pattern 收口 pattern 正则编译,
-    _check_test_cases 收口 test_cases 遍历 + 2 必填守卫,
-    主函数仅 type 守卫 + 委托.
-    """
-    if not isinstance(rule, dict):
-        print(f"  ✗ {category}: rule is not a dict")
-        return 1, 0
-
-    errors = _check_required_fields(category, rule)
-    errors += _check_pattern(category, rule)
-    _, warnings = _check_name(category, rule)
-    errors += _check_test_cases(category, rule)
-
-    return errors, warnings
 
 
 def cmd_validate(args: argparse.Namespace) -> None:

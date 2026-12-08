@@ -37,6 +37,7 @@ from tools.scripts._common import rules_dir as _rules_dir  # noqa: E402
 from tools.scripts._rule_author_helpers import _build_rule as _build_rule
 from tools.scripts._rule_author_helpers import _load_rule_file as _load_rule_file
 from tools.scripts._rule_author_helpers import _prompt_or_value as _prompt_or_value
+from tools.scripts._rule_author_helpers import _prompt_required as _prompt_required
 from tools.scripts._rule_author_helpers import _save_rule_file as _save_rule_file
 from tools.scripts._rule_author_helpers import _summarize_validation as _summarize_validation
 from tools.scripts._rule_author_helpers import _validate_single_rule as _validate_single_rule
@@ -160,24 +161,6 @@ def _get_rule_details(args: argparse.Namespace, lang: str) -> dict[str, str] | N
         "pattern": pattern,
         "fix_hint": fix_hint,
     }
-
-
-def _prompt_required(arg_value: str | None, prompt: str, error_msg: str) -> str | None:
-    """若 arg_value 为空则 input, 空字符串返回 None (模块级 helper).
-
-    Args:
-        arg_value: 命令行参数值
-        prompt: input 提示文本
-        error_msg: 必填为空时的错误消息
-
-    Returns:
-        值字符串, 若必填为空则 None
-    """
-    value = _prompt_or_value(arg_value, prompt)
-    if not value:
-        print(error_msg)
-        return None
-    return value
 
 
 def _prompt_required_pair(

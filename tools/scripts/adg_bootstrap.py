@@ -24,6 +24,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from tools.scripts._adg_bootstrap_cli import parse_args as parse_args
+
 THIS_DIR = Path(__file__).parent
 PROJECT_ROOT = THIS_DIR.parent.parent
 
@@ -296,14 +298,6 @@ def write_adg_exclude(target: Path) -> None:
         print("  ✅ pyproject.toml: [tool.adg].exclude 已写入")
     except OSError as e:
         print(f"  ⚠️ 无法写 pyproject.toml: {e}")
-
-
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="ADG Bootstrap：治理能力移植到任意项目")
-    parser.add_argument("target", help="目标项目路径")
-    parser.add_argument("--langs", default="", help="逗号分隔的语言列表（默认自动探测）")
-    parser.add_argument("--minimal", action="store_true", help="最小安装（仅核心脚本+公共规则）")
-    return parser.parse_args()
 
 
 def validate_target(raw: str) -> Path:

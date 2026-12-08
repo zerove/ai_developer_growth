@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from ._auto_fix_apply import _apply_replacement as _apply_replacement
+from ._auto_fix_apply import _apply_rule_to_content as _apply_rule_to_content
 from ._auto_fix_apply import _flag_only_fixes as _flag_only_fixes
 from ._auto_fix_format import _format_text as _format_text
 from ._auto_fix_format import _summarize as _summarize
@@ -341,35 +342,6 @@ def apply_fixes(
     if rejected:
         return rejected
     return results
-
-
-def _apply_rule_to_content(
-    filepath: Path,
-    content: str,
-    original_content: str,
-    rule_id: str,
-    fix_config: dict[str, Any],
-) -> tuple[str, list[FixResult]]:
-    """应用单条规则到 content, 返回新 content + results (模块级 helper).
-
-    Args:
-        filepath: 文件路径
-        content: 当前内容
-        original_content: 原始内容 (用于比较)
-        rule_id: 规则 ID
-        fix_config: 规则配置 (含 pattern/replacement/description)
-
-    Returns:
-        (new_content, new_results) 元组
-    """
-    pattern = fix_config["pattern"]
-    replacement = fix_config.get("replacement")
-    description = fix_config["description"]
-
-    if replacement is None:
-        new_results = _flag_only_fixes(filepath, content, rule_id, pattern, description)
-        return content, new_results
-    return _apply_replacement(filepath, content, original_content, rule_id, pattern, replacement, description)
 
 
 def _write_if_changed(filepath: Path, content: str, original_content: str, dry_run: bool) -> list[FixResult]:

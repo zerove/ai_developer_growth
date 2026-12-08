@@ -7,6 +7,13 @@ from typing import Any
 
 import yaml
 
+from tools.scripts._rule_author_validate import (
+    _check_name,
+    _check_pattern,
+    _check_required_fields,
+    _check_test_cases,
+)
+
 
 def _build_rule(rule_details: dict[str, str]) -> dict[str, Any]:
     """Build rule dict from details."""
@@ -78,3 +85,23 @@ def _save_rule_file(rules_file: Path, data: dict[str, Any], rule_details: dict[s
     if rule_details["pattern"]:
         print(f"  pattern: {rule_details['pattern']}")
     print(f"  message: {rule_details['message']}")
+
+
+def _validate_single_rule(category: str, rule: dict[str, Any], rule_id: str) -> tuple[int, int]:
+    """Validate a single rule. Returns (errors, warnings).
+
+    V2.21 P5-5 拆分: 抽 _check_required_fields 收口 3 必填守卫 + severity 验证,
+    _check_pattern 收口 pattern 正则编译,
+    _check_test_cases 收口 test_cases 遍历 + 2 必填守卫,
+    主函数仅 type 守卫 + 委托.
+    """
+    if not isinstance(rule, dict):
+        print(f"  ✗ {category}: rule is not a dict")
+        return 1, 0
+
+    errors = _check_required_fields(category, rule)
+    errors += _check_pattern(category, rule)
+    _, warnings = _check_name(category, rule)
+    errors += _check_test_cases(category, rule)
+
+    return errors, warnings

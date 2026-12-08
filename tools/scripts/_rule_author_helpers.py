@@ -105,3 +105,18 @@ def _validate_single_rule(category: str, rule: dict[str, Any], rule_id: str) -> 
     errors += _check_test_cases(category, rule)
 
     return errors, warnings
+
+
+def _prompt_or_value(arg_value: str | None, prompt: str) -> str:
+    """若 arg_value 非空则返回, 否则 input(prompt).strip() (模块级 helper).
+
+    Args:
+        arg_value: 命令行参数值 (可能为空)
+        prompt: input 提示文本
+
+    Returns:
+        优先 arg_value, 否则 input 去除首尾空白
+    """
+    if arg_value:
+        return arg_value
+    return input(prompt).strip()

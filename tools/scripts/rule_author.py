@@ -41,6 +41,7 @@ from tools.scripts._common import handle_error  # noqa: E402
 from tools.scripts._common import rules_dir as _rules_dir  # noqa: E402
 from tools.scripts._rule_author_helpers import _build_rule as _build_rule
 from tools.scripts._rule_author_helpers import _load_rule_file as _load_rule_file
+from tools.scripts._rule_author_helpers import _save_rule_file as _save_rule_file
 from tools.scripts._rule_author_helpers import _summarize_validation as _summarize_validation
 
 # Rule templates for each category
@@ -258,25 +259,6 @@ def cmd_add_rule(args: argparse.Namespace) -> None:
     data[category].append(new_rule)
 
     _save_rule_file(rules_file, data, rule_details, category)
-
-
-def _save_rule_file(rules_file: Path, data: dict[str, Any], rule_details: dict[str, Any], category: str) -> None:
-    """保存规则到 YAML 文件 + 打印成功消息 (模块级 helper).
-
-    Args:
-        rules_file: 规则 YAML 路径
-        data: 更新后 data 字典
-        rule_details: 规则详情
-        category: 规则类别
-    """
-    with open(rules_file, "w") as f:
-        yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
-
-    print(f"Added rule '{rule_details['id']}' to {category}")
-    print(f"  severity: {rule_details['severity']}")
-    if rule_details["pattern"]:
-        print(f"  pattern: {rule_details['pattern']}")
-    print(f"  message: {rule_details['message']}")
 
 
 def _validate_single_rule(category: str, rule: dict[str, Any], rule_id: str) -> tuple[int, int]:

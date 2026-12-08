@@ -10,6 +10,7 @@ from tools.scripts._common import rules_dir
 from tools.scripts.app_config import get_setting
 from tools.scripts.rules_engine.logger import logger
 
+from ._checker_arch import _run_architecture_analysis as _run_architecture_analysis
 from ._checker_cache import _cache_hit_rate as _cache_hit_rate
 from ._checker_cache import _result_payload as _result_payload
 from ._checker_file import _apply_context_role as _apply_context_role
@@ -118,41 +119,6 @@ def _init_cache_store(use_cache: bool, db_path: str | Path) -> tuple[CheckStore 
             store = None
             logger.warning(f"增量缓存初始化失败，本次退化为完整检查: {type(exc).__name__}: {exc}")
     return store, rules_hash
-
-
-def _run_architecture_analysis(dirpath: Path) -> list[CheckResult]:
-    """运行跨文件架构分析（依赖图 + 分层检查）。
-
-    ADR-014: 从 check_directory 拆出。arch 模块 ImportError 时返回空列表
-    （非阻塞），其他异常也吞掉。
-    """
-    results: list[CheckResult] = []
-    try:
-        from .arch import DependencyGraph, LayerChecker
-
-        arch_graph = DependencyGraph()
-        arch_issues = arch_graph.analyze_directory(dirpath)
-
-        layer_config_path = dirpath / ".adg" / "architecture.yml"
-        if layer_config_path.exists():
-            from .arch import LayerConfig
-
-            lc = LayerConfig.from_yaml(layer_config_path)
-            layer_checker = LayerChecker(lc)
-            arch_issues.extend(layer_checker.check_graph(arch_graph))
-
-        if arch_issues:
-            arch_result = CheckResult(
-                file=str(dirpath / ".architecture"),
-                issues=[i.to_issue("arch-" + i.category) for i in arch_issues],
-                language="architecture",
-            )
-            results.append(arch_result)
-    except ImportError as exc:
-        logger.debug(f"arch 模块不可用: {exc}")
-    except Exception as exc:
-        logger.debug(f"arch 检查失败: {exc}")
-    return results
 
 
 def _check_with_cache(

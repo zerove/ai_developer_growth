@@ -20,8 +20,9 @@ from tools.scripts._case_study_results import (
     Severity,
     ValidationResult,
     _discover_case_studies,
-    _partition_by_severity,
-    _print_severity_section,
+)
+from tools.scripts._case_study_results import (
+    print_results as print_results,
 )
 
 try:  # python -m tools.scripts.validate_case_study (根已在 path)
@@ -471,23 +472,6 @@ class CaseStudyValidator:
             self._add_error(msg, file, line)
         else:
             self.results.append(ValidationResult(Severity.WARNING, msg, file, line))
-
-
-def print_results(results: list[ValidationResult], case_name: str = "") -> None:
-    """Pretty print validation results (V2.21 P5-17 拆分: 抽 _partition_by_severity + _print_severity_section)."""
-    if case_name:
-        print(f"\n{'=' * 60}")
-        print(f"  📋 Validation: {case_name}")
-        print(f"{'=' * 60}")
-
-    errors, warnings = _partition_by_severity(results)
-    if not errors and not warnings:
-        print("  ✅ All checks passed!")
-        return
-
-    _print_severity_section("❌", "Error(s)", errors)
-    _print_severity_section("⚠️ ", "Warning(s)", warnings)
-    print()
 
 
 def main() -> int:

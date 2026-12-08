@@ -41,3 +41,20 @@ def _print_severity_section(icon: str, label: str, items: list[ValidationResult]
 def _discover_case_studies(base: Path) -> list[Path]:
     """Discover case study items in the base directory."""
     return sorted([d for d in base.iterdir() if not d.name.startswith(".") and (d.is_dir() or d.suffix == ".md")])
+
+
+def print_results(results: list[ValidationResult], case_name: str = "") -> None:
+    """Pretty print validation results (V2.21 P5-17 拆分: 抽 _partition_by_severity + _print_severity_section)."""
+    if case_name:
+        print(f"\n{'=' * 60}")
+        print(f"  📋 Validation: {case_name}")
+        print(f"{'=' * 60}")
+
+    errors, warnings = _partition_by_severity(results)
+    if not errors and not warnings:
+        print("  ✅ All checks passed!")
+        return
+
+    _print_severity_section("❌", "Error(s)", errors)
+    _print_severity_section("⚠️ ", "Warning(s)", warnings)
+    print()

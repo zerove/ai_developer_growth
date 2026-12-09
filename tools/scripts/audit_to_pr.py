@@ -26,6 +26,7 @@ from tools.scripts._audit_to_pr_counts import (
 )
 from tools.scripts._audit_to_pr_format import _build_failed_checks_section as _build_failed_checks_section
 from tools.scripts._audit_to_pr_format import _build_passed_checks_section as _build_passed_checks_section
+from tools.scripts._audit_to_pr_format import _build_raw_output_section as _build_raw_output_section
 from tools.scripts._audit_to_pr_format import _build_report_header as _build_report_header
 from tools.scripts._audit_to_pr_format import _build_summary_lines as _build_summary_lines
 from tools.scripts._audit_to_pr_format import _format_audit_error as _format_audit_error
@@ -122,40 +123,6 @@ def parse_audit_output(output: str) -> dict[str, Any]:
         "failed_check_names": failed_checks,
         "passed_check_names": passed_checks,
     }
-
-
-def _build_raw_output_section(audit_result: dict[str, Any], success: bool) -> list[str]:
-    """构建原始输出章节。"""
-    lines = []
-    if audit_result.get("stdout"):
-        lines.extend(
-            [
-                "<details>",
-                "<summary>📄 完整审计输出 (点击展开)</summary>",
-                "",
-                "```",
-                audit_result["stdout"],
-                "```",
-                "",
-                "</details>",
-                "",
-            ]
-        )
-    if audit_result.get("stderr") and not success:
-        lines.extend(
-            [
-                "<details>",
-                "<summary>⚠️ 错误输出 (点击展开)</summary>",
-                "",
-                "```",
-                audit_result["stderr"],
-                "```",
-                "",
-                "</details>",
-                "",
-            ]
-        )
-    return lines
 
 
 def _build_footer() -> list[str]:

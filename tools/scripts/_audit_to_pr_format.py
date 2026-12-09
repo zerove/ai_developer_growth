@@ -75,3 +75,37 @@ def _build_passed_checks_section(parsed: dict[str, Any]) -> list[str]:
             lines.append(f"- {check['name']}")
     lines.append("")
     return lines
+
+
+def _build_raw_output_section(audit_result: dict[str, Any], success: bool) -> list[str]:
+    """构建原始输出章节。"""
+    lines = []
+    if audit_result.get("stdout"):
+        lines.extend(
+            [
+                "<details>",
+                "<summary>📄 完整审计输出 (点击展开)</summary>",
+                "",
+                "```",
+                audit_result["stdout"],
+                "```",
+                "",
+                "</details>",
+                "",
+            ]
+        )
+    if audit_result.get("stderr") and not success:
+        lines.extend(
+            [
+                "<details>",
+                "<summary>⚠️ 错误输出 (点击展开)</summary>",
+                "",
+                "```",
+                audit_result["stderr"],
+                "```",
+                "",
+                "</details>",
+                "",
+            ]
+        )
+    return lines

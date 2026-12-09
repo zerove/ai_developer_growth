@@ -25,6 +25,7 @@ from tools.scripts._audit_to_pr_counts import _severity_icon as _severity_icon
 from tools.scripts._audit_to_pr_format import _build_failed_checks_section as _build_failed_checks_section
 from tools.scripts._audit_to_pr_format import _build_passed_checks_section as _build_passed_checks_section
 from tools.scripts._audit_to_pr_format import _build_raw_output_section as _build_raw_output_section
+from tools.scripts._audit_to_pr_format import _build_report_footer as _build_report_footer
 from tools.scripts._audit_to_pr_format import _build_report_header as _build_report_header
 from tools.scripts._audit_to_pr_format import _build_summary_lines as _build_summary_lines
 from tools.scripts._audit_to_pr_format import _build_violations_table as _build_violations_table
@@ -273,19 +274,6 @@ def create_github_pr(title: str, body: str, base_branch: str = "main") -> dict[s
             os.unlink(body_file)
         except Exception:  # noqa: BLE001 - ignore cleanup failures
             pass
-
-
-def _build_report_footer() -> list[str]:
-    """构建报告尾部 (分隔线 + 解决指南).
-
-    V2.18 P3-8 拆分: 从 format_audit_results_json (C=12) 抽出.
-    """
-    return [
-        "\n---\n",
-        "**如何解决？**",
-        "1. **修复代码**: 使变更符合项目规范。",
-        "2. **覆盖规则**: 若为有意偏离，使用本地覆盖并提交至 `.ai-audit-history.json`。",
-    ]
 
 
 def format_audit_results_json(json_input: str) -> str:

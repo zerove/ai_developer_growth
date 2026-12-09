@@ -51,3 +51,15 @@ def _build_summary_lines(parsed: dict[str, Any]) -> list[str]:
         f"- ❌ 失败: {parsed['failed']}",
         "",
     ]
+
+
+def _build_failed_checks_section(parsed: dict[str, Any]) -> list[str]:
+    """构建失败检查项章节。"""
+    if parsed["failed"] == 0:
+        return []
+    lines = ["### ❌ 失败的检查项", ""]
+    for check in parsed["checks"]:
+        if not check["passed"]:
+            lines.append(f"- **{check['name']}**")
+    lines.append("")
+    return lines

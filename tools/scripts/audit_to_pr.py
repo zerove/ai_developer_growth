@@ -23,6 +23,7 @@ from typing import Any
 from tools.scripts._audit_to_pr_counts import _count_violations_by_severity
 from tools.scripts._audit_to_pr_counts import _severity_icon as _severity_icon
 from tools.scripts._audit_to_pr_format import _build_failed_checks_section as _build_failed_checks_section
+from tools.scripts._audit_to_pr_format import _build_footer as _build_footer
 from tools.scripts._audit_to_pr_format import _build_passed_checks_section as _build_passed_checks_section
 from tools.scripts._audit_to_pr_format import _build_raw_output_section as _build_raw_output_section
 from tools.scripts._audit_to_pr_format import _build_report_footer as _build_report_footer
@@ -123,14 +124,6 @@ def parse_audit_output(output: str) -> dict[str, Any]:
         "failed_check_names": failed_checks,
         "passed_check_names": passed_checks,
     }
-
-
-def _build_footer() -> list[str]:
-    """构建报告尾部。"""
-    return [
-        "---",
-        "*由 [AI-Native SDLC](https://github.com/zerove/ai_developer_growth) 自动生成*",
-    ]
 
 
 def format_pr_report(audit_result: dict[str, Any], parsed: dict[str, Any]) -> str:

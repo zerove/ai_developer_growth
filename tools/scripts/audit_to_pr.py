@@ -26,6 +26,7 @@ from tools.scripts._audit_to_pr_counts import (
 )
 from tools.scripts._audit_to_pr_format import _format_audit_error as _format_audit_error
 from tools.scripts._audit_to_pr_format import _format_audit_result as _format_audit_result
+from tools.scripts._audit_to_pr_parse import _parse_check_line as _parse_check_line
 from tools.scripts._audit_to_pr_parse import _parse_failed_summary_line as _parse_failed_summary_line
 
 
@@ -63,23 +64,6 @@ def run_governance_audit(full: bool = True) -> dict[str, Any]:
         return _format_audit_error("Audit timed out after 600 seconds")
     except Exception as e:
         return _format_audit_error(str(e))
-
-
-def _parse_check_line(stripped: str) -> tuple[str, bool] | None:
-    """解析 ✅ PASS / ❌ FAIL 检查行.
-
-    V2.18 P3-7 拆分: 从 parse_audit_output (C=11) 抽出.
-    返回 (name, passed) 元组, 不匹配返回 None.
-    """
-    if ":" not in stripped:
-        return None
-    if "✅ PASS" not in stripped and "❌ FAIL" not in stripped:
-        return None
-    status, _, name = stripped.partition(":")
-    name = name.strip()
-    if not name:
-        return None
-    return name, "PASS" in status
 
 
 _AUDIT_SEPARATOR = "————————————————————————————————————————"

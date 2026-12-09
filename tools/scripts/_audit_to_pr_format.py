@@ -140,3 +140,11 @@ def _build_report_footer() -> list[str]:
         "1. **修复代码**: 使变更符合项目规范。",
         "2. **覆盖规则**: 若为有意偏离，使用本地覆盖并提交至 `.ai-audit-history.json`。",
     ]
+
+
+def _build_footer() -> list[str]:
+    """构建报告尾部。"""
+    return [
+        "---",
+        "*由 [AI-Native SDLC](https://github.com/zerove/ai_developer_growth) 自动生成*",
+    ]

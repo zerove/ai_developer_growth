@@ -19,7 +19,6 @@ Features:
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import logging
 import sys
@@ -27,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 # Import ADG core
+from tools.lsp._lsp_helpers import _content_hash as _content_hash
 from tools.scripts.adg_cli import (
     check_file,
     load_project_config,
@@ -34,11 +34,6 @@ from tools.scripts.adg_cli import (
 )
 
 logger = logging.getLogger("adg-lsp")
-
-
-def _content_hash(path: Path) -> str:
-    """计算文件内容哈希（SHA-256），用于诊断缓存失效判定。"""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 # Supported file extensions

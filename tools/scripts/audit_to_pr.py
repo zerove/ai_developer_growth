@@ -25,6 +25,7 @@ from tools.scripts._audit_to_pr_counts import (
     _severity_icon,
 )
 from tools.scripts._audit_to_pr_format import _build_failed_checks_section as _build_failed_checks_section
+from tools.scripts._audit_to_pr_format import _build_passed_checks_section as _build_passed_checks_section
 from tools.scripts._audit_to_pr_format import _build_report_header as _build_report_header
 from tools.scripts._audit_to_pr_format import _build_summary_lines as _build_summary_lines
 from tools.scripts._audit_to_pr_format import _format_audit_error as _format_audit_error
@@ -121,18 +122,6 @@ def parse_audit_output(output: str) -> dict[str, Any]:
         "failed_check_names": failed_checks,
         "passed_check_names": passed_checks,
     }
-
-
-def _build_passed_checks_section(parsed: dict[str, Any]) -> list[str]:
-    """构建通过检查项章节。"""
-    if parsed["passed"] == 0:
-        return []
-    lines = ["### ✅ 通过的检查项", ""]
-    for check in parsed["checks"]:
-        if check["passed"]:
-            lines.append(f"- {check['name']}")
-    lines.append("")
-    return lines
 
 
 def _build_raw_output_section(audit_result: dict[str, Any], success: bool) -> list[str]:

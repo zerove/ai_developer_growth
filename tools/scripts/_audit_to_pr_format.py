@@ -63,3 +63,15 @@ def _build_failed_checks_section(parsed: dict[str, Any]) -> list[str]:
             lines.append(f"- **{check['name']}**")
     lines.append("")
     return lines
+
+
+def _build_passed_checks_section(parsed: dict[str, Any]) -> list[str]:
+    """构建通过检查项章节。"""
+    if parsed["passed"] == 0:
+        return []
+    lines = ["### ✅ 通过的检查项", ""]
+    for check in parsed["checks"]:
+        if check["passed"]:
+            lines.append(f"- {check['name']}")
+    lines.append("")
+    return lines

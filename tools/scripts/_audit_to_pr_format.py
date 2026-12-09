@@ -41,3 +41,13 @@ def _build_report_header(timestamp: str, success: bool) -> list[str]:
         "",
         "### 📊 汇总",
     ]
+
+
+def _build_summary_lines(parsed: dict[str, Any]) -> list[str]:
+    """构建汇总行。"""
+    return [
+        f"- 总检查项: {parsed['total_checks']}",
+        f"- ✅ 通过: {parsed['passed']}",
+        f"- ❌ 失败: {parsed['failed']}",
+        "",
+    ]

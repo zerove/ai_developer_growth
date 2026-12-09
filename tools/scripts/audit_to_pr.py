@@ -20,6 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from tools.scripts._audit_to_pr_cli import _build_audit_cmd as _build_audit_cmd
 from tools.scripts._audit_to_pr_counts import _count_violations_by_severity
 from tools.scripts._audit_to_pr_counts import _severity_icon as _severity_icon
 from tools.scripts._audit_to_pr_format import _build_failed_checks_section as _build_failed_checks_section
@@ -34,20 +35,6 @@ from tools.scripts._audit_to_pr_format import _format_audit_error as _format_aud
 from tools.scripts._audit_to_pr_format import _format_audit_result as _format_audit_result
 from tools.scripts._audit_to_pr_parse import _parse_check_line as _parse_check_line
 from tools.scripts._audit_to_pr_parse import _parse_failed_summary_line as _parse_failed_summary_line
-
-
-def _build_audit_cmd(full: bool) -> list[str]:
-    """构造 governance-audit 子进程命令.
-
-    V2.19 P3-37 拆分: 从 run_governance_audit (B=6) 抽出.
-    """
-    cmd = [
-        sys.executable,
-        "tools/scripts/hooks_runner.py",
-        "governance-audit",
-        "--full" if full else "",
-    ]
-    return [c for c in cmd if c]
 
 
 def run_governance_audit(full: bool = True) -> dict[str, Any]:

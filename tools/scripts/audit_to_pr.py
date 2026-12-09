@@ -24,6 +24,7 @@ from tools.scripts._audit_to_pr_counts import (
     _count_violations_by_severity,
     _severity_icon,
 )
+from tools.scripts._audit_to_pr_format import _format_audit_result as _format_audit_result
 
 
 def _build_audit_cmd(full: bool) -> list[str]:
@@ -38,19 +39,6 @@ def _build_audit_cmd(full: bool) -> list[str]:
         "--full" if full else "",
     ]
     return [c for c in cmd if c]
-
-
-def _format_audit_result(result: subprocess.CompletedProcess[str]) -> dict[str, Any]:
-    """格式化 audit subprocess 成功结果.
-
-    V2.19 P3-37 拆分: 从 run_governance_audit (B=6) 抽出.
-    """
-    return {
-        "success": result.returncode == 0,
-        "stdout": result.stdout,
-        "stderr": result.stderr,
-        "returncode": result.returncode,
-    }
 
 
 def _format_audit_error(stderr: str, returncode: int = -1) -> dict[str, Any]:

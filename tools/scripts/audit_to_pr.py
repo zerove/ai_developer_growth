@@ -26,6 +26,7 @@ from tools.scripts._audit_to_pr_counts import (
 )
 from tools.scripts._audit_to_pr_format import _format_audit_error as _format_audit_error
 from tools.scripts._audit_to_pr_format import _format_audit_result as _format_audit_result
+from tools.scripts._audit_to_pr_parse import _parse_failed_summary_line as _parse_failed_summary_line
 
 
 def _build_audit_cmd(full: bool) -> list[str]:
@@ -79,17 +80,6 @@ def _parse_check_line(stripped: str) -> tuple[str, bool] | None:
     if not name:
         return None
     return name, "PASS" in status
-
-
-def _parse_failed_summary_line(line: str) -> list[str] | None:
-    """解析 'Failed checks: a, b, c' 行.
-
-    V2.18 P3-7 拆分: 从 parse_audit_output (C=11) 抽出.
-    返回失败检查名列表, 不匹配返回 None.
-    """
-    if "Failed checks:" not in line:
-        return None
-    return [c.strip() for c in line.replace("Failed checks:", "").split(",") if c.strip()]
 
 
 _AUDIT_SEPARATOR = "————————————————————————————————————————"

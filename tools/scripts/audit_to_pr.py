@@ -20,15 +20,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from tools.scripts._audit_to_pr_counts import (
-    _count_violations_by_severity,
-    _severity_icon,
-)
+from tools.scripts._audit_to_pr_counts import _count_violations_by_severity
+from tools.scripts._audit_to_pr_counts import _severity_icon as _severity_icon
 from tools.scripts._audit_to_pr_format import _build_failed_checks_section as _build_failed_checks_section
 from tools.scripts._audit_to_pr_format import _build_passed_checks_section as _build_passed_checks_section
 from tools.scripts._audit_to_pr_format import _build_raw_output_section as _build_raw_output_section
 from tools.scripts._audit_to_pr_format import _build_report_header as _build_report_header
 from tools.scripts._audit_to_pr_format import _build_summary_lines as _build_summary_lines
+from tools.scripts._audit_to_pr_format import _build_violations_table as _build_violations_table
 from tools.scripts._audit_to_pr_format import _format_audit_error as _format_audit_error
 from tools.scripts._audit_to_pr_format import _format_audit_result as _format_audit_result
 from tools.scripts._audit_to_pr_parse import _parse_check_line as _parse_check_line
@@ -274,22 +273,6 @@ def create_github_pr(title: str, body: str, base_branch: str = "main") -> dict[s
             os.unlink(body_file)
         except Exception:  # noqa: BLE001 - ignore cleanup failures
             pass
-
-
-def _build_violations_table(violations: list[dict[str, Any]]) -> list[str]:
-    """构建 markdown 表格行 (含表头).
-
-    V2.18 P3-8 拆分: 从 format_audit_results_json (C=12) 抽出.
-    """
-    lines = [
-        "### 📋 违规详情",
-        "| Severity | Rule ID | Message |",
-        "| :--- | :--- | :--- |",
-    ]
-    for v in violations:
-        sev = v.get("severity", "Unknown")
-        lines.append(f"| {_severity_icon(sev)} {sev} | `{v.get('rule_id', 'N/A')}` | {v.get('message', 'N/A')} |")
-    return lines
 
 
 def _build_report_footer() -> list[str]:

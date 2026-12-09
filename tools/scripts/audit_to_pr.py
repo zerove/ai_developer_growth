@@ -24,6 +24,7 @@ from tools.scripts._audit_to_pr_counts import (
     _count_violations_by_severity,
     _severity_icon,
 )
+from tools.scripts._audit_to_pr_format import _build_report_header as _build_report_header
 from tools.scripts._audit_to_pr_format import _format_audit_error as _format_audit_error
 from tools.scripts._audit_to_pr_format import _format_audit_result as _format_audit_result
 from tools.scripts._audit_to_pr_parse import _parse_check_line as _parse_check_line
@@ -118,17 +119,6 @@ def parse_audit_output(output: str) -> dict[str, Any]:
         "failed_check_names": failed_checks,
         "passed_check_names": passed_checks,
     }
-
-
-def _build_report_header(timestamp: str, success: bool) -> list[str]:
-    """构建报告头部。"""
-    return [
-        "## ⚖️ 治理审计报告",
-        f"**运行时间**: {timestamp}",
-        f"**整体状态**: {'✅ 通过' if success else '❌ 失败'}",
-        "",
-        "### 📊 汇总",
-    ]
 
 
 def _build_summary_lines(parsed: dict[str, Any]) -> list[str]:

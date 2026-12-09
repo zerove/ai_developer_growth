@@ -30,3 +30,14 @@ def _format_audit_error(stderr: str, returncode: int = -1) -> dict[str, Any]:
         "stderr": stderr,
         "returncode": returncode,
     }
+
+
+def _build_report_header(timestamp: str, success: bool) -> list[str]:
+    """构建报告头部。"""
+    return [
+        "## ⚖️ 治理审计报告",
+        f"**运行时间**: {timestamp}",
+        f"**整体状态**: {'✅ 通过' if success else '❌ 失败'}",
+        "",
+        "### 📊 汇总",
+    ]

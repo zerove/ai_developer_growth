@@ -127,3 +127,16 @@ def _build_violations_table(violations: list[dict[str, Any]]) -> list[str]:
         sev = v.get("severity", "Unknown")
         lines.append(f"| {_severity_icon(sev)} {sev} | `{v.get('rule_id', 'N/A')}` | {v.get('message', 'N/A')} |")
     return lines
+
+
+def _build_report_footer() -> list[str]:
+    """构建报告尾部 (分隔线 + 解决指南).
+
+    V2.18 P3-8 拆分: 从 format_audit_results_json (C=12) 抽出.
+    """
+    return [
+        "\n---\n",
+        "**如何解决？**",
+        "1. **修复代码**: 使变更符合项目规范。",
+        "2. **覆盖规则**: 若为有意偏离，使用本地覆盖并提交至 `.ai-audit-history.json`。",
+    ]

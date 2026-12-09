@@ -5,6 +5,8 @@ from __future__ import annotations
 import subprocess
 from typing import Any
 
+from tools.scripts._audit_to_pr_counts import _severity_icon
+
 
 def _format_audit_result(result: subprocess.CompletedProcess[str]) -> dict[str, Any]:
     """格式化 audit subprocess 成功结果.
@@ -108,4 +110,20 @@ def _build_raw_output_section(audit_result: dict[str, Any], success: bool) -> li
                 "",
             ]
         )
+    return lines
+
+
+def _build_violations_table(violations: list[dict[str, Any]]) -> list[str]:
+    """构建 markdown 表格行 (含表头).
+
+    V2.18 P3-8 拆分: 从 format_audit_results_json (C=12) 抽出.
+    """
+    lines = [
+        "### 📋 违规详情",
+        "| Severity | Rule ID | Message |",
+        "| :--- | :--- | :--- |",
+    ]
+    for v in violations:
+        sev = v.get("severity", "Unknown")
+        lines.append(f"| {_severity_icon(sev)} {sev} | `{v.get('rule_id', 'N/A')}` | {v.get('message', 'N/A')} |")
     return lines

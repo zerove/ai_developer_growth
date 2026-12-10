@@ -243,7 +243,7 @@ def main() -> None:
     event = sys.argv[1]
 
     if event == "list":
-        list_hooks()
+        list_hooks(config_loader=load_hooks_config)
         sys.exit(0)
 
     # 解析 --files 参数

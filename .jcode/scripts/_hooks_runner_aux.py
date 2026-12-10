@@ -16,10 +16,22 @@ from _common import get_project_root, print_check, print_section
 
 
 def _default_loader() -> Callable[[], dict[str, Any]]:
-    """延迟导入真实加载器（断环）: hooks_runner 顶层转发导入本模块。"""
-    from hooks_runner import load_hooks_config
+    """延迟导入真实加载器（断环）: hooks_runner 顶层转发导入本模块。
 
-    return load_hooks_config
+    按 __file__ 所在约定目录以 importlib.util.spec_from_file_location
+    直加载同目录的 hooks_runner.py —— 不能用普通 ``import hooks_runner``:
+    pytest 进程 sys.path 中 tools/scripts 在先, 会装到工具侧同名模块
+    (无 load_hooks_config), 子进程入口亦然。_load 式直加载绕开命名冲突。
+    """
+    import importlib.util
+    from pathlib import Path
+
+    here = Path(__file__).resolve().parent
+    spec = importlib.util.spec_from_file_location("jcode_hooks_engine_aux", here / "hooks_runner.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.load_hooks_config
 
 
 def _run_scheduled_via_dispatch() -> int:

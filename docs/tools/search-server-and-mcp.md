@@ -1,6 +1,6 @@
 ---
 title: 知识检索服务与 AI-Native MCP 服务器使用指南
-description: search-server HTTP API 与 ai_native_mcp_server JSON-RPC 2.0 工具的部署、调用与排障
+description: search-server HTTP API 与 ai_native_mcp_server JSON-RPC 2.0 工具的部署、调用与排障，含架构漂移守卫 run_architecture_guard
 category: 工具层
 tags:
     - search
@@ -95,7 +95,7 @@ GET /api/search?q=质量门禁&limit=3
 通过 `tools/list` 发现，当前注册：
 
 1. **query_semantic_graph** — 查询语义代码图符号及依赖（参数：`symbol`）
-2. **run_architecture_guard** — 架构漂移守卫分层检查（无参数）
+2. **run_architecture_guard** — 架构漂移守卫：运行架构漂移守卫做分层架构合规检查（无参数）。按 ADR 规则与分层约束扫描源文件依赖（domain 层不得直依赖 infrastructure/UI），返回违规清单。
 3. **knowledge_search** — 全文检索 docs/ 知识库（参数：`query` 必填，`limit` 可选默认 5 上限 20），进程内 TF-IDF 引擎无需 HTTP 服务
 
 ### 协议（JSON-RPC 2.0）

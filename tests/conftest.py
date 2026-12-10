@@ -24,12 +24,12 @@ from typing import Any
 
 import pytest
 
-from tools.scripts.search.tfidf_engine import EnhancedTFIDF
-
-# 注入项目根到 sys.path:
+# 注入项目根到 sys.path（必须在下方依赖 `tools` 的导入之前）:
 # 裸 `pytest` 可执行文件不会像 `python -m pytest` 那样自动把 cwd 加入 sys.path,
 # 导致依赖 `import tools` 的测试模块收集失败 (ModuleNotFoundError: No module named 'tools').
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tools.scripts.search.tfidf_engine import EnhancedTFIDF  # noqa: E402
 
 # Suppress tree-sitter deprecation warnings project-wide
 warnings.filterwarnings("ignore", category=FutureWarning, module="tree_sitter")

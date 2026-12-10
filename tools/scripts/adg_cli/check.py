@@ -158,6 +158,12 @@ def _check_pattern(filepath: Path, content: str, lines: list[str], pattern_def: 
 
     if is_multiline:
         _scan_multiline(filepath, content, pattern, flags, pattern_def, issues)
+    elif pattern_def.get("id") == "rs-missing-doc-comments":
+        doc_issues: list[Issue] = []
+        _scan_line_by_line(filepath, lines, pattern, flags, pattern_def, doc_issues)
+        for issue in doc_issues:
+            if not _has_rust_doc_comment_before(lines, issue.line):
+                issues.append(issue)
     else:
         _scan_line_by_line(filepath, lines, pattern, flags, pattern_def, issues)
     return issues
@@ -211,6 +217,44 @@ def _scan_multiline(
             issues.append(_make_issue(filepath, line_num, 0, pattern_def))
     except re.error:
         pass
+
+
+def _has_rust_doc_comment_before(lines: list[str], line_num: int) -> bool:
+    """Return whether a Rust public item has `///` / `/**` docs before it.
+
+    Blank lines and attributes (for example `#[component]`) between docs and
+    the item are allowed. Comments are intentionally inspected in raw lines.
+    """
+    k = line_num - 2  # zero-based previous line
+    while k >= 0:
+        previous = lines[k].strip()
+        if not previous:
+            k -= 1
+            continue
+        if previous.startswith("///") and not previous.startswith("////"):
+            return True
+        if previous.startswith("/**") and not previous.startswith("/***"):
+            return True
+        if previous.startswith("#[") or previous.startswith("#!["):
+            k -= 1
+            continue
+        if previous.endswith("*/"):
+            if previous.startswith("//"):
+                return False
+            if previous.startswith("/*"):
+                return previous.startswith("/**") and not previous.startswith("/***")
+
+            scan = k - 1
+            while scan >= 0:
+                earlier = lines[scan].strip()
+                if earlier.startswith("/**") and not earlier.startswith("/***"):
+                    return True
+                if earlier.startswith("/*"):
+                    return False
+                scan -= 1
+            return False
+        return False
+    return False
 
 
 def _scan_line_by_line(

@@ -77,11 +77,17 @@ repos:
   #       verbose: true
 
   # ── ADG Governance: anti-patterns, security, naming ──────────────
+  # 解释器口径（2026-12-10 修复）: 本地钩子原用裸 `python`，在本机解析到
+  # mise 的 3.15（无项目依赖 loguru 等），hooks_runner 导入即崩、门禁被迫
+  # 绕过。统一改走项目虚拟环境相对路径 `.venv/bin/python`（与 Makefile 的
+  # PYTHON 探测同口径）；CI 中 pre-commit.ci 以隔离环境运行、系统无 .venv
+  # 时该钩子会失败——接受此取舍：本地门禁真实有效优先，CI 另有 workflow
+  # 门禁兜底。若在无虚拟环境机器上提交，请先 `uv sync` 建好 .venv。
   - repo: local
     hooks:
       - id: adg-governance
         name: ADG Governance Check
-        entry: python -m tools.scripts.adg_cli check tools/scripts/ --lang python --severity error
+        entry: .venv/bin/python -m tools.scripts.adg_cli check tools/scripts/ --lang python --severity error
         language: system
         pass_filenames: false
         always_run: true
@@ -91,7 +97,7 @@ repos:
     hooks:
       - id: quality-gate
         name: AI Quality Gate
-        entry: python -m tools.scripts.hooks_runner quality-gate --path tools/scripts --check-annotation --check-security --check-patterns --check-type --check-error --check-structure
+        entry: .venv/bin/python -m tools.scripts.hooks_runner quality-gate --path tools/scripts --check-annotation --check-security --check-patterns --check-type --check-error --check-structure
         language: system
         pass_filenames: false
         always_run: true
@@ -101,7 +107,7 @@ repos:
     hooks:
       - id: governance-audit
         name: Governance Audit
-        entry: python -m tools.scripts.hooks_runner governance-audit --validate-docs --check-ai-sdlc --audit-hallucination
+        entry: .venv/bin/python -m tools.scripts.hooks_runner governance-audit --validate-docs --check-ai-sdlc --audit-hallucination
         language: system
         pass_filenames: false
         always_run: true
@@ -139,7 +145,7 @@ repos:
     hooks:
       - id: validate-adr-index
         name: Validate ADR Index
-        entry: python -m tools.scripts.hooks_runner governance-audit --check-index
+        entry: .venv/bin/python -m tools.scripts.hooks_runner governance-audit --check-index
         language: system
         pass_filenames: false
         always_run: true
@@ -149,7 +155,7 @@ repos:
     hooks:
       - id: validate-examples
         name: Validate Example Projects
-        entry: python -m tools.scripts.validate_example_projects
+        entry: .venv/bin/python -m tools.scripts.validate_example_projects
         language: system
         pass_filenames: false
         always_run: true
@@ -159,7 +165,7 @@ repos:
     hooks:
       - id: validate-case-studies
         name: Validate Case Studies
-        entry: python -m tools.scripts.validate_case_study --all
+        entry: .venv/bin/python -m tools.scripts.validate_case_study --all
         language: system
         pass_filenames: false
         always_run: true
@@ -174,7 +180,7 @@ repos:
         # governance-docs-check / rules-yml-integrity-check /
         # hooks-json-integrity-check 三个条件型 hook 每次提交都被静默跳过
         # （其中 hooks-json-integrity-check 校验的就是 hooks.json 自身）。
-        entry: python .jcode/scripts/hooks_runner.py on_commit --files
+        entry: .venv/bin/python .jcode/scripts/hooks_runner.py on_commit --files
         language: system
         pass_filenames: true
         always_run: true

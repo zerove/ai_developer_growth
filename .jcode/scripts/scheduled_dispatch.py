@@ -133,7 +133,7 @@ def dispatch(dry_run: bool = False) -> int:
             str(ROOT / ".jcode" / "scripts" / f"{hook['skill']}.py"),
             hook["action"],
         ]
-        result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
         ok = result.returncode == 0
         print(f"[dispatch] {name}: {'OK' if ok else f'FAILED (exit={result.returncode})'}")
         if not ok:

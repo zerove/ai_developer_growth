@@ -275,18 +275,35 @@ class TestValidateContext:
 
 
 class TestSpecAuditNonBlocking:
-    def test_missing_spec_file_is_non_blocking(self, cs, tmp_path: Path, capsys) -> None:
-        """缺 SPEC.md 时跳过而非失败（显式非阻断）。"""
-        rc = cs.audit_spec(str(tmp_path / "SPEC.md"))
-        assert rc == 0
-        assert "跳过" in capsys.readouterr().out
+    def test_missing_spec_file_fails_closed(self, cs, tmp_path: Path, capsys) -> None:
+        """缺 SPEC.md 时必须失败 (关闭 fail-open, 优化方案 P0)。
 
-    def test_existing_empty_spec_passes(self, cs, tmp_path: Path) -> None:
+        此前行为是「跳过并返回 0」, 与本仓明文禁止的 fail-open 冲突。
+        """
+        rc = cs.audit_spec(str(tmp_path / "SPEC.md"))
+        assert rc == 1
+        assert "不存在" in capsys.readouterr().out
+
+    def test_missing_spec_explicit_allow_passes(self, cs, tmp_path: Path) -> None:
+        """显式接受风险时才放行 (--allow-missing-spec)。"""
+        assert cs.audit_spec(str(tmp_path / "SPEC.md"), allow_missing_spec=True) == 0
+
+    def test_existing_empty_spec_without_diff_fails(self, cs, tmp_path: Path) -> None:
+        """规范存在但未传 diff 时失败: 不得再以规范正文为审计对象。"""
         spec = tmp_path / "SPEC.md"
         spec.write_text("# 规范\n", encoding="utf-8")
-        assert cs.audit_spec(str(spec)) == 0
-
-    def test_bare_except_in_spec_fails(self, cs, tmp_path: Path) -> None:
-        spec = tmp_path / "SPEC.md"
-        spec.write_text("代码示例:\n```python\ntry:\n    pass\nexcept:\n    pass\n```\n", encoding="utf-8")
         assert cs.audit_spec(str(spec)) == 1
+
+    def test_bare_except_in_diff_fails(self, cs, tmp_path: Path) -> None:
+        """裸 except 的 diff 必须失败 (审计对象是 diff)。"""
+        spec = tmp_path / "SPEC.md"
+        spec.write_text("# 规范\n", encoding="utf-8")
+        assert cs.audit_spec(str(spec), diff="try:\n    pass\nexcept:\n    pass\n") == 1
+
+    def test_diff_is_audit_target_not_spec_text(self, cs, tmp_path: Path) -> None:
+        """审计对象是代码 diff 而非规范正文: 干净 diff 通过,
+        含裸 except 的 diff 失败, 规范文件本身干净与否不影响判定。"""
+        spec = tmp_path / "SPEC.md"
+        spec.write_text("# 规范\n", encoding="utf-8")
+        assert cs.audit_spec(str(spec), diff="+x = 1\n") == 0
+        assert cs.audit_spec(str(spec), diff="+try:\n+    pass\n+except:\n+    pass\n") == 1

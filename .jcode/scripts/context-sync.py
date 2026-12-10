@@ -452,19 +452,31 @@ class ContextSyncManager:
         print_check("验证通过", True)
         return 0
 
-    def audit_spec(self, spec_file: str) -> int:
-        """审计 SPEC.md 规范合规性"""
+    def audit_spec(self, spec_file: str, diff: str = "") -> int:
+        """审计代码变更是否符合规范 (SPEC.md 内容即规范条目来源).
+
+        此前审计对象错位: 把规范文件正文当 diff 审, 且文件缺失时
+        「跳过并返回 0」构成 fail-open (仓库明文禁止)。现改为:
+        审计对象是外部传入的 ``diff`` (代码变更); ``spec_file``
+        只作规范来源与缺失时的失败信号。
+        """
         print_section("规范审计")
 
         spec_path = Path(spec_file)
         if not spec_path.exists():
-            print(f"ℹ️  未找到规范文件 {spec_file}，跳过规范审计")
-            return 0
+            # fail-open 整改 (优化方案 P0): 缺规范文件必须失败,
+            # 调用方确需放行时显式接受风险 (见 --allow-missing-spec)。
+            print_check(f"规范文件不存在: {spec_file}", False)
+            return 1
 
-        content = spec_path.read_text(encoding="utf-8")
-        diff = f"+++ b/{spec_file}\n{content}"
+        if not diff:
+            # 无 diff 时拒绝以规范正文为审计对象: 规范必然引用被禁
+            # 模式字面量 (如 ``eval(``), 自检必误报。调用方须显式
+            # 传入代码变更 diff (CLI: --diff)。
+            print_check("未提供待审计的 diff (需 --diff 传入代码变更)", False)
+            return 1
 
-        violations = self.auditor.audit(diff, "规范文档审计")
+        violations = self.auditor.audit(diff, "规范合规审计")
         passed = len(violations) == 0
         print_check(f"规范合规 ({len(violations)} 个违规)", passed)
 
@@ -503,10 +515,15 @@ def validate_context(context_file: str, adr_file: str) -> int:
     return manager.validate_context(context_file, adr_file)
 
 
-def audit_spec(spec_file: str) -> int:
+def audit_spec(spec_file: str, diff: str = "", *, allow_missing_spec: bool = False) -> int:
+    """审计代码变更的规范合规性; 缺规范文件默认失败 (见 audit_spec)."""
     config = ContextConfig(spec_file=spec_file)
     manager = ContextSyncManager(config)
-    return manager.audit_spec(spec_file)
+    if allow_missing_spec and not Path(spec_file).exists():
+        print_section("规范审计")
+        print_check(f"规范文件不存在 (已显式放行): {spec_file}", True)
+        return 0
+    return manager.audit_spec(spec_file, diff)
 
 
 def check_evolution() -> int:
@@ -536,8 +553,14 @@ def main() -> None:
     validate_parser.add_argument("--adr-file", default="ADR.md", help="ADR 文件 (默认: ADR.md)")
 
     # audit 子命令
-    audit_parser = subparsers.add_parser("audit", help="审计 SPEC.md 规范合规性")
+    audit_parser = subparsers.add_parser("audit", help="审计代码变更是否符合规范 (SPEC.md 为规范来源)")
     audit_parser.add_argument("--spec-file", default="SPEC.md", help="规范文件 (默认: SPEC.md)")
+    audit_parser.add_argument("--diff", default="", help="待审计的代码 diff 文本; 省略则以规范文件正文为对象 (自检)")
+    audit_parser.add_argument(
+        "--allow-missing-spec",
+        action="store_true",
+        help="规范文件缺失时显式放行 (默认失败, 关闭 fail-open)",
+    )
 
     # evolve 子命令
     subparsers.add_parser("evolve", help="检查规范演化机会")
@@ -549,7 +572,7 @@ def main() -> None:
     elif args.command == "validate":
         sys.exit(validate_context(args.context_file, args.adr_file))
     elif args.command == "audit":
-        sys.exit(audit_spec(args.spec_file))
+        sys.exit(audit_spec(args.spec_file, args.diff, allow_missing_spec=args.allow_missing_spec))
     elif args.command == "evolve":
         sys.exit(check_evolution())
     else:

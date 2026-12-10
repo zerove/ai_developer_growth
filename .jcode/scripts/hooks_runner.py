@@ -147,7 +147,7 @@ def run_hook(hook: dict[str, Any], changed_files: list[str] | None = None) -> bo
     if command:
         # 直接执行命令 - 使用 shlex.split 避免 shell=True
         cmd_args = shlex.split(command)
-        result = subprocess.run(cmd_args, capture_output=True, text=True, cwd=get_project_root())  # nosec B603
+        result = subprocess.run(cmd_args, capture_output=True, text=True, cwd=get_project_root(), timeout=300)  # nosec B603
         output = result.stdout + result.stderr
         passed = result.returncode == 0
         print_check(name, passed, output)
@@ -161,7 +161,7 @@ def run_hook(hook: dict[str, Any], changed_files: list[str] | None = None) -> bo
             print(f"❌ 未找到 skill 脚本: {script}")
             return False
         cmd = [sys.executable, str(script), action]
-        result = subprocess.run(cmd, capture_output=True, text=True, cwd=get_project_root())  # nosec B603
+        result = subprocess.run(cmd, capture_output=True, text=True, cwd=get_project_root(), timeout=300)  # nosec B603
         output = result.stdout + result.stderr
         passed = result.returncode == 0
         print_check(name, passed, output)
@@ -171,7 +171,16 @@ def run_hook(hook: dict[str, Any], changed_files: list[str] | None = None) -> bo
 
 
 def run_event_hooks(event: str, changed_files: list[str] | None = None) -> int:
-    """运行事件的 hooks 并返回失败数量"""
+    """运行事件的 hooks 并返回失败数量。
+
+    scheduled 事件特殊处理 (优化方案 P0): 此前本函数直接遍历全部条目
+    无视 ``schedule`` 字段, 与 ``scheduled_dispatch.py`` 的 cron 到期
+    判断并行成两套执行器 —— 同一概念、行为取决于入口。现在统一委托
+    ``scheduled_dispatch --due-now`` (经其 ``dispatch()`` 子进程调用),
+    到期判断与防重跑以调度器为唯一真源。
+    """
+    if event == "scheduled":
+        return _run_scheduled_via_dispatch()
     config = load_hooks_config()
     hooks_cfg = config.get("hooks", {})
     if isinstance(hooks_cfg, list):
@@ -206,12 +215,35 @@ def run_event_hooks(event: str, changed_files: list[str] | None = None) -> int:
             ["git", "diff", "--quiet", "--"] + auto_stage,
             cwd=repo_root,
             capture_output=True,
+            timeout=10,
         )
         if result.returncode != 0:
-            subprocess.run(["git", "add", "--"] + auto_stage, cwd=repo_root, capture_output=True)
+            subprocess.run(["git", "add", "--"] + auto_stage, cwd=repo_root, capture_output=True, timeout=10)
             print_check(f"已自动暂存钩子更新的文件: {', '.join(auto_stage)}", True)
 
     return failed
+
+
+def _run_scheduled_via_dispatch() -> int:
+    """委托 scheduled_dispatch 执行到期任务 (见 run_event_hooks 说明).
+
+    经子进程调用其 CLI 入口而非同进程 import: dispatch 的状态文件
+    读写与并发防重跑由它自己负责, 子进程边界保持与 systemd timer
+    调用完全一致的路径。返回失败条目数, 与 dispatch 退出码同义。
+    """
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parent / "scheduled_dispatch.py"
+    # exit code 即失败计数 (dispatch 返回 failed 计数并以之退出)。
+    result = subprocess.run(
+        [sys.executable, str(script), "--due-now"],
+        capture_output=True,
+        text=True,
+        cwd=get_project_root(),
+        timeout=300,
+    )
+    print_check("scheduled 调度 (委托 scheduled_dispatch)", result.returncode == 0, result.stdout + result.stderr)
+    return result.returncode
 
 
 def list_hooks() -> None:

@@ -41,7 +41,7 @@
         "action": "fanout",
         "description": "PR 时对设计类需求运行多 Agent 编排",
         "command": "python .jcode/scripts/multi-agent-orch.py fanout \"评审当前分支的设计变更\"",
-        "condition": "files_contain('design/') || files_contain('spec/') || pr_label('design')",
+        "condition": "files_contain('docs/specs/') || files_contain('docs/architecture/') || files_contain('docs/agent-dev/') || files_contain('agents/') || pr_label('design')",
         "enabled": true
       },
       {

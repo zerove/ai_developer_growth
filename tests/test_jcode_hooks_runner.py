@@ -153,6 +153,24 @@ class TestFilesMatchCondition:
         assert hr.files_match_condition([".jcode/hooks.json"], cond) is True
         assert hr.files_match_condition(["unrelated.txt"], cond) is False
 
+    def test_on_pr_design_paths_actually_exist(self, hr) -> None:
+        """hooks.json 的设计类触发路径必须是仓库中真实存在的目录。
+
+        此前条件写 ``design/`` / ``spec/`` (不存在), 导致设计评审 hook
+        永不命中 (优化方案 P0)。此处双向锁定: 每条触发路径在仓库中
+        存在, 且条件路径集中在真实设计目录下时命中。
+        """
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parent.parent
+        config = _read_real_hooks_json()  # 受控文件必须走带锁助手 (ADR-073)
+        hook = next(h for h in config["hooks"]["on_pr"] if h.get("name") == "multi-agent-design")
+        cond = hook["condition"]
+        for prefix in ("docs/specs/", "docs/architecture/", "docs/agent-dev/", "agents/"):
+            assert (root / prefix).is_dir(), f"hooks.json 触发路径不存在: {prefix}"
+            assert hr.files_match_condition([prefix + "x.md"], cond) is True, prefix
+        assert hr.files_match_condition(["tools/scripts/x.py"], cond) is False
+
     def test_empty_list_is_no_match(self, hr) -> None:
         """记录当前语义：空列表 = 不匹配（配合 main() 的显式报错关闭 fail-open）。"""
         assert hr.files_match_condition([], "files_contain('x')") is False
@@ -271,6 +289,22 @@ class TestRunEventHooks:
         _write_config(hr.get_project_root(), {"on_commit": [{"name": "a", "command": "x"}]})
         hr.run_event_hooks("on_commit", None)
         assert _git_calls(run) == [], f"CONTEXT/ADR 不应触发 git 暂存: {_git_calls(run)}"
+
+    def test_scheduled_delegates_to_dispatch(self, isolated) -> None:
+        """scheduled 事件统一委托 scheduled_dispatch (优化方案 P0):
+
+        不再无视 schedule 字段遍历全部条目; 只应发出一次对
+        scheduled_dispatch.py --due-now 的子进程调用。
+        """
+        hr, run = isolated
+        run.return_value = MagicMock(returncode=2, stdout="[dispatch] ok", stderr="")
+        failed = hr.run_event_hooks("scheduled", None)
+        calls = [c[0][0] for c in run.call_args_list]
+        assert len(calls) == 1, calls
+        cmd = calls[0]
+        assert "scheduled_dispatch.py" in " ".join(str(x) for x in cmd), cmd
+        assert "--due-now" in cmd, cmd
+        assert failed == 2
 
 
 # ── load_hooks_config ───────────────────────────────────────────────

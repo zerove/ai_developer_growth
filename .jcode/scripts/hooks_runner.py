@@ -23,6 +23,9 @@ from typing import Any
 
 from _common import get_project_root, print_check, print_section
 
+# scheduled 委托与列表展示拆到辅助模块 (结构限额), 此处转发保持既有导入面。
+from _hooks_runner_aux import _run_scheduled_via_dispatch, list_hooks  # noqa: E402,F401
+
 
 def load_hooks_config() -> dict[str, Any]:
     """加载 hooks.json 配置"""
@@ -205,67 +208,30 @@ def run_event_hooks(event: str, changed_files: list[str] | None = None) -> int:
         if not run_hook(hook, changed_files):
             failed += 1
 
-    # 提交钩子不得静默改写被跟踪的治理文档（CONTEXT.md/ADR.md）；如需同步请显式运行
-    # `python .jcode/scripts/context-sync.py sync --project-root .`。
-    # 质量门禁基线文件若被本地钩子合法更新，仍自动暂存以避免 pre-commit 循环失败。
-    repo_root = get_project_root()
-    auto_stage = [f for f in (".jcode/baseline.json",) if (repo_root / f).exists()]
-    if auto_stage and event == "on_commit":
-        result = subprocess.run(
-            ["git", "diff", "--quiet", "--"] + auto_stage,
-            cwd=repo_root,
-            capture_output=True,
-            timeout=10,
-        )
-        if result.returncode != 0:
-            subprocess.run(["git", "add", "--"] + auto_stage, cwd=repo_root, capture_output=True, timeout=10)
-            print_check(f"已自动暂存钩子更新的文件: {', '.join(auto_stage)}", True)
+    _maybe_autostage_baseline(event)
 
     return failed
 
 
-def _run_scheduled_via_dispatch() -> int:
-    """委托 scheduled_dispatch 执行到期任务 (见 run_event_hooks 说明).
+def _maybe_autostage_baseline(event: str) -> None:
+    """提交钩子合法更新的质量门禁基线自动暂存, 避免 pre-commit 循环失败。
 
-    经子进程调用其 CLI 入口而非同进程 import: dispatch 的状态文件
-    读写与并发防重跑由它自己负责, 子进程边界保持与 systemd timer
-    调用完全一致的路径。返回失败条目数, 与 dispatch 退出码同义。
+    提交钩子不得静默改写被跟踪的治理文档（CONTEXT.md/ADR.md）；如需同步请显式运行
+    `python .jcode/scripts/context-sync.py sync --project-root .`。
     """
-    from pathlib import Path
-
-    script = Path(__file__).resolve().parent / "scheduled_dispatch.py"
-    # exit code 即失败计数 (dispatch 返回 failed 计数并以之退出)。
+    repo_root = get_project_root()
+    auto_stage = [f for f in (".jcode/baseline.json",) if (repo_root / f).exists()]
+    if not (auto_stage and event == "on_commit"):
+        return
     result = subprocess.run(
-        [sys.executable, str(script), "--due-now"],
+        ["git", "diff", "--quiet", "--"] + auto_stage,
+        cwd=repo_root,
         capture_output=True,
-        text=True,
-        cwd=get_project_root(),
-        timeout=300,
+        timeout=10,
     )
-    print_check("scheduled 调度 (委托 scheduled_dispatch)", result.returncode == 0, result.stdout + result.stderr)
-    return result.returncode
-
-
-def list_hooks() -> None:
-    """列出所有 hooks 配置"""
-    config = load_hooks_config()
-    hooks = config.get("hooks", {})
-
-    # 强制确保 hooks 是字典
-    if isinstance(hooks, list):
-        print("⚠️  警告: hooks 配置格式为列表，正在使用向后兼容逻辑。")
-        hooks = {"on_commit": hooks, "on_pr": hooks, "on_merge": hooks, "scheduled": hooks}
-
-    print_section("jcode Hooks 配置")
-    for event, hook_list in hooks.items():
-        print(f"\n📌 {event}:")
-        for hook in hook_list:
-            status = "✅" if hook.get("enabled", True) else "⏸️"
-            cmd = hook.get("command", f"{hook.get('skill')}/{hook.get('action')}")
-            cond = hook.get("condition", "")
-            print(f"  {status} {hook['name']}: {cmd}")
-            if cond:
-                print(f"     条件: {cond}")
+    if result.returncode != 0:
+        subprocess.run(["git", "add", "--"] + auto_stage, cwd=repo_root, capture_output=True, timeout=10)
+        print_check(f"已自动暂存钩子更新的文件: {', '.join(auto_stage)}", True)
 
 
 def main() -> None:

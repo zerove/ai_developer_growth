@@ -392,7 +392,7 @@ class TestMainFilesParsing:
             hr.get_project_root(),
             {"on_commit": [{"name": "a", "command": "x", "condition": "files_contain('*.md')"}]},
         )
-        hr.list_hooks()
+        hr.list_hooks(config_loader=hr.load_hooks_config)
         assert "files_contain('*.md')" in capsys.readouterr().out
 
     def test_list_shows_disabled_marker(self, isolated, capsys) -> None:
@@ -401,7 +401,7 @@ class TestMainFilesParsing:
             hr.get_project_root(),
             {"on_commit": [{"name": "a", "command": "x", "enabled": False}]},
         )
-        hr.list_hooks()
+        hr.list_hooks(config_loader=hr.load_hooks_config)
         assert "⏸️" in capsys.readouterr().out
 
 

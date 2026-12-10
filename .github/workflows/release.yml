@@ -154,6 +154,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      # 必须先 checkout 才能读 CHANGELOG.md 提取发布说明（此前缺此步，
+      # v2.24.0 首跑在 awk cannot open file CHANGELOG.md 失败）。
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v8
         with:
           name: dist

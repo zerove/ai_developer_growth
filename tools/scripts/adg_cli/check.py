@@ -164,6 +164,18 @@ def _check_pattern(filepath: Path, content: str, lines: list[str], pattern_def: 
         for issue in doc_issues:
             if not _has_rust_doc_comment_before(lines, issue.line):
                 issues.append(issue)
+    elif pattern_def.get("id") == "rs-missing-error-context":
+        error_issues: list[Issue] = []
+        _scan_line_by_line(filepath, lines, pattern, flags, pattern_def, error_issues)
+        for issue in error_issues:
+            source_line = lines[issue.line - 1] if 0 < issue.line <= len(lines) else ""
+            match_text = source_line[issue.column - 1] if 0 < issue.column <= len(source_line) else ""
+            if match_text == "?":
+                if _enclosing_rust_fn_returns_option(lines, issue.line):
+                    continue
+                if _question_mark_has_error_context(source_line, issue.column):
+                    continue
+            issues.append(issue)
     else:
         _scan_line_by_line(filepath, lines, pattern, flags, pattern_def, issues)
     return issues
@@ -217,6 +229,41 @@ def _scan_multiline(
             issues.append(_make_issue(filepath, line_num, 0, pattern_def))
     except re.error:
         pass
+
+
+def _question_mark_has_error_context(line: str, column: int) -> bool:
+    """Return whether `?` follows an error-context wrapper on the same line."""
+    prefix = line[: max(column - 1, 0)].rstrip()
+    return re.search(r"\.(?:context|with_context|map_err)\s*\(.*\)\s*$", prefix) is not None
+
+
+def _enclosing_rust_fn_returns_option(lines: list[str], line_num: int) -> bool:
+    """Return whether the nearest enclosing Rust `fn` returns `Option`.
+
+    `Option::?` does not need `Result` error context. Keep `?` checks for
+    functions returning `Result`, where error context can be useful.
+    """
+    k = line_num - 2
+    while k >= 0:
+        stripped = lines[k].strip()
+        if re.search(r"\bfn\s+\w+", stripped):
+            # Gather a multi-line signature until the body opens.
+            signature = stripped
+            j = k + 1
+            while "{" not in signature and j < len(lines) and j < k + 12:
+                signature += " " + lines[j].strip()
+                j += 1
+
+            current_line = lines[line_num - 1] if 0 < line_num <= len(lines) else ""
+            question_pos = current_line.find("?")
+            current_prefix = current_line[:question_pos] if question_pos >= 0 else current_line
+            region = "\n".join(lines[k : line_num - 1] + [current_prefix])
+            if re.search(r"\|\|\s*->\s*Result\b", region):
+                return False
+
+            return "-> Option<" in signature or "-> Option " in signature
+        k -= 1
+    return False
 
 
 def _has_rust_doc_comment_before(lines: list[str], line_num: int) -> bool:

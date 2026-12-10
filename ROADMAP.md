@@ -12,6 +12,30 @@
 
 ---
 
+## 当前状态 (2026-12-10)
+
+### ✅ 按建议收口五项遗留
+
+- [x] **无参数脚本导入守卫扩展至子目录**：`tests/test_script_bootstrap_contract.py`
+  两个兜底扫描由 `glob("*.py")`（仅顶层）改为 `rglob("*.py")`（含全部子目录），
+  新增 `RELATIVE_IMPORT_SCRIPTS` 显式豁免名单（`adg_cli/commands/cmd/cmd_check.py`、
+  `rules_engine/validators/cli.py`：实测以脚本路径 import-only 必然抛相对导入错误，
+  与自举无关）。订正旧记录：`perf_benchmark.py` 现已带 `argparse` 且 `--help` 秒退，
+  真正未覆盖的并非它，而是子目录脚本。变异验证：破坏 `hooks/tool_runner.py` 导入
+  后主守卫立即变红，还原后 7 passed。
+- [x] **文档口径同步**：实测 README 统计无漂移（核心文档 422、ADR 86、测试 6060，
+  与 `docs/` 实数一致，`update_stats --check` 通过）；`docs/NEXT_STEPS.md`（停留
+  于 2026-08 的 v2.4.0 计划）改为指针并指向本文件，消除双数据源；CONTEXT.md 头部
+  路径口径订正（案例目录实际位于 `docs/case-studies/`）。
+- [ ] **覆盖率尾部**：`semantic_checker` / `semantic_rules` 仍在 72%–73% 附近，
+  本轮未实施，留下一会话按 Phase 33 处理（见下方候选）。
+- [ ] **根目录污染隔离**：`MagicMock/`、`test_lang.py`、`result.txt`、
+  `bandit-report.json` 等已在 `.gitignore`，写入方定位留下一会话。
+- [ ] **条件触发项**：发布工作流 Billing 恢复后重跑仍待外部条件；两项偶发失败
+  维持现状，只看 `failed_files` 自动留痕。
+
+---
+
 ## 当前状态 (2026-11-21)
 
 ### ✅ 全面清理无用文件 + 修掉门禁上的第八类假绿灯（ADR-079）
@@ -95,9 +119,9 @@ Git 快照，只看到 `docs/adr/` 的中间态，被误当成全量污染。
 
 ### ⚠️ 仍未修
 
-- **无 `argparse` 的脚本无自动守卫**：`perf_benchmark.py` 收到 `--help`
-  会直接跑完整基准（实测 >100s），兜底用例只能跳过。可改为 import-only
-  守卫（`python -c "import tools.scripts.X"`）覆盖这批脚本
+- ~~**无 `argparse` 的脚本无自动守卫**~~ → **已修（2026-12-10）**：import-only
+  兜底已覆盖顶层无参数脚本，子目录范围同步扩展；`perf_benchmark.py` 现已带
+  `argparse` 且 `--help` 秒退，旧记述（收到 `--help` 跑满 >100s）已订正
 - **`.cursorrules` / `.windsurfrules`**：唯一调用方 `test_ide_rules_sync.py`
   传 `tmp_path`，是隔离的。二者出现在仓库根是**手工执行**
   `tools/scripts/ide_rules_sync.py`（`__main__` 路径用真实根）的残留，
@@ -749,7 +773,8 @@ Git 快照，只看到 `docs/adr/` 的中间态，被误当成全量污染。
 
 ## 详细计划
 
-见 `docs/NEXT_STEPS.md`
+以本文件顶部 `## 当前状态` 段落为准（按会话倒序，最新在最前）；`docs/NEXT_STEPS.md`
+仅保留为历史指针，不再维护独立计划。
 
 ---
 

@@ -4,11 +4,20 @@ from unittest.mock import MagicMock, mock_open, patch
 
 
 class TestAuditHandler:
-    def setup_method(self):
+    def setup_method(self, tmp_path=None):
+        # 隔离要点: _write_live_report 按 config.config_path 的目录拼报告路径写盘;
+        # MagicMock 未显式配置该字段时 attribution 名即目录名, 会在 cwd 下建出
+        # `MagicMock/mock.config.config_path/docs/ai-audit-live.md` 真实污染文件。
+        # 故把 config_path 固定到临时目录下的真实路径, 写盘落点被约束在临时区。
+        import tempfile
+        from pathlib import Path
+
+        self._tmpdir = Path(tempfile.mkdtemp(prefix="watcher-test-"))
         self.mock_sync = MagicMock()
         self.mock_sync.config.settings.watcher_debounce = 1.0
         self.mock_sync.config.settings.ignore = ["node_modules", ".git"]
         self.mock_sync.config.settings.live_report_path = "docs/ai-audit-live.md"
+        self.mock_sync.config.config_path = str(self._tmpdir / "config.json")
         self.mock_sync.auditor.audit.return_value = []
 
     def test_init_sets_debounce(self):

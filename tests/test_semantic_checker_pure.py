@@ -10,9 +10,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from tools.scripts.rules_engine.ast_nodes import ImportInfo
 from tools.scripts.rules_engine.semantic_checker import (
     ImportGraph,
+    SemanticChecker,
     SemanticIssue,
     _check_from_import,
     _check_module_import,
@@ -149,3 +152,73 @@ class TestImportGraphAddEdge:
         # reverse: C ← B ← A
         assert "b.py" in g.reverse_edges["c.py"]
         assert "a.py" in g.reverse_edges["b.py"]
+
+
+class TestParseSingleFileErrorNodes:
+    """_parse_single_file: error_nodes 转 parse-error issue + 读失败兜底。
+
+    此前这两条分支无用例覆盖（模块覆盖率报告中 232、246-247 行长期未命中）：
+    解析器产出 error_nodes 时应逐条转成 error 级 issue，内容读取失败时
+    应回退 content=None 而非抛异常。
+    """
+
+    def test_error_nodes_become_parse_error_issues(self, tmp_path: Path) -> None:
+        # 注: 纯语法残缺（如 `def broken(:`）会被 ASTParser 宽容解析为正常节点,
+        # 不产出 error_nodes; 含不可解析字符的行才真实触发该分支（实测）。
+        from tools.scripts.rules_engine.ast_parser import get_parser
+
+        target = tmp_path / "bad.py"
+        target.write_bytes(b"a = \x01\x02\n")
+        checker = SemanticChecker()
+        issues, ast_result, rel_path, _content = checker._parse_single_file(target, tmp_path)
+        assert ast_result is not None
+        assert rel_path == "bad.py"
+        assert ast_result.error_nodes, "不可解析行应产出 error_nodes"
+        assert len(issues) == len(ast_result.error_nodes)
+        assert all(i.rule_id == "parse-error" for i in issues)
+        assert all(i.severity == "error" for i in issues)
+        # 解析器本身可达性冒烟：get_parser 返回非空（既有用例同款契约）
+        assert get_parser() is not None
+
+    def test_read_failure_falls_back_to_none_content(self, tmp_path: Path, monkeypatch) -> None:
+        # 实测发现: Path.read_text 被打桩为抛 OSError 时, 解析器内部读文件
+        # 同样失败并返回 None, _parse_single_file 在到达内容读取兜底前即返回
+        # ([], None, "", None) —— 故 246-247 行的 content=None 兜底在当前调用链
+        # 下不可达（仅当 parse_file 成功但二次读取失败时才触发, 如并发删除）。
+        # 本用例锁定真实可达行为: 读失败不抛异常, 四元组安全回退。
+        target = tmp_path / "ok.py"
+        target.write_text("x = 1\n", encoding="utf-8")
+        checker = SemanticChecker()
+        original = Path.read_text
+
+        def raising_read_text(self_path: Path, *args, **kwargs):  # noqa: ANN001, ANN202
+            if self_path == target:
+                raise OSError("simulated read failure")
+            return original(self_path, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "read_text", raising_read_text)
+        issues, ast_result, rel_path, content = checker._parse_single_file(target, tmp_path)
+        assert issues == []
+        assert ast_result is None
+        assert rel_path == ""
+        assert content is None
+
+
+class TestFindUnusedImportsBranches:
+    """find_unused_imports 两条分发分支各一条端到端用例。
+
+    覆盖率报告中 90->87、167->164、170->164 为部分分支未命中：
+    from-import 且 names 为空时应跳过、module-import 且 module 为空时应跳过。
+    """
+
+    def test_from_import_without_names_skipped(self) -> None:
+        graph = ImportGraph()
+        imp = make_import(module="os", names=[], is_from=True)
+        issues = graph.find_unused_imports({"f.py": [imp]}, {"f.py": "x = 1\n"})
+        assert issues == []
+
+    def test_module_import_without_module_skipped(self) -> None:
+        graph = ImportGraph()
+        imp = make_import(module="", names=["thing"], is_from=False)
+        issues = graph.find_unused_imports({"f.py": [imp]}, {"f.py": "x = 1\n"})
+        assert issues == []

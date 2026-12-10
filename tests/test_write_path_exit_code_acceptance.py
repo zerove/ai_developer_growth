@@ -47,12 +47,14 @@ HOOKS_RUNNER = REPO_ROOT / "tools" / "scripts" / "hooks_runner.py"
 BROKEN_SRC = "class P(Protocol):\n    def audit(self) -> bool: ...\n\n"
 # 裸 except -> except Exception: auto_safe 且修复后语法合法, 用作对照组。
 BARE_EXCEPT_SRC = '"""M."""\n\n\ndef f():\n    """D."""\n    try:\n        pass\n    except:\n        pass\n'
-# ADR-072 记录的真实坏正则样本: 规则会把文件改成非法 Python。
-BAD_REGEX_SRC = 'import os\ncmd = os.system(f"ls {d()}")\n'
+# ADR-072 记录的缺陷形态样本: 嵌套调用括号内 eval, 修复器写盘前语法校验拒绝。
+# 注: os.system 样本(SEC002)已于 2026-12-10 改为仅报告不改写, 故坏样本改用
+# 同等自洽缺陷的 eval 嵌套形态(eval(get_value())), 与本文件顶部探针一致。
+BAD_REGEX_SRC = "value = eval(get_value())\n"
 # flag-only 规则样本 (py-star-import): 报告但不自动修。
 STAR_IMPORT_SRC = "from os import *\n"
-# 合法修复样本 (os.system 无嵌套括号, 正则不会截断)。
-VALID_FIX_SRC = "import os\nos.system('ls')\n"
+# 合法修复样本 (eval 无嵌套括号, 修复后语法合法)。
+VALID_FIX_SRC = "value = eval('x')\n"
 
 # ADR-069 之前的 buggy _fix_empty_functions: 不检查 def 行是否已有同行体。
 _INJECT_SITECUSTOMIZE = """
@@ -106,6 +108,36 @@ def _install():
 _install()
 """
 
+# ADR-072 回归形态的注入: py-eval-exec 内置模板对嵌套括号截断会产出非法语法。
+# 本仓内置模板的 replacement 自带闭合括号(ast.literal_eval(\1)), 嵌套捕获
+# 依然自洽合法, 故没有真实内置规则能在该入口触发拒绝写盘。注入等价的
+# 截断模板(replacement 缺闭合括号)后, 对嵌套样本 eval(get_value()) 产出
+# 非法语法, 由写盘前语法校验拒绝 —— 与 ADR-072 记录的缺陷同型。
+_INJECT_TRUNCATING_SITECUSTOMIZE = """
+import os
+import sys
+
+
+def _bootstrap():
+    root = os.getcwd()
+    if not os.path.isdir(os.path.join(root, "tools", "scripts")):
+        raise RuntimeError("定位仓库根失败: cwd=%s 下找不到 tools/scripts/" % root)
+    if root not in sys.path:
+        sys.path.insert(0, root)
+
+
+_bootstrap()
+
+
+def _install():
+    from tools.scripts.rules_engine.auto_fix import FIX_PATTERNS
+
+    FIX_PATTERNS["python"]["py-eval-exec"]["replacement"] = r"ast.literal_eval(\1"
+
+
+_install()
+"""
+
 
 def _md5(p: Path) -> str:
     return hashlib.md5(p.read_bytes()).hexdigest()[:12]
@@ -119,12 +151,19 @@ def _parses(p: Path) -> bool:
         return False
 
 
-def run_hook(args: list[str], *, inject_defect: bool = False) -> subprocess.CompletedProcess[str]:
-    """跑真实 CLI。inject_defect=True 时用 sitecustomize 注入 buggy 修复器。"""
+def run_hook(
+    args: list[str],
+    *,
+    inject_defect: bool = False,
+    inject_truncating: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    """跑真实 CLI。inject_defect=True 时用 sitecustomize 注入 buggy 修复器;
+    inject_truncating=True 时注入截断型 eval 修复模板(ADR-072 回归形态)。"""
     env = None
-    if inject_defect:
+    if inject_defect or inject_truncating:
         inject_dir = tempfile.mkdtemp(prefix="adg-inject-")
-        Path(inject_dir, "sitecustomize.py").write_text(_INJECT_SITECUSTOMIZE, encoding="utf-8")
+        payload = _INJECT_TRUNCATING_SITECUSTOMIZE if inject_truncating else _INJECT_SITECUSTOMIZE
+        Path(inject_dir, "sitecustomize.py").write_text(payload, encoding="utf-8")
         env = os.environ.copy()
         prev = env.get("PYTHONPATH", "")
         env["PYTHONPATH"] = f"{inject_dir}{':' + prev if prev else ''}"
@@ -149,8 +188,8 @@ def ast_fix(path: Path, *, inject_defect: bool = False) -> subprocess.CompletedP
     return run_hook(["ast-fix", "--path", str(path)], inject_defect=inject_defect)
 
 
-def language_rules(path: Path) -> subprocess.CompletedProcess[str]:
-    return run_hook(["language-rules", "--path", str(path), "--fix"])
+def language_rules(path: Path, *, inject_truncating: bool = False) -> subprocess.CompletedProcess[str]:
+    return run_hook(["language-rules", "--path", str(path), "--fix"], inject_truncating=inject_truncating)
 
 
 class TestADRD71DirectoryExitCode:
@@ -226,12 +265,18 @@ class TestADRD72WriteFallback:
     """ADR-072: 写盘前必须校验语法, 且拒绝时不得声称已修复。"""
 
     def test_bad_regex_rule_refuses_write_and_exits_nonzero(self, tmp_path: Path) -> None:
-        """核心需求: 规则会写坏文件 → 拒绝写盘 + 非零退出 + 汇总不谎称成功。"""
+        """核心需求: 修复会写坏文件 → 拒绝写盘 + 非零退出 + 汇总不谎称成功。
+
+        样本用 eval(get_value()) 嵌套形态; 内置 py-eval-exec 模板自带闭合括号,
+        自洽合法不会被拒, 故经 sitecustomize 注入等价的截断模板
+        (replacement 缺闭合括号, 与 ADR-072 记录的缺陷同型), 由写盘前
+        语法校验真实拒绝(syntax-check-rejected)。
+        """
         target = tmp_path / "s.py"
         target.write_text(BAD_REGEX_SRC, encoding="utf-8")
         before = _md5(target)
 
-        proc = language_rules(tmp_path)
+        proc = language_rules(tmp_path, inject_truncating=True)
 
         assert proc.returncode != 0, f"写盘被拒却退出 0:\n{proc.stdout}"
         assert _md5(target) == before, "被拒文件仍被改写 —— 磁盘已损坏"

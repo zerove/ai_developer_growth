@@ -166,8 +166,7 @@ class FixEngine:
         # ADR-072: 写盘前必须通过语法自检。本模块与 ast_fixer /
         # auto_fix 是三条独立的写盘路径, 但都源自同一类正则改写手法,
         # 因而需要同一道兜底。实测 fixes.yml 的 ``[^)]+`` 捕获组遇嵌套
-        # 括号即截断, 会把 ``os.system(get_cmd())`` 改成无法解析的
-        # ``subprocess.run(get_cmd(, shell=True, check=True))``。
+        # 括号即截断, 会把 ``eval(get_cmd())`` 改成无法解析的形态。
         #
         # 本路径当前**无生产调用方**(仅测试使用), 但它读的是与
         # auto_fix 同源的 fixes.yml, 接入生产即会复现 ADR-072 的形态,

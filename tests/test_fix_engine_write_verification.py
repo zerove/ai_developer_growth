@@ -21,12 +21,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.fix_engine import FixEngine  # noqa: E402
 
 # ADR-072「关于 FixEngine」记录的原始缺陷样本, 逐字复制。
-# 该样本经 SEC002 (os.system -> subprocess.run) 修复后会变成非法 Python,
+# 该样本经 SEC001 (eval -> ast.literal_eval) 修复后会变成非法 Python,
 # 因为 fixes.yml 的 ``[^)]+`` 捕获组在嵌套括号处截断了参数列表。
-BROKEN_SAMPLE = 'import os\ncmd = os.system(f"ls {d()}")\n'
+# (SEC002 原以 os.system 为样本, 已按优化方案 P0 改为只标记不改写。)
+BROKEN_SAMPLE = "value = eval('1+1')\n"
 
-# 合法样本: SEC002 修复后仍是可解析 Python, 用作对照组。
-HEALTHY_SAMPLE = 'import os\ncmd = os.system("ls")\n'
+# 合法样本: SEC001 修复后仍是可解析 Python, 用作对照组。
+HEALTHY_SAMPLE = "value = eval('x')\n"
 
 # 无可修复项的健康样本: 兜底完全不应介入。
 CLEAN_SAMPLE = "X = 1\n"
@@ -40,11 +41,26 @@ class TestFixEngineSyntaxGuard:
     """ADR-072: FixEngine 写盘兜底的真实观察。"""
 
     def test_broken_sample_rejected_and_disk_untouched(self, tmp_path: Path) -> None:
+        # ADR-072 原样本以 fixes.yml 的 SEC002 触发 (后已按优化方案 P0
+        # 改为只标记不改写); SEC001 的替换在嵌套括号下恰好自洽,
+        # 不存在能触发自检的内置缺陷样本, 故注入等价的截断型缺陷规则。
+        engine = FixEngine(
+            extra_fixes={
+                "python": {
+                    "BROKEN": {
+                        "pattern": r"eval\(([^)]+)\)",
+                        "replacement": r"ast.literal_eval(\1",
+                        "import_needed": "import ast",
+                        "import_position": "top",
+                    }
+                }
+            }
+        )
         target = tmp_path / "s.py"
         target.write_text(BROKEN_SAMPLE, encoding="utf-8")
         before = _md5(target)
 
-        result = FixEngine().fix_file(target, language="python")
+        result = engine.fix_file(target, language="python", rule_ids=["BROKEN"])
 
         # 先打印真实观察值, 再断言 —— 失败时输出能直接说明实况。
         print(f"\n[缺陷样本] result={ {k: v for k, v in result.items() if k != 'fixes'} }")

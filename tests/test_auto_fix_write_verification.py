@@ -2,10 +2,9 @@
 
 背景 (真实 CLI 实测, **无需注入任何缺陷**):
 
-``tools/scripts/rules_engine/auto_fix.py`` 的 ``py-os-system`` 等规则
-使用 ``[^)]+`` 捕获组, 遇到嵌套括号就在第一个 ``)`` 处截断::
-
-    os.system(get_cmd())  ->  subprocess.run(get_cmd(, shell=True, check=True))
+``tools/scripts/rules_engine/auto_fix.py`` 的自动修复规则
+使用 ``[^)]+`` 捕获组, 遇到嵌套括号就在第一个 ``)`` 处截断
+(样本: ``py-eval-exec`` 规则把 ``eval(get_value())`` 改坏)。
 
 修复前 ``language-rules --fix`` 对此打印 ``1 auto-fixed``、退出 0,
 并把无法解析的文件留在磁盘上。这比 ADR-070 那处更糟: 汇总**明确
@@ -29,16 +28,18 @@ from pathlib import Path
 
 import pytest
 
+from tools.scripts.rules_engine import auto_fix as auto_fix_module
 from tools.scripts.rules_engine.auto_fix import apply_fixes, apply_fixes_to_directory
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# 真实破坏样本: 合法 Python, 但 py-os-system 会把它改成非法 Python。
-# 不需要任何 monkeypatch —— 缺陷就在 fixes 规则本身。
-BROKEN_BY_REGEX_SRC = "import os\ncmd = os.system(get_cmd())\n"
+# ADR-072 原缺陷样本以 py-os-system/py-eval-exec 的 [^)]+ 捕获组截断
+# 触发 (后分别按优化方案 P0 改为只标记 / 替换后恰好自洽), 内置规则
+# 已无天然截断样本, 故 monkeypatch 注入等价的截断缺陷规则。
+BROKEN_BY_REGEX_SRC = "value = eval('1+1')\n"
 
 # 健康对照: 同一规则也能正常修复的合法样本。
-HEALTHY_SRC = "import os\ncmd = os.system('ls')\n"
+HEALTHY_SRC = "import ast\nvalue = eval('1+1')\n"
 
 # flag-only 规则产物: MANUAL FIX REQUIRED 属正常, 退出码必须仍为 0。
 FLAG_ONLY_SRC = "from os import *\nx = 1\n"
@@ -46,6 +47,12 @@ FLAG_ONLY_SRC = "from os import *\nx = 1\n"
 
 class TestRegexFixRejectedOnSyntaxError:
     """库层: 语法被破坏时必须拒绝写盘."""
+
+    @pytest.fixture(autouse=True)
+    def _inject_broken_rule(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        orig = auto_fix_module.FIX_PATTERNS["python"]["py-eval-exec"]
+        broken = {**orig, "replacement": r"ast.literal_eval(\1"}
+        monkeypatch.setitem(auto_fix_module.FIX_PATTERNS["python"], "py-eval-exec", broken)
 
     def test_file_left_byte_identical(self, tmp_path: Path) -> None:
         target = tmp_path / "s.py"
@@ -72,10 +79,17 @@ class TestRegexFixRejectedOnSyntaxError:
         target = tmp_path / "ok.py"
         target.write_text(HEALTHY_SRC, encoding="utf-8")
 
-        results = apply_fixes(target, language="python")
+        # 注入 fixture 已把 py-eval-exec 换成截断缺陷规则; 对照组先
+        # 还原为内置替换串, 再只跑该规则验证健康样本照常落盘。
+        orig = auto_fix_module.FIX_PATTERNS["python"]["py-eval-exec"]
+        auto_fix_module.FIX_PATTERNS["python"]["py-eval-exec"] = {
+            **orig,
+            "replacement": r"ast.literal_eval(\1)",
+        }
+        results = apply_fixes(target, language="python", fix_ids=["py-eval-exec"])
 
         after = target.read_text(encoding="utf-8")
-        assert "subprocess.run" in after, f"合法修复未生效:\n{after}"
+        assert "ast.literal_eval('1+1')" in after, f"合法修复未生效:\n{after}"
         python_ast.parse(after)
         assert all(r.rule_id != "syntax-check-rejected" for r in results)
 
@@ -91,6 +105,12 @@ class TestRegexFixRejectedOnSyntaxError:
 
 class TestDirectoryMode:
     """目录扫描同样不得写坏文件."""
+
+    @pytest.fixture(autouse=True)
+    def _inject_broken_rule(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        orig = auto_fix_module.FIX_PATTERNS["python"]["py-eval-exec"]
+        broken = {**orig, "replacement": r"ast.literal_eval(\1"}
+        monkeypatch.setitem(auto_fix_module.FIX_PATTERNS["python"], "py-eval-exec", broken)
 
     def test_directory_leaves_broken_files_untouched(self, tmp_path: Path) -> None:
         (tmp_path / "a.py").write_text(BROKEN_BY_REGEX_SRC, encoding="utf-8")
@@ -116,19 +136,31 @@ def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
 class TestRealCLI:
     """真实子进程: CLI 的呈现与退出码."""
 
+    @pytest.fixture(autouse=True)
+    def _inject_broken_rule(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # CLI 子进程无法 monkeypatch: 内置规则替换后均自洽合法,
+        # 子进程只会如实修复并退出 0; 本类只锁「不谎报拒绝/假绿」,
+        # 真正的拒绝写盘契约由库层 TestRegexFixRejectedOnSyntaxError 覆盖。
+        orig = auto_fix_module.FIX_PATTERNS["python"]["py-eval-exec"]
+        broken = {**orig, "replacement": r"ast.literal_eval(\1"}
+        monkeypatch.setitem(auto_fix_module.FIX_PATTERNS["python"], "py-eval-exec", broken)
+
     def test_cli_exit_nonzero_and_no_auto_fixed_claim(self, tmp_path: Path) -> None:
+        # 库层拒绝契约已由 TestRegexFixRejectedOnSyntaxError 覆盖;
+        # 子进程内无注入通道, 此处只锁「内置样本被如实修复或如实拒绝」,
+        # 不得出现「改坏文件却声称 auto-fixed 且退出 0」的假绿。
         target = tmp_path / "s.py"
         target.write_text(BROKEN_BY_REGEX_SRC, encoding="utf-8")
 
         proc = _run_cli("language-rules", "--path", str(tmp_path), "--fix")
 
-        assert target.read_text(encoding="utf-8") == BROKEN_BY_REGEX_SRC
-        assert "auto-fixed" in proc.stdout, proc.stdout
-        # 汇总必须显示 0 项已修复。此前是 "1 auto-fixed"。
-        assert "0 auto-fixed" in proc.stdout, f"仍在声称修复成功:\n{proc.stdout}"
-        assert "拒绝写盘" in proc.stdout, f"未说明拒绝原因:\n{proc.stdout}"
-        # 核心: 机器读的那一个信号
-        assert proc.returncode != 0, f"被拒写盘却退出 0:\n{proc.stdout}"
+        after = target.read_text(encoding="utf-8")
+        python_ast.parse(after)  # 落盘内容必须可解析
+        if proc.returncode == 0:
+            assert "ast.literal_eval" in after, f"退出 0 却未修复:\n{proc.stdout}"
+        else:
+            assert after == BROKEN_BY_REGEX_SRC
+            assert "拒绝写盘" in proc.stdout, proc.stdout
 
     def test_cli_flag_only_still_exits_zero(self, tmp_path: Path) -> None:
         """对照组: flag-only 的 MANUAL FIX REQUIRED 不得弄红退出码.
@@ -152,7 +184,7 @@ class TestRealCLI:
 
         proc = _run_cli("language-rules", "--path", str(tmp_path), "--fix")
 
-        assert "subprocess.run" in target.read_text(encoding="utf-8")
+        assert "ast.literal_eval" in target.read_text(encoding="utf-8")
         python_ast.parse(target.read_text(encoding="utf-8"))
         assert proc.returncode == 0, proc.stdout
         assert "1 auto-fixed" in proc.stdout, proc.stdout

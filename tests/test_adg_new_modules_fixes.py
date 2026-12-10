@@ -60,16 +60,28 @@ class TestFixEngine:
     def test_fix_file_rejects_syntax_breaking_result(self, tmp_path):
         """ADR-072: 正则改坏语法时必须拒绝写盘且如实回报失败.
 
-        ``fixes.yml`` 的 ``os\\.system\\(([^)]+)\\)`` 遇嵌套括号即在
-        第一个 ``)`` 处截断, 这是规则自带的缺陷, 无需注入。
+        内置规则已无截断型缺陷样本 (SEC001 在嵌套括号下替换自洽,
+        SEC002 已按优化方案 P0 改为只标记), 故注入等价缺陷规则。
         """
         from tools.fix_engine import FixEngine
 
-        src = "import os\ncmd = os.system(get_cmd())\n"
+        engine = FixEngine(
+            extra_fixes={
+                "python": {
+                    "BROKEN": {
+                        "pattern": r"eval\(([^)]+)\)",
+                        "replacement": r"ast.literal_eval(\1",
+                        "import_needed": "import ast",
+                        "import_position": "top",
+                    }
+                }
+            }
+        )
+        src = "value = eval('1+1')\n"
         f = tmp_path / "broken.py"
         f.write_text(src)
 
-        result = FixEngine().fix_file(f, "python")
+        result = engine.fix_file(f, "python", rule_ids=["BROKEN"])
 
         assert result["success"] is False, "改坏语法却报告成功"
         assert result["fixes_applied"] == 0
@@ -82,13 +94,13 @@ class TestFixEngine:
         from tools.fix_engine import FixEngine
 
         f = tmp_path / "ok.py"
-        f.write_text("import os\ncmd = os.system('ls')\n")
+        f.write_text("value = eval('x')\n")
 
         result = FixEngine().fix_file(f, "python")
 
         assert result["success"] is True
         assert result["fixes_applied"] >= 1
-        assert "subprocess.run" in f.read_text()
+        assert "ast.literal_eval" in f.read_text()
 
     def test_fix_directory(self, tmp_path):
         from tools.fix_engine import FixEngine
@@ -99,6 +111,20 @@ class TestFixEngine:
         result = engine.fix_directory(tmp_path, dry_run=True)
         assert result["success"] is True
         assert result["files_checked"] >= 2
+
+    def test_os_system_flagged_but_never_rewritten(self, tmp_path):
+        """优化方案 P0: SEC002 只标记不改写, 不得生成 shell=True."""
+        from tools.fix_engine import FixEngine
+
+        f = tmp_path / "s.py"
+        src = "import os\nos.system('ls')\n"
+        f.write_text(src)
+
+        result = FixEngine().fix_file(f, "python")
+
+        assert result["success"] is True
+        assert f.read_text() == src
+        assert "shell=True" not in f.read_text()
 
     def test_get_fixes_for_language(self):
         from tools.fix_engine import FixEngine

@@ -9,10 +9,13 @@ python:
     import_needed: "import ast"
     import_position: top
   SEC002:
-    description: "Replace os.system() with subprocess.run()"
+    # 只报告不自动修复 (优化方案 P0): 旧模板生成 shell=True 与本仓
+    # 治理规则矛盾; replacement 置空, fix_engine 对空替换跳过改写
+    # 但仍记录命中 (见 FixEngine.fix_content)。
+    description: "Flag os.system() for manual fix (use subprocess.run with argv list)"
     pattern: "os\\.system\\(([^)]+)\\)"
-    replacement: "subprocess.run(\\1, shell=True, check=True)"
-    import_needed: "import subprocess"
+    replacement: ""
+    import_needed: null
     import_position: top
   SEC003:
     description: "Replace yaml.load() with yaml.safe_load()"

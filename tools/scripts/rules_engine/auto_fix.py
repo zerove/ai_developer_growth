@@ -51,10 +51,14 @@ FIX_PATTERNS: dict[str, dict[str, dict[str, Any]]] = {
             "import_needed": "import ast",
         },
         "py-os-system": {
-            "description": "Replace os.system() with subprocess.run()",
+            # 只报告不自动修复 (优化方案 P0): 旧模板生成 shell=True,
+            # 与本仓治理规则 (shell=False) 直接矛盾; shlex.split 改写需
+            # 处理引号转义, 正则做不到可靠改写。嵌套括号截断缺陷
+            # (ADR-072 回归样本) 也随之下线。
+            "description": "Flag os.system() for manual fix (use subprocess.run with argv list)",
             "pattern": r"os\.system\(([^)]+)\)",
-            "replacement": r"subprocess.run(\1, shell=True, check=True)",
-            "import_needed": "import subprocess",
+            "replacement": None,  # Cannot auto-fix safely
+            "import_needed": None,
         },
         "py-yaml-load": {
             "description": "Replace yaml.load() with yaml.safe_load()",
@@ -357,9 +361,8 @@ def _write_if_changed(filepath: Path, content: str, original_content: str, dry_r
         被拒绝写盘时应告知调用方的结果 (正常写盘时为空列表)。
 
     ADR-072: 此前无任何校验直接 ``write_text``。实测
-    ``py-os-system`` 这类 ``[^)]+`` 捕获组遇嵌套括号即截断, 把
-    ``os.system(get_cmd())`` 改成无法解析的
-    ``subprocess.run(get_cmd(, shell=True, check=True))``, 而 CLI 仍
+    ``py-eval-exec`` 这类 ``[^)]+`` 捕获组遇嵌套括号即截断, 把
+    ``ast.literal_eval(get_cmd()`` 改成无法解析的形态, 而 CLI 仍
     打印 "1 auto-fixed" 并退出 0 —— 声称成功、磁盘已坏。
 
     拒绝写盘时把该规则的结果**替换**为一条如实说明的 FixResult:

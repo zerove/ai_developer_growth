@@ -4,6 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+# 分发口径（2026-12-10 确认）: 本包不发 PyPI，模板统一从 GitHub 发布页
+# 附件安装（wheel），避免继续引用不存在的纯包名安装。
+ADG_WHEEL_URL = (
+    "https://github.com/zerove/ai_developer_growth/releases/download/"
+    "v2.24.0/ai_developer_growth-2.24.0-py3-none-any.whl"
+)
+
 # ─────────────────────────────────────────────────────────────
 # GitHub Actions Templates
 # ─────────────────────────────────────────────────────────────
@@ -32,7 +39,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install ADG
-        run: pip install ai-developer-growth
+        run: pip install https://github.com/zerove/ai_developer_growth/releases/download/v2.24.0/ai_developer_growth-2.24.0-py3-none-any.whl
 
       - name: Detect Language
         id: detect
@@ -95,7 +102,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install ADG
-        run: pip install ai-developer-growth
+        run: pip install https://github.com/zerove/ai_developer_growth/releases/download/v2.24.0/ai_developer_growth-2.24.0-py3-none-any.whl
 
       - name: Check ${{ matrix.language }}
         run: adg check . --lang ${{ matrix.language }} --severity warning --sarif > results-${{ matrix.language }}.sarif
@@ -122,7 +129,7 @@ adg-governance:
   stage: test
   image: python:3.11
   before_script:
-    - pip install ai-developer-growth
+    - pip install https://github.com/zerove/ai_developer_growth/releases/download/v2.24.0/ai_developer_growth-2.24.0-py3-none-any.whl
   script:
     - adg detect . --json > detect.json
     - LANG=$(cat detect.json | python -c "import sys,json; print(json.load(sys.stdin)['language'])")
@@ -145,7 +152,7 @@ adg-governance:
 # Jenkins Pipeline
 # ─────────────────────────────────────────────────────────────
 
-JENKINS_PIPELINE = "pipeline {\n    agent any\n\n    stages {\n        stage('ADG Governance') {\n            steps {\n                sh '''\n                    pip install ai-developer-growth\n                    adg detect . --json > detect.json\n                    LANG=$(python -c \"import json; print(json.load(open('detect.json'))['language'])\")\n                    adg check . --lang $LANG --severity warning --json > adg-report.json\n                    adg check . --lang $LANG --sarif > results.sarif\n                '''\n            }\n            post {\n                always {\n                    archiveArtifacts artifacts: 'adg-report.json, results.sarif'\n                }\n            }\n        }\n    }\n}"
+JENKINS_PIPELINE = "pipeline {\n    agent any\n\n    stages {\n        stage('ADG Governance') {\n            steps {\n                sh '''\n                    pip install https://github.com/zerove/ai_developer_growth/releases/download/v2.24.0/ai_developer_growth-2.24.0-py3-none-any.whl\n                    adg detect . --json > detect.json\n                    LANG=$(python -c \"import json; print(json.load(open('detect.json'))['language'])\")\n                    adg check . --lang $LANG --severity warning --json > adg-report.json\n                    adg check . --lang $LANG --sarif > results.sarif\n                '''\n            }\n            post {\n                always {\n                    archiveArtifacts artifacts: 'adg-report.json, results.sarif'\n                }\n            }\n        }\n    }\n}"
 
 
 # ─────────────────────────────────────────────────────────────
@@ -162,7 +169,7 @@ services:
     working_dir: /workspace
     command: >
       sh -c "
-        pip install ai-developer-growth &&
+        pip install https://github.com/zerove/ai_developer_growth/releases/download/v2.24.0/ai_developer_growth-2.24.0-py3-none-any.whl &&
         adg detect . --json > /workspace/adg-detect.json &&
         adg check . --severity warning --json > /workspace/adg-report.json &&
         adg report . --json > /workspace/adg-gate.json

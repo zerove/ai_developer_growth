@@ -107,7 +107,9 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
       - name: Install build
-        run: pip install build
+        # twine 为 Verify package 步骤所需（此前只装 build，正式发布
+        # 在该步以 No module named twine 失败，见 2026-12-10 v2.24.0 首跑）。
+        run: pip install build twine
       - name: Build package
         run: python -m build
       - name: Verify package

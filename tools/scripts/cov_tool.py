@@ -254,6 +254,7 @@ def cmd_snapshot(args: argparse.Namespace) -> int:
         [sys.executable, "-m", "coverage", "json", "-o", str(out_file), "--include=tools/scripts/*"],
         check=False,
         cwd=str(get_project_root()),
+        timeout=300,
     )
     if out_file.exists():
         print(f"✓ Baseline written to {out_file}")

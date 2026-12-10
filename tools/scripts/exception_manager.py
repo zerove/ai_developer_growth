@@ -488,6 +488,7 @@ class GitOpsSync:
                 cwd=self.repo_path,
                 check=True,
                 capture_output=True,
+                timeout=60,
             )
             return True
         except subprocess.CalledProcessError as e:
@@ -502,12 +503,14 @@ class GitOpsSync:
                 cwd=self.repo_path,
                 check=True,
                 capture_output=True,
+                timeout=10,
             )
             subprocess.run(
                 ["git", "commit", "-m", message],
                 cwd=self.repo_path,
                 check=True,
                 capture_output=True,
+                timeout=10,
             )
             if self.auto_push:
                 subprocess.run(
@@ -515,6 +518,7 @@ class GitOpsSync:
                     cwd=self.repo_path,
                     check=True,
                     capture_output=True,
+                    timeout=60,
                 )
         except subprocess.CalledProcessError as e:
             logger.error(f"Git commit failed: {e.stderr.decode()}")

@@ -59,6 +59,7 @@ class ContributorDashboard:
                 capture_output=True,
                 text=True,
                 cwd=self.repo_root,
+                timeout=10,
             )
             contributors = []
             for line in result.stdout.strip().split("\n"):
@@ -111,6 +112,7 @@ class ContributorDashboard:
                 capture_output=True,
                 text=True,
                 cwd=self.repo_root,
+                timeout=10,
             )
             fixers: Counter[str] = Counter()
             for line in result.stdout.strip().split("\n"):

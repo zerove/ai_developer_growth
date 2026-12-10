@@ -25,6 +25,7 @@ class ScopeGuardHook:
                 capture_output=True,
                 text=True,
                 cwd=self.root_dir,
+                timeout=10,
             )
             if res.returncode != 0:
                 return (

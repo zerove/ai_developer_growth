@@ -28,7 +28,7 @@ def git_log_since(repo: Path, since: str | None) -> list[str]:
     cmd = ["git", "-C", str(repo), "log", "--pretty=%s"]
     if since:
         cmd.append(f"--since={since}")
-    out = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    out = subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=10)
     return [line for line in out.stdout.splitlines() if line.strip()]
 
 
@@ -38,6 +38,7 @@ def first_commit_date(repo: Path) -> str:
         capture_output=True,
         text=True,
         check=True,
+        timeout=10,
     )
     lines = [line for line in out.stdout.splitlines() if line.strip()]
     return lines[0] if lines else "n/a"
@@ -62,6 +63,7 @@ def monthly_distribution(repo: Path) -> list[tuple[str, int]]:
         capture_output=True,
         text=True,
         check=True,
+        timeout=10,
     )
     return sorted(Counter(line for line in out.stdout.splitlines() if line.strip()).items())
 

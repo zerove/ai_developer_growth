@@ -137,6 +137,7 @@ def _check_git_repo() -> dict[str, Any] | None:
             ["git", "rev-parse", "--git-dir"],
             check=True,
             capture_output=True,
+            timeout=300,
         )
     except subprocess.CalledProcessError:
         return {"success": False, "error": "Not a git repository"}
@@ -146,7 +147,7 @@ def _check_git_repo() -> dict[str, Any] | None:
 def _check_gh_cli() -> dict[str, Any] | None:
     """检查 gh CLI 是否可用。返回 None 表示通过，否则返回错误字典。"""
     try:
-        subprocess.run(["gh", "--version"], check=True, capture_output=True)
+        subprocess.run(["gh", "--version"], check=True, capture_output=True, timeout=10)
     except (subprocess.CalledProcessError, FileNotFoundError):
         return {
             "success": False,
@@ -162,6 +163,7 @@ def _get_current_branch() -> str:
         capture_output=True,
         text=True,
         check=True,
+        timeout=10,
     )
     return result.stdout.strip()
 
@@ -171,13 +173,13 @@ def _create_temp_branch() -> str:
     import uuid
 
     head_branch = f"audit-report-{uuid.uuid4().hex[:8]}"
-    subprocess.run(["git", "checkout", "-b", head_branch], check=True, capture_output=True)
+    subprocess.run(["git", "checkout", "-b", head_branch], check=True, capture_output=True, timeout=10)
     return head_branch
 
 
 def _push_branch(head_branch: str) -> None:
     """推送分支到远程。"""
-    subprocess.run(["git", "push", "-u", "origin", head_branch], check=True, capture_output=True)
+    subprocess.run(["git", "push", "-u", "origin", head_branch], check=True, capture_output=True, timeout=60)
 
 
 def _create_pr_with_body(title: str, body_file: str, base_branch: str, head_branch: str) -> dict[str, Any]:
@@ -195,7 +197,7 @@ def _create_pr_with_body(title: str, body_file: str, base_branch: str, head_bran
         "--head",
         head_branch,
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
     if result.returncode == 0:
         return {"success": True, "pr_url": result.stdout.strip()}
     error = result.stderr.strip()

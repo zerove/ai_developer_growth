@@ -133,7 +133,8 @@ def cmd_init(args: argparse.Namespace) -> int:
     # 去掉 argparse REMAINDER 自带的前导 '--' 分隔符
     forwarded = [a for a in forwarded if a != "--"]
     cmd = [sys.executable, str(init_script), *forwarded]
-    return subprocess.call(cmd)
+    # 转发式调用: run 透传退出码等价于 call, 且支持 timeout (P0)。
+    return subprocess.run(cmd, timeout=300).returncode
 
 
 def cmd_dor_check(args: argparse.Namespace) -> int:

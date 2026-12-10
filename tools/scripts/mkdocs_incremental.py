@@ -165,7 +165,7 @@ def site_exists(root: Path = REPO_ROOT) -> bool:
 
 def run_build(command: list[str], cwd: Path = REPO_ROOT) -> int:
     """执行构建命令，返回退出码。"""
-    result = subprocess.run(command, cwd=cwd, check=False)  # noqa: S603 - 命令来自参数
+    result = subprocess.run(command, cwd=cwd, check=False, timeout=300)  # noqa: S603 - 命令来自参数
     return result.returncode
 
 

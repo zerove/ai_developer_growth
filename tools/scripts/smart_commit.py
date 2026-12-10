@@ -16,6 +16,7 @@ def get_staged_files() -> list[str]:
             capture_output=True,
             text=True,
             check=True,
+            timeout=10,
         )
         return [f.strip() for f in res.stdout.splitlines() if f.strip()]
     except (subprocess.SubprocessError, FileNotFoundError):
@@ -94,7 +95,7 @@ def main() -> int:
         print(msg)
     else:
         try:
-            subprocess.run(["git", "commit", "-m", msg], check=True)
+            subprocess.run(["git", "commit", "-m", msg], check=True, timeout=10)
             print(f"✅ Committed successfully with message: '{msg}'")
         except subprocess.SubprocessError:
             print(f"❌ Error: git commit failed. Suggested message: '{msg}'")

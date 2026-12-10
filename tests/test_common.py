@@ -12,10 +12,8 @@ from tools.scripts._common import (
     EXTENSION_MAP,
     RULE_ID_PREFIXES,
     SUPPORTED_EXTENSIONS,
-    SeverityCountsMixin,
     child_by_type,
     detect_language,
-    detect_language_from_file,
     file_hash,
     filter_supported_files,
     find_first,
@@ -166,6 +164,21 @@ class TestRunCommand:
         )
         assert cwd_used == tmp_path
 
+    @patch("tools.scripts._common.subprocess.run")
+    def test_default_timeout_is_set(self, mock_run: MagicMock) -> None:
+        """P0: 默认必须带超时, 不得再以 None 无限等候."""
+        from tools.scripts._common import DEFAULT_COMMAND_TIMEOUT
+
+        mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+        run_command(["echo", "hi"])
+        assert mock_run.call_args[1]["timeout"] == DEFAULT_COMMAND_TIMEOUT == 300
+
+    @patch("tools.scripts._common.subprocess.run")
+    def test_explicit_timeout_override(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+        run_command(["echo", "hi"], timeout=7)
+        assert mock_run.call_args[1]["timeout"] == 7
+
 
 class TestFileHash:
     def test_hash_file(self, tmp_path: Path) -> None:
@@ -239,6 +252,24 @@ class TestYamlHelpers:
         result = load_yaml(f)
         assert result is None
 
+    def test_load_yaml_invalid_logs_warning(self, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+        """P0: 解析失败必须留痕, 不得静默折叠为「无配置」。"""
+        import logging
+
+        f = tmp_path / "bad.yml"
+        f.write_text("{{invalid yaml}}")
+        with caplog.at_level(logging.WARNING):
+            load_yaml(f)
+        assert "YAML 读取失败" in caplog.text
+
+    def test_load_yaml_nonexistent_no_warning(self, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+        """缺文件是「无配置」的正常语义, 不该报警。"""
+        import logging
+
+        with caplog.at_level(logging.WARNING):
+            load_yaml(tmp_path / "nope.yml")
+        assert "YAML 读取失败" not in caplog.text
+
     def test_load_yaml_nonexistent(self, tmp_path: Path) -> None:
         result = load_yaml(tmp_path / "nope.yml")
         assert result is None
@@ -306,11 +337,6 @@ class _FakeNode:
         self.type = type_name
         self.text = text
         self.children = children or []
-
-
-class _FakeIssue:
-    def __init__(self, severity: str) -> None:
-        self.severity = severity
 
 
 class TestChildByType:
@@ -458,41 +484,3 @@ class TestCacheHelpers:
         f = tmp_path / "cache.json"
         f.write_text("")
         assert load_cache(f) == {}
-
-
-class TestDetectLanguageAlias:
-    def test_alias_is_detect_language(self) -> None:
-        assert detect_language_from_file is detect_language
-
-    def test_alias_typescript(self) -> None:
-        assert detect_language_from_file(Path("test.ts")) == "typescript"
-
-    def test_alias_unknown(self) -> None:
-        assert detect_language_from_file(Path("x.xyz")) is None
-
-
-class TestSeverityCountsMixin:
-    def test_counts(self) -> None:
-        class Result(SeverityCountsMixin):
-            pass
-
-        r = Result()
-        r.issues = [
-            _FakeIssue("error"),
-            _FakeIssue("error"),
-            _FakeIssue("warning"),
-            _FakeIssue("info"),
-        ]
-        assert r.error_count == 2
-        assert r.warning_count == 1
-        assert r.info_count == 1
-
-    def test_no_issues(self) -> None:
-        class Result(SeverityCountsMixin):
-            pass
-
-        r = Result()
-        r.issues = []
-        assert r.error_count == 0
-        assert r.warning_count == 0
-        assert r.info_count == 0

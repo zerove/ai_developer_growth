@@ -30,7 +30,9 @@ ROLLING_SECTION_RE = re.compile(
 
 
 def _git(args: list[str]) -> str:
-    r = subprocess.run(["git", *args], capture_output=True, text=True, check=True, cwd=str(get_project_root()))
+    r = subprocess.run(
+        ["git", *args], capture_output=True, text=True, check=True, cwd=str(get_project_root()), timeout=10
+    )
     return r.stdout.strip()
 
 

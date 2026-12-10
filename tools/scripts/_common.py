@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import logging
 import os
 import subprocess
 import sys
@@ -249,8 +250,20 @@ def rule_id_prefix(language: str) -> str:
 # ----------------------------------------------------------
 
 
-def run_command(cmd: list[str], cwd: Path | None = None, timeout: float | None = None) -> tuple[int, str]:
-    """Run command and return (exit_code, combined_output)."""
+#: run_command 默认超时 (秒)。此前默认 None 不设限, lint/审计类长任务
+#: 可被单个外部命令无声挂死 (优化方案 P0); 需要更长时限的调用方
+#: 显式传入 timeout 即可, 需要无限等候的显式传 None 例外并注明。
+DEFAULT_COMMAND_TIMEOUT = 300
+
+
+def run_command(
+    cmd: list[str], cwd: Path | None = None, timeout: float | None = DEFAULT_COMMAND_TIMEOUT
+) -> tuple[int, str]:
+    """Run command and return (exit_code, combined_output).
+
+    timeout 默认 300s (见 DEFAULT_COMMAND_TIMEOUT); 显式 None 表示
+    不设限 (仅限确知会长跑的入口, 须调用方自行承担挂死风险)。
+    """
     if cwd is None:
         cwd = get_project_root()
     try:
@@ -313,14 +326,26 @@ def safe_import(module_name: str, package: str = "") -> Any | None:
 
 
 def load_yaml(filepath: Path) -> dict[str, Any] | None:
-    """Load YAML file safely."""
+    """Load YAML file safely.
+
+    返回 None 仅表示文件缺失或内容为空; 解析失败/权限错误时记录
+    警告日志后仍返回 None 并保留返回值语义 (优化方案 P0: 此前
+    任意异常都被静默折叠为 None, 调用方无法区分「无配置」与
+    「配置坏了」)。
+    """
     try:
         import yaml
-
+    except ImportError:
+        logging.getLogger(__name__).warning("PyYAML 未安装, load_yaml 返回 None: %s", filepath)
+        return None
+    try:
         with open(filepath) as f:
             result: dict[str, Any] | None = yaml.safe_load(f)
             return result
-    except Exception:
+    except FileNotFoundError:
+        return None
+    except (OSError, yaml.YAMLError) as exc:
+        logging.getLogger(__name__).warning("YAML 读取失败 %s: %s", filepath, exc)
         return None
 
 

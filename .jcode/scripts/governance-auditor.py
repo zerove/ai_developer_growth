@@ -369,7 +369,7 @@ def ai_quality_gate() -> bool:
         "--check-security",
         "--check-patterns",
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, cwd=root)
+    result = subprocess.run(cmd, capture_output=True, text=True, cwd=root, timeout=300)
     passed = result.returncode == 0
     print_check("人工智能质量门禁", passed, result.stdout + result.stderr)
     return passed

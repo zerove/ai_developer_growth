@@ -68,6 +68,7 @@ def run_cmd(cmd: list[str], cwd: Path | None = None, capture: bool = True) -> tu
             capture_output=capture,
             text=True,
             check=False,
+            timeout=300,
         )
         return result.returncode, (result.stdout + result.stderr).strip()
     except Exception as e:

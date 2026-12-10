@@ -70,6 +70,7 @@ def run_cmd(
             text=True,
             check=False,
             env=env,
+            timeout=300,
         )
         return result.returncode, (result.stdout + result.stderr).strip()
     except Exception as e:

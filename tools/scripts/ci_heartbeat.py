@@ -109,6 +109,7 @@ def _repo_slug() -> str:
         capture_output=True,
         text=True,
         check=False,
+        timeout=10,
     )
     url = result.stdout.strip()
     if url.endswith(".git"):

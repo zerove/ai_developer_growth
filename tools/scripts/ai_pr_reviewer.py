@@ -15,13 +15,13 @@ def get_git_diff() -> str:
     """Get git diff against master/main or unstaged changes."""
     for ref in ["origin/master", "origin/main", "HEAD~1"]:
         try:
-            res = subprocess.run(["git", "diff", ref], capture_output=True, text=True, check=True)
+            res = subprocess.run(["git", "diff", ref], capture_output=True, text=True, check=True, timeout=10)
             if res.stdout.strip():
                 return res.stdout
         except (subprocess.SubprocessError, FileNotFoundError):
             continue
     try:
-        res = subprocess.run(["git", "diff"], capture_output=True, text=True, check=True)
+        res = subprocess.run(["git", "diff"], capture_output=True, text=True, check=True, timeout=10)
         return res.stdout
     except (subprocess.SubprocessError, FileNotFoundError):
         return ""

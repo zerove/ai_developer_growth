@@ -167,7 +167,7 @@ def run_gate(gate: Gate, cwd: Path = REPO_ROOT) -> GateResult:
 
     started = time.monotonic()
     try:
-        completed = subprocess.run(list(gate.command), cwd=cwd, check=False)  # noqa: S603 - 命令为内置常量
+        completed = subprocess.run(list(gate.command), cwd=cwd, check=False, timeout=300)  # noqa: S603 - 命令为内置常量
         code = completed.returncode
     except OSError as exc:
         return GateResult(

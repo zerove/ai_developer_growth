@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from tools.scripts._audit_to_pr_cli import _build_audit_cmd as _build_audit_cmd
+from tools.scripts._audit_to_pr_cli import _build_audit_to_pr_parser as _build_audit_to_pr_parser
 from tools.scripts._audit_to_pr_counts import _count_violations_by_severity
 from tools.scripts._audit_to_pr_counts import _severity_icon as _severity_icon
 from tools.scripts._audit_to_pr_format import _build_failed_checks_section as _build_failed_checks_section
@@ -327,22 +328,6 @@ def _handle_stdout_output(report: str, output: Path | None, create_pr: bool) -> 
     """处理标准输出。"""
     if not output and not create_pr:
         print(report)
-
-
-def _build_audit_to_pr_parser() -> argparse.ArgumentParser:
-    """构造 CLI 参数解析器.
-
-    V2.19 P3-39 拆分: 从 main (B=6) 抽出.
-    """
-    parser = argparse.ArgumentParser(description="治理审计到 PR 报告生成器")
-    parser.add_argument("--run-audit", action="store_true", help="运行完整治理审计")
-    parser.add_argument("--create-pr", action="store_true", help="创建 GitHub PR (需配合 --run-audit)")
-    parser.add_argument("--output", type=Path, help="输出报告到文件")
-    parser.add_argument("--stdin", action="store_true", help="从 stdin 读取 JSON 数据 (旧版本兼容)")
-    parser.add_argument("--title", default="chore: governance audit report", help="PR 标题")
-    parser.add_argument("--base", default="main", help="PR 基础分支")
-    parser.add_argument("--no-full", action="store_true", help="运行快速审计 (不含 security/test)")
-    return parser
 
 
 def _run_audit_workflow(args: argparse.Namespace) -> int:

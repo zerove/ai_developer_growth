@@ -128,6 +128,18 @@ class ContextSyncManager:
             adr_file.write_text(adr_content if adr_content.endswith("\n") else adr_content + "\n", encoding="utf-8")
             _chk(f"已创建初始 ADR: {adr_file}", True)
 
+    def _report_validate(self, scope: str, name: str, passed: bool, failed: list[str]) -> None:
+        _chk(f"{scope} - {name}", passed)
+        if not passed:
+            failed.append(f"{scope} - {name}")
+
+    def _validate_one_file(self, scope: str, path: Path, checks_fn: object, failed: list[str]) -> None:
+        if not path.exists():
+            self._report_validate(scope, "存在", False, failed)
+            return
+        for name, passed in checks_fn(path.read_text(encoding="utf-8")):  # type: ignore[operator]
+            self._report_validate(scope, name, bool(passed), failed)
+
     def validate_context(self, context_file: str, adr_file: str) -> int:
         """验证 CONTEXT.md 和 ADR.md 格式。
 
@@ -140,21 +152,14 @@ class ContextSyncManager:
         adr_path = Path(adr_file)
         failed: list[str] = []
 
-        def report(scope: str, name: str, passed: bool) -> None:
-            _chk(f"{scope} - {name}", passed)
-            if not passed:
-                failed.append(f"{scope} - {name}")
-
-        # 验证 CONTEXT.md
-        if ctx_path.exists():
-            content = ctx_path.read_text(encoding="utf-8")
+        def ctx_checks(content: str) -> list[tuple[str, bool]]:
             # 头部区 = 首个 '## 更新记录:' 之前的内容。ADR-061: 头部曾被滚动窗口
             # 静默吞噬，仅靠全文 substring 检查（"项目状态" in content）无法发现 ——
             # 被吞掉的恰好就是含这些词的段落。必须做位置校验而非存在性校验。
             header, entries_text = ContextSynthesizer._split_header_and_entries(content)
             # 有更新记录却没有头部 = CONTEXT.md 已退化为纯同步日志（ADR-061 事故形态）
             header_required = bool(entries_text.strip())
-            ctx_checks = [
+            return [
                 ("包含项目状态", "项目状态" in header or "Project Status" in header),
                 ("包含决策记录", "决策" in header or "Decision" in header),
                 ("包含计划", "计划" in header or "Plan" in header),
@@ -162,22 +167,15 @@ class ContextSyncManager:
                 ("以一级标题开头", header.lstrip().startswith("# ")),
                 ("非空", len(content.strip()) > 100),
             ]
-            for name, passed in ctx_checks:
-                report("CONTEXT.md", name, passed)
-        else:
-            report("CONTEXT.md", "存在", False)
 
-        # 验证 ADR.md
-        if adr_path.exists():
-            content = adr_path.read_text(encoding="utf-8")
-            adr_checks = [
+        def adr_checks(content: str) -> list[tuple[str, bool]]:
+            return [
                 ("包含 ADR 标题", "ADR" in content),
                 ("包含决策格式", "状态" in content or "Status" in content),
             ]
-            for name, passed in adr_checks:
-                report("ADR.md", name, passed)
-        else:
-            report("ADR.md", "存在", False)
+
+        self._validate_one_file("CONTEXT.md", ctx_path, ctx_checks, failed)
+        self._validate_one_file("ADR.md", adr_path, adr_checks, failed)
 
         if failed:
             _chk(f"验证失败: {len(failed)} 项未通过", False)

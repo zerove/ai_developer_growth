@@ -105,6 +105,13 @@ class TestCheckUnsafePatterns:
         assert ga._check_unsafe_patterns("# noqa\nTODO: x", [pat], "a.py") == []
         assert ga._check_unsafe_patterns("TODO: x", [pat], "a.py") == ["d"]
 
+    def test_comment_and_docstring_literals_not_flagged(self, ga) -> None:
+        """说明文字引用被禁模式字面量不应误报 (ADR-090 入包自检命中实例)。"""
+        pat = _pattern_of(ga, "eval")
+        code = '# 模式字面量 (如 ``eval(``), 自检必误报\n"""文档字符串提及 eval( 调用"""\nx = 1\n'
+        assert ga._check_unsafe_patterns(code, [pat], "a.py") == []
+        assert ga._check_unsafe_patterns(code + "eval(x)\n", [pat], "a.py") == [pat.desc]
+
     def test_multiple_patterns_all_reported(self, ga) -> None:
         risks = ga._check_unsafe_patterns("eval(x)\nos.system(y)", ga.UNSAFE_PATTERNS, "a.py")
         assert len(risks) == 2

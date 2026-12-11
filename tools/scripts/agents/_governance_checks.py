@@ -7,7 +7,9 @@
 from __future__ import annotations
 
 import argparse
+import io
 import re
+import tokenize
 from collections.abc import Callable
 from pathlib import Path
 
@@ -61,19 +63,36 @@ def _root() -> Path:
 
 
 def _check_unsafe_patterns(content: str, patterns: list[UnsafePattern], filepath: str = "") -> list[str]:
-    """检查不安全模式，支持排除文件和排除模式"""
+    """检查不安全模式，支持排除文件和排除模式。
+
+    匹配只在真实代码片段上进行: 用 tokenize 剔除注释与字符串字面量
+    后再逐行匹配。规范审计类工具的说明文字 (注释/文档字符串) 必然
+    引用被禁模式的字面量, 全文或逐行正则都会自检误报 (ADR-090 入包
+    后 _context_manager 与本函数 docstring 各命中一次即为实例)。
+    tokenize 失败时回退跳过纯注释行, 宁可误报不可漏报。
+    """
     risks = []
     filename = Path(filepath).name if filepath else ""
+    code_lines = _code_lines(content)
     for item in patterns:
         if filename in item.exclude_files:
             continue
-
         if item.exclude_pattern and re.search(item.exclude_pattern, content):
             continue
-
-        if re.search(item.pattern, content):
+        if any(re.search(item.pattern, line) for line in code_lines):
             risks.append(item.desc)
     return risks
+
+
+def _code_lines(content: str) -> list[str]:
+    """提取真实代码行: 剔除注释与字符串字面量, 失败时回退跳过纯注释行。"""
+    fallback = [line for line in content.splitlines() if not line.lstrip().startswith("#")]
+    try:
+        toks = tokenize.generate_tokens(io.StringIO(content).readline)
+        stream = (t for t in toks if t.type not in (tokenize.COMMENT, tokenize.STRING))
+        return io.StringIO(tokenize.untokenize(stream)).read().splitlines() or fallback
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return fallback
 
 
 def _parse_languages(lang_str: str) -> list[Language]:
@@ -138,12 +157,10 @@ def _run_check_for_languages(
     """为多个语言运行检查（调用模块级 _run_tool_for_language，保留补丁点）。"""
     all_passed = True
     outputs = []
-
     for lang in languages:
         passed, output = _run_tool_for_language(lang, category, project_root, check_only)
         all_passed = all_passed and passed
         outputs.append(output)
-
     return all_passed, "\n".join(outputs)
 
 
@@ -155,16 +172,13 @@ def _make_language_check(
     def run(lang: str | None = None) -> bool:
         _sec(section)
         root = _root()
-
         if lang:
             languages = _parse_languages(lang)
         else:
             languages = _detect_project_languages(root)
-
         if not languages:
             _out("⚠️  未检测到支持的语言，默认使用 Python")
             languages = [Language.PYTHON]
-
         passed, output = _run_check_for_languages(languages, category, root, check_only=check_only)
         _chk(name, passed, output)
         return passed
@@ -179,29 +193,20 @@ test = _make_language_check("test", "测试套件", ToolCategory.TEST)
 security = _make_language_check("security", "安全扫描", ToolCategory.SECURITY)
 
 
-def full(lang: str | None = None) -> int:
-    """运行完整治理审计 - 并行化执行无依赖检查"""
-    from concurrent.futures import ThreadPoolExecutor
-
-    _sec("🚀 完整治理审计 (v3.1 - 并行化)")
-
-    if lang:
-        languages = _parse_languages(lang)
-    else:
-        languages = _detect_project_languages(_root())
-
+def _full_languages(lang: str | None) -> list[Language]:
+    """解析 full 的语言集合; 无语言时回退 Python 并提示。"""
+    languages = _parse_languages(lang) if lang else _detect_project_languages(_root())
     if not languages:
         _out("⚠️  未检测到支持的语言，默认使用 Python")
-        languages = [Language.PYTHON]
+        return [Language.PYTHON]
+    return languages
 
-    _out(f"检测语言: {', '.join(lang.value for lang in languages)}")
 
-    # _ga 在上方导入 (见治理专有检查注释): 八项检查统一经主模块属性解析。
+def _full_checks(lang: str | None) -> list[tuple[str, Callable[[], bool]]]:
+    """构建并行检查表; 全部经主模块属性解析 (含本模块 lint 等), 与原单文件模块内互引等价。"""
     from tools.scripts.agents import governance_auditor as _ga
 
-    # 八项检查全部经主模块属性解析 (含本模块 lint 等): 与原单文件模块内互引等价,
-    # 且测试对 ga.lint 等的整体替换、生产代码直接调用 ga.full 均语义一致。
-    checks: list[tuple[str, Callable[[], bool]]] = [
+    return [
         ("Lint", lambda: _ga.lint(lang)),
         ("Format", lambda: _ga.format_check(lang)),
         ("Type Check", lambda: _ga.typecheck(lang)),
@@ -211,6 +216,16 @@ def full(lang: str | None = None) -> int:
         ("AI-SDLC Compliance", _ga.check_ai_sdlc_compliance),
         ("AI Quality Gate", _ga.ai_quality_gate),
     ]
+
+
+def full(lang: str | None = None) -> int:
+    """运行完整治理审计 - 并行化执行无依赖检查"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    _sec("🚀 完整治理审计 (v3.1 - 并行化)")
+    languages = _full_languages(lang)
+    _out(f"检测语言: {', '.join(lang.value for lang in languages)}")
+    checks = _full_checks(lang)
 
     failed: list[str] = []
     with ThreadPoolExecutor(max_workers=min(len(checks), 4)) as executor:

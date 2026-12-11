@@ -19,6 +19,7 @@ from unittest.mock import patch
 
 import pytest
 
+from tools.scripts.agents import community_catalyst as cc_module
 from tools.scripts.agents import workflow_optimizer as wo_module  # noqa: E402
 
 _SCRIPTS = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
@@ -36,7 +37,8 @@ def _load(name: str, alias: str):
 
 @pytest.fixture(scope="module")
 def cc():
-    return _load("community-catalyst", "jcode_cc")
+    # ADR-090: 实现已迁入包内, 直接导入包内模块
+    return cc_module
 
 
 @pytest.fixture(scope="module")
@@ -196,24 +198,25 @@ class TestCommunityCatalystActions:
         with (
             patch.object(cc, target, return_value=0) as stub,
             patch.object(sys, "argv", ["prog", action]),
-            pytest.raises(SystemExit) as exc,
         ):
-            cc.main()
-        assert exc.value.code == 0
-        stub.assert_called_once_with()
+            code = cc.main()
+        assert code == 0
+        if action == "generate-adr":
+            # ADR-090: generate_adr 现在接收剩余参数列表(无参时为空列表)
+            stub.assert_called_once_with([])
+        else:
+            stub.assert_called_once_with()
 
     def test_unknown_action_exits_nonzero(self, cc, capsys) -> None:
         with patch.object(sys, "argv", ["prog", "nope"]):
-            with pytest.raises(SystemExit) as exc:
-                cc.main()
-        assert exc.value.code == 1
+            code = cc.main()
+        assert code == 1
         assert "nope" in capsys.readouterr().out
 
     def test_no_action_exits_nonzero(self, cc) -> None:
         with patch.object(sys, "argv", ["prog"]):
-            with pytest.raises(SystemExit) as exc:
-                cc.main()
-        assert exc.value.code == 1
+            code = cc.main()
+        assert code == 1
 
 
 # ── workflow-optimizer ──────────────────────────────────────────────

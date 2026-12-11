@@ -14,12 +14,12 @@ continue —— 该规则从建立起就从未触发过。
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+
+from tools.scripts.agents import governance_auditor as _ga  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 _SCRIPTS = ROOT / ".jcode" / "scripts"
@@ -27,15 +27,7 @@ _SCRIPTS = ROOT / ".jcode" / "scripts"
 
 @pytest.fixture(scope="module")
 def ga():
-    if str(_SCRIPTS) not in sys.path:
-        sys.path.insert(0, str(_SCRIPTS))
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
-    spec = importlib.util.spec_from_file_location("jcode_gov_auditor", _SCRIPTS / "governance-auditor.py")
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return _ga
 
 
 def _pattern_of(ga, needle: str):

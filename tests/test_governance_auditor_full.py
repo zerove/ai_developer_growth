@@ -7,8 +7,6 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -32,15 +30,10 @@ CHECK_ORDER = [
 
 
 def _load_auditor() -> Any:
-    """动态加载 .jcode/scripts/governance-auditor.py（非包路径，需 importlib）。"""
-    target = _SCRIPTS_DIR / "governance-auditor.py"
-    if str(_SCRIPTS_DIR) not in sys.path:
-        sys.path.insert(0, str(_SCRIPTS_DIR))
-    spec = importlib.util.spec_from_file_location("jcode_governance_auditor", target)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    """直接导入包内治理审计模块 (ADR-090 入包)。"""
+    from tools.scripts.agents import governance_auditor
+
+    return governance_auditor
 
 
 @pytest.fixture()

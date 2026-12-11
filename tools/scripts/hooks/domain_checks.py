@@ -8,7 +8,6 @@ re-export 历史符号，保持 ``tools.scripts.hooks.domain_checks.X`` 导入�
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
 import sys
@@ -224,16 +223,10 @@ def _check_index_subprocess() -> bool:
 
 
 def _load_governance_auditor() -> Any:
-    """Dynamically load the governance auditor module."""
-    spec = importlib.util.spec_from_file_location(
-        "governance_auditor",
-        Path(__file__).resolve().parents[3] / ".jcode" / "scripts" / "governance-auditor.py",
-    )
-    if spec is None or spec.loader is None:
-        raise ImportError("Failed to load governance_auditor module")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    """加载包内治理审计模块 (ADR-090 入包后直导入)。"""
+    from tools.scripts.agents import governance_auditor
+
+    return governance_auditor
 
 
 def run_governance_audit(

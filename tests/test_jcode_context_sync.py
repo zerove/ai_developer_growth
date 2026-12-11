@@ -15,7 +15,6 @@ ADR.md / SPEC.md。
 
 from __future__ import annotations
 
-import importlib.util
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -28,15 +27,12 @@ _SCRIPTS = ROOT / ".jcode" / "scripts"
 
 @pytest.fixture(scope="module")
 def cs():
-    if str(_SCRIPTS) not in sys.path:
-        sys.path.insert(0, str(_SCRIPTS))
+    """包内导入已入包模块 (ADR-090); ROOT 入径保证 tools 包可导入。"""
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    spec = importlib.util.spec_from_file_location("jcode_ctx_sync", _SCRIPTS / "context-sync.py")
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    from tools.scripts.agents import context_sync
+
+    return context_sync
 
 
 @pytest.fixture
@@ -193,10 +189,12 @@ class TestArchitectureGuard:
 
 class TestMainDispatch:
     def _run(self, cs, *args: str) -> int:
+        """双通道契约: 正常分派返回退出码; argparse 用法错误仍抛 SystemExit(2)。"""
         with patch.object(sys, "argv", ["context-sync.py", *args]):
-            with pytest.raises(SystemExit) as exc:
-                cs.main()
-        return exc.value.code or 0
+            try:
+                return cs.main()
+            except SystemExit as exc:
+                return exc.code or 0
 
     def test_no_action_exits_nonzero(self, cs) -> None:
         # argparse 对缺失必填子命令以 2 退出（CLI 用法错误的标准码）
@@ -209,9 +207,11 @@ class TestMainDispatch:
     def test_known_actions_are_accepted(self, cs, action: str) -> None:
         """子命令名必须被 argparse 接受（不能是 2 = 用法错误）。"""
         with patch.object(sys, "argv", ["context-sync.py", action]):
-            with pytest.raises(SystemExit) as exc:
-                cs.main()
-        assert exc.value.code != 2, f"子命令 {action} 被 argparse 拒绝"
+            try:
+                code = cs.main()
+            except SystemExit as exc:
+                code = exc.code or 0
+        assert code != 2, f"子命令 {action} 被 argparse 拒绝"
 
     def test_wrong_subcommand_name_is_rejected(self, cs) -> None:
         """audit-spec 曾被我误当作合法名；实际合法名为 audit。"""

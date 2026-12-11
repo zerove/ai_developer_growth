@@ -17,7 +17,7 @@ from tools.scripts.hooks.incremental_checks import (
 class TestGetChangedFiles:
     """Tests for get_changed_files function."""
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_changed_files_success(self, mock_run):
         """Test successful retrieval of changed files."""
         mock_run.return_value = MagicMock(
@@ -29,7 +29,7 @@ class TestGetChangedFiles:
         assert files[0].name == "file1.py"
         assert files[1].name == "file2.py"
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_changed_files_fallback(self, mock_run):
         """Test fallback to other refs."""
         mock_run.side_effect = [
@@ -41,14 +41,14 @@ class TestGetChangedFiles:
         assert len(files) == 1
         assert files[0].name == "file.py"
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_changed_files_no_changes(self, mock_run):
         """Test when no changes."""
         mock_run.return_value = MagicMock(stdout="", returncode=0)
         files = get_changed_files("HEAD")
         assert files == []
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_changed_files_timeout(self, mock_run):
         """Test timeout handling."""
         from subprocess import TimeoutExpired
@@ -57,7 +57,7 @@ class TestGetChangedFiles:
         files = get_changed_files("HEAD")
         assert files == []
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_changed_files_file_not_found(self, mock_run):
         """Test git not found."""
         mock_run.side_effect = FileNotFoundError()
@@ -68,7 +68,7 @@ class TestGetChangedFiles:
 class TestGetStagedFiles:
     """Tests for get_staged_files function."""
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_staged_files_success(self, mock_run):
         """Test successful retrieval of staged files."""
         mock_run.return_value = MagicMock(
@@ -78,14 +78,14 @@ class TestGetStagedFiles:
         files = get_staged_files()
         assert len(files) == 2
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_staged_files_empty(self, mock_run):
         """Test when no staged files."""
         mock_run.return_value = MagicMock(stdout="", returncode=0)
         files = get_staged_files()
         assert files == []
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_staged_files_timeout(self, mock_run):
         """Test timeout handling."""
         from subprocess import TimeoutExpired
@@ -94,7 +94,7 @@ class TestGetStagedFiles:
         files = get_staged_files()
         assert files == []
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_staged_files_file_not_found(self, mock_run):
         """Test git not found."""
         mock_run.side_effect = FileNotFoundError()

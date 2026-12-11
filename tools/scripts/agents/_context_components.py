@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from tools.scripts._common import git_changed_files as _git_changed_files
 from tools.scripts._common import run_command
 
 # CONTEXT.md 中每条同步记录的行首标记。头部识别与窗口裁剪共用同一常量，
@@ -219,10 +220,12 @@ class GitAnalyzer:
     """Git 变更分析器"""
 
     def get_changed_files(self, since: str = "HEAD~1", cwd: Path | None = None) -> list[str]:
-        code, output = run_command(["git", "diff", "--name-only", since], cwd=cwd)
-        if code == 0:
-            return [f.strip() for f in output.split("\n") if f.strip()]
-        return []
+        """变更文件列表（ADR-093 委托 _common 真源；保留 str 返回契约）。
+
+        旧实现无过滤，删除文件会出现在列表中；改用真源默认 ACMR 后
+        删除项被排除，context-sync 的存在性使用方不受影响。
+        """
+        return [str(p) for p in _git_changed_files(since, cwd=cwd)]
 
     def get_diff(self, since: str = "HEAD~1", cwd: Path | None = None) -> str:
         code, output = run_command(["git", "diff", since], cwd=cwd)

@@ -344,6 +344,7 @@ def git_staged_files(
     cwd: Path | None = None,
     diff_filter: str | None = "ACMR",
     timeout: float = 30,
+    require_existing: bool = False,
 ) -> list[Path]:
     """已暂存文件（`git diff --cached --name-only`）。"""
     filter_args = [f"--diff-filter={diff_filter}"] if diff_filter else []
@@ -352,7 +353,11 @@ def git_staged_files(
         cwd=cwd,
         timeout=timeout,
     )
-    return files if ok else []
+    if not ok:
+        return []
+    if require_existing:
+        files = [p for p in files if p.exists()]
+    return files
 
 
 def git_unstaged_files(
@@ -360,6 +365,7 @@ def git_unstaged_files(
     cwd: Path | None = None,
     diff_filter: str | None = "ACMR",
     timeout: float = 30,
+    require_existing: bool = False,
 ) -> list[Path]:
     """未暂存变更文件（`git diff --name-only`）。"""
     filter_args = [f"--diff-filter={diff_filter}"] if diff_filter else []
@@ -368,7 +374,11 @@ def git_unstaged_files(
         cwd=cwd,
         timeout=timeout,
     )
-    return files if ok else []
+    if not ok:
+        return []
+    if require_existing:
+        files = [p for p in files if p.exists()]
+    return files
 
 
 def git_untracked_files(

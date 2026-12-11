@@ -166,7 +166,7 @@ class TestGetChangedFilesInUnpushedCommits:
     """Tests for get_changed_files_in_unpushed_commits function."""
 
     @patch("tools.scripts.hooks.pre_push.get_unpushed_commits")
-    @patch("tools.scripts.hooks.pre_push.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_changed_files_success(self, mock_run, mock_get_commits):
         """Test successful retrieval."""
         mock_get_commits.return_value = ["abc123", "def456"]
@@ -186,7 +186,7 @@ class TestGetChangedFilesInUnpushedCommits:
         assert files == []
 
     @patch("tools.scripts.hooks.pre_push.get_unpushed_commits")
-    @patch("tools.scripts.hooks.pre_push.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_changed_files_error(self, mock_run, mock_get_commits):
         """Test error handling."""
         mock_get_commits.return_value = ["abc123"]

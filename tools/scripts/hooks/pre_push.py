@@ -16,6 +16,8 @@ from pathlib import Path
 
 import yaml
 
+from tools.scripts._common import git_changed_files as _git_changed_files
+
 # 视为代码文件的扩展名
 CODE_FILE_EXTENSIONS: frozenset[str] = frozenset(
     {
@@ -103,27 +105,12 @@ def get_unpushed_commits(remote: str = "origin", branch: str | None = None) -> l
 
 
 def get_changed_files_in_unpushed_commits() -> list[Path]:
-    """Get files changed in unpushed commits."""
+    """Get files changed in unpushed commits（ADR-093 委托 _common 真源）。"""
     commits = get_unpushed_commits()
     if not commits:
         return []
-
-    try:
-        oldest = commits[-1]
-        result = subprocess.run(
-            ["git", "diff", "--name-only", "--diff-filter=ACMR", f"{oldest}^..HEAD"],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        if result.returncode != 0:
-            return []
-        return [Path(line.strip()) for line in result.stdout.splitlines() if line.strip()]
-    except Exception as e:
-        import logging
-
-        logging.getLogger(__name__).debug(f"Failed to get changed files in unpushed commits: {e}")
-        return []
+    oldest = commits[-1]
+    return _git_changed_files(f"{oldest}^..HEAD")
 
 
 def _check_code_files(code_files: list[Path]) -> bool:

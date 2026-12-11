@@ -105,18 +105,18 @@ class TestSarifOutput:
 class TestIncrementalCheck:
     """Test git-based incremental checking."""
 
-    @patch("subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_git_changed_files(self, mock_run):
         """Get files changed since a git ref."""
         mock_run.return_value = MagicMock(returncode=0, stdout="file1.py\nfile2.py\n", stderr="")
 
-        with patch("pathlib.Path.is_file", return_value=True):
+        with patch("pathlib.Path.is_file", return_value=True), patch("pathlib.Path.exists", return_value=True):
             files = _get_git_changed_files("HEAD~1")
 
         assert len(files) == 2
         mock_run.assert_called_once()
 
-    @patch("subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_git_changed_files_error(self, mock_run):
         """Handle git command error."""
         mock_run.return_value = MagicMock(returncode=128, stdout="", stderr="not a git repo")
@@ -124,22 +124,22 @@ class TestIncrementalCheck:
         files = _get_git_changed_files("HEAD~1")
         assert files == []
 
-    @patch("subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_staged_files(self, mock_run):
         """Get staged files."""
         mock_run.return_value = MagicMock(returncode=0, stdout="staged.py\n", stderr="")
 
-        with patch("pathlib.Path.is_file", return_value=True):
+        with patch("pathlib.Path.is_file", return_value=True), patch("pathlib.Path.exists", return_value=True):
             files = _get_staged_files()
 
         assert len(files) == 1
 
-    @patch("subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_unstaged_files(self, mock_run):
         """Get unstaged files."""
         mock_run.return_value = MagicMock(returncode=0, stdout="unstaged.py\n", stderr="")
 
-        with patch("pathlib.Path.is_file", return_value=True):
+        with patch("pathlib.Path.is_file", return_value=True), patch("pathlib.Path.exists", return_value=True):
             files = _get_unstaged_files()
 
         assert len(files) == 1

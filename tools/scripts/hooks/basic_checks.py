@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tools.scripts._common import ruff_command
+from tools.scripts._common import _run_git_name_only, ruff_command
 from tools.scripts.secret_scanner import scan_secrets
 
 logger = logging.getLogger(__name__)
@@ -132,23 +132,16 @@ def _plugin_available(module: str) -> bool:
 
 
 def _changed_files(base: str) -> tuple[list[Path], bool]:
-    """获取相对 base ref 变更的所有文件。
+    """获取相对 base ref 变更的所有文件（ADR-093 委托 _common 真源内核）。
 
     Returns:
         (文件列表, 是否成功获取)。成功时 ok=True（空列表表示无变更）；失败时 ok=False。
     """
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--name-only", "--diff-filter=ACMR", base],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        if result.returncode != 0:
-            return [], False
-        return [Path(line) for line in result.stdout.splitlines() if line], True
-    except (subprocess.TimeoutExpired, OSError):
-        return [], False
+    return _run_git_name_only(
+        ["git", "diff", "--name-only", "--diff-filter=ACMR", base],
+        cwd=None,
+        timeout=30,
+    )
 
 
 def _changed_python_files(base: str) -> tuple[list[Path], bool]:

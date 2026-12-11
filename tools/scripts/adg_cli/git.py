@@ -1,90 +1,38 @@
+"""adg_cli 的 git 变更文件获取（ADR-093 委托 _common 真源）。
+
+公开名与签名保留供 adg_cli/__init__ 再导出与 check.py 调用；
+过滤集由 ACM 升为真源默认 ACMR（重命名新路径不再漏检），
+结果按 cwd 拼接（子目录调用不再指错路径），仅保留存在路径。
+"""
+
 from __future__ import annotations
 
-import subprocess
-import sys
 from pathlib import Path
+
+from tools.scripts._common import (
+    git_changed_files as _git_changed_files,
+)
+from tools.scripts._common import (
+    git_staged_files as _git_staged_files,
+)
+from tools.scripts._common import (
+    git_unstaged_files as _git_unstaged_files,
+)
 
 
 def _get_git_changed_files(since: str, cwd: Path | None = None) -> list[Path]:
-    """Get list of files changed since a git reference.
-
-    Args:
-        since: Git reference (HEAD~1, commit hash, branch, etc.)
-        cwd: Working directory (defaults to current)
-
-    Returns:
-        List of changed file paths
-    """
-
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--name-only", "--diff-filter=ACM", since],
-            capture_output=True,
-            text=True,
-            cwd=cwd or Path.cwd(),
-            timeout=10,
-        )
-        if result.returncode != 0:
-            print(f"Warning: git diff failed: {result.stderr}", file=sys.stderr)
-            return []
-
-        files = []
-        for line in result.stdout.strip().split("\n"):
-            if line.strip():
-                fp = Path(line.strip())
-                if fp.is_file():
-                    files.append(fp)
-        return files
-    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
-        print(f"Warning: git command failed: {e}", file=sys.stderr)
-        return []
+    """Get list of files changed since a git reference."""
+    files = _git_changed_files(since, cwd=cwd, require_existing=True)
+    return [p for p in files if p.is_file()]
 
 
 def _get_unstaged_files(cwd: Path | None = None) -> list[Path]:
     """Get list of unstaged changed files."""
-
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--name-only", "--diff-filter=ACM"],
-            capture_output=True,
-            text=True,
-            cwd=cwd or Path.cwd(),
-            timeout=10,
-        )
-        if result.returncode != 0:
-            return []
-
-        files = []
-        for line in result.stdout.strip().split("\n"):
-            if line.strip():
-                fp = Path(line.strip())
-                if fp.is_file():
-                    files.append(fp)
-        return files
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return []
+    files = _git_unstaged_files(cwd=cwd, require_existing=True)
+    return [p for p in files if p.is_file()]
 
 
 def _get_staged_files(cwd: Path | None = None) -> list[Path]:
     """Get list of staged files."""
-
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
-            capture_output=True,
-            text=True,
-            cwd=cwd or Path.cwd(),
-            timeout=10,
-        )
-        if result.returncode != 0:
-            return []
-
-        files = []
-        for line in result.stdout.strip().split("\n"):
-            if line.strip():
-                fp = Path(line.strip())
-                if fp.is_file():
-                    files.append(fp)
-        return files
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return []
+    files = _git_staged_files(cwd=cwd, require_existing=True)
+    return [p for p in files if p.is_file()]

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
+from tools.scripts._common import git_changed_files as _git_changed_files
+from tools.scripts._common import git_staged_files as _git_staged_files
 from tools.scripts.hooks.basic_checks import (
     INCREMENTAL_EXTENSIONS,
     run_format_files,
@@ -17,47 +18,25 @@ from tools.scripts.validate_language_rules import (
 
 
 def get_changed_files(base: str = "HEAD") -> list[Path]:
-    """Get list of changed files compared to a base ref (git diff).
+    """Get list of changed files compared to a base ref（ADR-093 委托 _common）。
 
-    Args:
-        base: Git ref to diff against.
+    保留本入口既有回退语义：主 ref 失败时依次试 origin/main、
+    origin/master、main、master，且仅当结果非空时停下（沿用旧行为：
+    中途 ref 成功但为空仍继续试下一 ref，全部失败返回 []）。
     """
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--name-only", "--diff-filter=ACMR", base],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        if result.returncode != 0:
-            # Fallback: try diff with main/master
-            for ref in ["origin/main", "origin/master", "main", "master"]:
-                result = subprocess.run(
-                    ["git", "diff", "--name-only", "--diff-filter=ACMR", ref],
-                    capture_output=True,
-                    text=True,
-                    timeout=30,
-                )
-                if result.returncode == 0 and result.stdout.strip():
-                    break
-
-        return [Path(line.strip()) for line in result.stdout.splitlines() if line.strip()]
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return []
+    files = _git_changed_files(base)
+    if files:
+        return files
+    for ref in ("origin/main", "origin/master", "main", "master"):
+        files = _git_changed_files(ref)
+        if files:
+            return files
+    return files
 
 
 def get_staged_files() -> list[Path]:
-    """Get list of files staged for commit (git diff --cached)."""
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        return [Path(line.strip()) for line in result.stdout.splitlines() if line.strip()]
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return []
+    """Get list of files staged for commit（ADR-093 委托 _common）。"""
+    return _git_staged_files()
 
 
 def _check_code_files(

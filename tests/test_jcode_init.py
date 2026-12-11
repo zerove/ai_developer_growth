@@ -15,7 +15,6 @@ hooks_runner / governance-auditor 直接消费，因此输出必须是**合法 Y
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -27,24 +26,21 @@ yaml = pytest.importorskip("yaml")
 
 _SCRIPTS = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
 
-
-def _load(alias: str):
-    if str(_SCRIPTS) not in sys.path:
-        sys.path.insert(0, str(_SCRIPTS))
-    path = _SCRIPTS / "jcode-init.py"
-    spec = importlib.util.spec_from_file_location(alias, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+from tools.scripts.agents import jcode_init as _jcode_init  # noqa: E402
+from tools.scripts.agents._jcode_init_templates import LANGUAGE_TEMPLATES, PROJECT_TEMPLATES  # noqa: E402
 
 
-_PRESETS = _load("jcode_jinit_presets")
+class _Presets:
+    LANGUAGE_TEMPLATES = LANGUAGE_TEMPLATES
+    PROJECT_TEMPLATES = PROJECT_TEMPLATES
+
+
+_PRESETS = _Presets()
 
 
 @pytest.fixture(scope="module")
 def ji():
-    return _load("jcode_jinit")
+    return _jcode_init
 
 
 def _ns(**kw: Any) -> argparse.Namespace:

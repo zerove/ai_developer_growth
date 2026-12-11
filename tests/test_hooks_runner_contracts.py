@@ -34,7 +34,7 @@ class TestDispatchContracts(unittest.TestCase):
 
     def test_handlers_register_key_commands(self) -> None:
         handlers = _build_handlers()
-        for cmd in ("doctor", "ci-heartbeat", "baseline", "secret-scan", "quality-gate-new"):
+        for cmd in ("doctor", "ci-heartbeat", "baseline", "secret-scan"):  # ADR-091: quality-gate-new 已退役
             self.assertIn(cmd, handlers, f"缺少 handler: {cmd}")
 
     def test_typecheck_dispatch_uses_run_typecheck_alias(self) -> None:

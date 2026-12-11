@@ -1,5 +1,9 @@
 """
-质量门禁策略引擎
+质量门禁策略引擎（被调用的库，ADR-091）。
+
+门禁编排唯一入口是 hooks_runner 的 quality-gate 命令；
+本模块仅提供判定/报告能力（QualityGateEngine / run_quality_gate），
+禁止在此新增编排入口。
 
 核心功能:
 - 基于配置的门禁规则评估

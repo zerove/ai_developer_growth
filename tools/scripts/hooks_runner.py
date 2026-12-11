@@ -207,7 +207,6 @@ def _resolve(name: str) -> Any:
 from tools.scripts.language_registry import (  # noqa: E402
     Language,
 )
-from tools.scripts.quality_gate import run_quality_gate as run_quality_gate_new  # noqa: E402
 from tools.scripts.rules_engine.models import CheckResult  # noqa: E402
 from tools.scripts.secret_scanner import SecretScanResult, scan_secrets  # noqa: E402
 
@@ -714,39 +713,6 @@ def _handle_secret_scan(args: argparse.Namespace) -> int:
     return 0
 
 
-def _handle_quality_gate_new(args: argparse.Namespace) -> int:
-    """Handle quality-gate-new command."""
-    # 首先运行规则引擎检查获取 CheckResult
-    from tools.scripts.app_config import get_setting
-    from tools.scripts.rules_engine.checker import check_directory
-
-    jobs = getattr(args, "jobs", None) or int(str(get_setting("jobs", 4)))
-    results = check_directory(args.path, jobs=jobs, semantic=False)
-
-    # 加载基线
-    baseline = None
-    if args.baseline:
-        from pathlib import Path
-
-        baseline_path = Path(args.baseline)
-        if baseline_path.exists():
-            import json
-
-            with open(baseline_path) as f:
-                baseline = json.load(f)
-
-    # 运行质量门禁
-    report = run_quality_gate_new(
-        results,
-        gate_name=args.gate,
-        baseline=baseline,
-        output_format=args.format,
-        output_file=args.output,
-    )
-    # 必须传播门禁结论: 此前无条件 return 0, 使该命令永远不会失败。
-    return 0 if report.overall_passed else 1
-
-
 # 基础检查命令 → 可 mock 别名函数名（测试通过 globals() patch 这些名字）
 _SIMPLE_COMMANDS = {
     "lint": "run_lint",
@@ -776,7 +742,6 @@ def _build_handlers() -> dict[str, Callable[[argparse.Namespace], int]]:
         ),
         "language-rules": _handle_language_rules,
         "quality-gate": _handle_quality_gate,
-        "quality-gate-new": _handle_quality_gate_new,
         "governance-audit": _handle_governance_audit,
         "secret-scan": _handle_secret_scan,
         "auto-fix": _resolve("_handle_auto_fix"),

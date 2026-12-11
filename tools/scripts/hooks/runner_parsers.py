@@ -98,7 +98,7 @@ def _add_doctor_baseline_parsers(subparsers: argparse._SubParsersAction[argparse
 
 
 def _add_extended_scan_parsers(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    """扩展扫描命令: secret-scan/quality-gate-new/auto-fix。"""
+    """扩展扫描命令: secret-scan/auto-fix（ADR-091 起 quality-gate-new 已退役）。"""
     # 新增: Secret Scan
     ss_parser = subparsers.add_parser("secret-scan", help="Scan for secrets in code (gitleaks, trufflehog)")
     ss_parser.add_argument("--path", type=Path, default=Path("."), help="Path to scan")
@@ -111,13 +111,9 @@ def _add_extended_scan_parsers(subparsers: argparse._SubParsersAction[argparse.A
     ss_parser.add_argument("--format", choices=["text", "json", "sarif"], default="text", help="Output format")
     ss_parser.add_argument("--output", type=Path, help="Output file path")
 
-    # 新增: Quality Gate (新引擎)
-    qg2_parser = subparsers.add_parser("quality-gate-new", help="Run new Quality Gate engine")
-    qg2_parser.add_argument("--path", type=Path, default=Path("."), help="Path to check")
-    qg2_parser.add_argument("--gate", default="default", help="Gate name from config")
-    qg2_parser.add_argument("--baseline", type=Path, help="Baseline file path")
-    qg2_parser.add_argument("--format", choices=["text", "json", "sarif"], default="text", help="Output format")
-    qg2_parser.add_argument("--output", type=Path, help="Output file path")
+    # ADR-091: quality-gate-new 子命令已退役 (v2.25)。门禁编排唯一入口为
+    # quality-gate; 旧调用请改用: hooks_runner quality-gate --path <路径> [--full]。
+    # QualityGateEngine/run_quality_gate 仍保留为库调用, 见 tools/scripts/quality_gate.py。
 
     # 新增: Auto-fix
     af_parser = subparsers.add_parser("auto-fix", help="Run auto-fix on code issues")

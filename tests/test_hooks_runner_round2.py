@@ -1,4 +1,4 @@
-"""hooks_runner 第二轮攻坚: doctor/baseline/secret-scan/quality-gate-new/dispatch/main。
+"""hooks_runner 第二轮攻坚: doctor/baseline/secret-scan/dispatch/main。
 
 覆盖第二轮缺口(27%→70%+):
 - _check_pre_commit_hook(未安装/非 pre-commit 生成/坏 Python/探测失败/健康)
@@ -293,24 +293,10 @@ class TestHandleSecretScan:
         assert capsys.readouterr().out == ""
 
 
-# ── quality-gate-new / dispatch / main ──────────────────────
+# ── dispatch / main（ADR-091: quality-gate-new 已退役，专用用例已删）──
 
 
 class TestQualityGateNewAndDispatch:
-    def test_quality_gate_new_with_baseline(self, tmp_path: Path) -> None:
-        baseline = tmp_path / "b.json"
-        baseline.write_text(json.dumps({"files": {}}))
-        with (
-            patch("tools.scripts.rules_engine.checker.check_directory", return_value=[]),
-            patch("tools.scripts.app_config.get_setting", return_value=2),
-            patch.object(hr, "run_quality_gate_new") as rq,
-        ):
-            rc = hr._handle_quality_gate_new(
-                _args(path=tmp_path, jobs=None, baseline=baseline, gate="g", format="text", output=None)
-            )
-        assert rc == 0
-        rq.assert_called_once()
-
     def test_dispatch_incremental_test(self) -> None:
         with patch.object(hr, "_run_simple", return_value=0) as rs:
             rc = hr._dispatch(_args(command="test", incremental=True, lang=None, base="main"))

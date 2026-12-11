@@ -14,7 +14,6 @@ on_commit / on_pr / on_merge / scheduled hook 的分发，坏了门禁会静默�
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import re
 import sys
@@ -25,6 +24,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import acquire_repo_read_lock  # noqa: E402
+
+from tools.scripts.agents import hooks_runner as _hr  # noqa: E402
 
 _SCRIPTS = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
 
@@ -42,19 +43,10 @@ def _read_real_hooks_json() -> dict:
     return json.loads(raw)
 
 
-def _load(alias: str):
-    if str(_SCRIPTS) not in sys.path:
-        sys.path.insert(0, str(_SCRIPTS))
-    spec = importlib.util.spec_from_file_location(alias, _SCRIPTS / "hooks_runner.py")
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 @pytest.fixture
 def hr():
-    return _load("jcode_hooks_engine")
+    # ADR-090: 实现已迁入包内 (tools/scripts/agents/hooks_runner), 测试直接导入
+    return _hr
 
 
 @pytest.fixture
@@ -332,18 +324,12 @@ class TestMainFilesParsing:
         """回归防护：空 --files 曾使 10 个条件型 hook 全被跳过却仍报成功。"""
         hr, _ = isolated
         _write_config(hr.get_project_root(), {"on_commit": []})
-        with patch.object(sys, "argv", ["hooks_runner.py", "on_commit", "--files"]):
-            with pytest.raises(SystemExit) as exc:
-                hr.main()
-        assert exc.value.code == 1
+        assert hr.main(["on_commit", "--files"]) == 1
         assert "--files" in capsys.readouterr().out
 
     def test_files_followed_by_flag_fails_closed(self, isolated) -> None:
         hr, _ = isolated
-        with patch.object(sys, "argv", ["hooks_runner.py", "on_commit", "--files", "--verbose"]):
-            with pytest.raises(SystemExit) as exc:
-                hr.main()
-        assert exc.value.code == 1
+        assert hr.main(["on_commit", "--files", "--verbose"]) == 1
 
     def test_files_values_reach_condition_matching(self, isolated) -> None:
         hr, run = isolated
@@ -358,32 +344,22 @@ class TestMainFilesParsing:
             return True
 
         with patch.object(hr, "run_hook", side_effect=spy):
-            with patch.object(sys, "argv", ["hooks_runner.py", "on_commit", "--files", "a.md"]):
-                hr.main()
+            assert hr.main(["on_commit", "--files", "a.md"]) == 0
         assert seen == [["a.md"]]
 
     def test_no_arguments_exits(self, isolated) -> None:
         hr, _ = isolated
-        with patch.object(sys, "argv", ["hooks_runner.py"]):
-            with pytest.raises(SystemExit) as exc:
-                hr.main()
-        assert exc.value.code == 1
+        assert hr.main([]) == 1
 
     def test_unknown_event_exits(self, isolated, capsys) -> None:
         hr, _ = isolated
-        with patch.object(sys, "argv", ["hooks_runner.py", "on_bogus"]):
-            with pytest.raises(SystemExit) as exc:
-                hr.main()
-        assert exc.value.code == 1
+        assert hr.main(["on_bogus"]) == 1
         assert "on_bogus" in capsys.readouterr().out
 
     def test_list_exits_zero(self, isolated, capsys) -> None:
         hr, _ = isolated
         _write_config(hr.get_project_root(), {"on_commit": [{"name": "a", "command": "x"}]})
-        with patch.object(sys, "argv", ["hooks_runner.py", "list"]):
-            with pytest.raises(SystemExit) as exc:
-                hr.main()
-        assert exc.value.code == 0
+        assert hr.main(["list"]) == 0
         assert "on_commit" in capsys.readouterr().out
 
     def test_list_shows_condition(self, isolated, capsys) -> None:

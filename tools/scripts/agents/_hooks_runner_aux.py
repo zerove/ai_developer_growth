@@ -3,6 +3,9 @@
 自 hooks_runner.py 拆出 (AI Quality Gate 结构限额: 文件 <=300 行、
 函数 <=50 行)。``hooks_runner._run_scheduled_via_dispatch`` 与
 ``hooks_runner.list_hooks`` 保留为转发导入, 既有调用方不变。
+
+ADR-090 入包后断环简化: 直接导入同包 hooks_runner 的 load_hooks_config
+(包内绝对导入无 tools/scripts 同名冲突), 不再需要按文件直加载。
 """
 
 from __future__ import annotations
@@ -12,26 +15,14 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
-from _common import get_project_root, print_check, print_section
+from tools.scripts._common import get_project_root, print_check, print_section
 
 
 def _default_loader() -> Callable[[], dict[str, Any]]:
-    """延迟导入真实加载器（断环）: hooks_runner 顶层转发导入本模块。
+    """延迟导入同包 hooks_runner.load_hooks_config（断环）。"""
+    from tools.scripts.agents import hooks_runner
 
-    按 __file__ 所在约定目录以 importlib.util.spec_from_file_location
-    直加载同目录的 hooks_runner.py —— 不能用普通 ``import hooks_runner``:
-    pytest 进程 sys.path 中 tools/scripts 在先, 会装到工具侧同名模块
-    (无 load_hooks_config), 子进程入口亦然。_load 式直加载绕开命名冲突。
-    """
-    import importlib.util
-    from pathlib import Path
-
-    here = Path(__file__).resolve().parent
-    spec = importlib.util.spec_from_file_location("jcode_hooks_engine_aux", here / "hooks_runner.py")
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.load_hooks_config
+    return hooks_runner.load_hooks_config
 
 
 def _run_scheduled_via_dispatch() -> int:
@@ -41,9 +32,7 @@ def _run_scheduled_via_dispatch() -> int:
     读写与并发防重跑由它自己负责, 子进程边界保持与 systemd timer
     调用完全一致的路径。返回失败条目数, 与 dispatch 退出码同义。
     """
-    from pathlib import Path
-
-    script = Path(__file__).resolve().parent / "scheduled_dispatch.py"
+    script = get_project_root() / ".jcode" / "scripts" / "scheduled_dispatch.py"
     # exit code 即失败计数 (dispatch 返回 failed 计数并以之退出)。
     result = subprocess.run(
         [sys.executable, str(script), "--due-now"],

@@ -17,7 +17,9 @@ def load_rules_for_language(language: str) -> dict[str, Any]:
     from tools.scripts.rules_engine.rule_loader import load_rules as _engine_load_rules
 
     rules = _engine_load_rules(language, _get_rules_path())
-    copied_patterns = [dict(pattern) if isinstance(pattern, dict) else pattern for pattern in rules.get("anti_patterns", [])]
+    copied_patterns = [
+        dict(pattern) if isinstance(pattern, dict) else pattern for pattern in rules.get("anti_patterns", [])
+    ]
     return {"anti_patterns": copied_patterns, "language": language}
 
 

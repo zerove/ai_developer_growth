@@ -39,6 +39,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from tools.scripts._paths import get_project_root  # noqa: E402
+
 if TYPE_CHECKING:
     from tools.scripts.rules_engine.ast_nodes import _TreeNode
 
@@ -55,11 +57,6 @@ def ruff_command(*args: str) -> list[str]:
     与 CI（已锁定 0.17.6）结果漂移。
     """
     return [sys.executable, "-m", "ruff", *args]
-
-
-def get_project_root() -> Path:
-    """Get project root directory (works from tools/scripts/ or .jcode/scripts/)."""
-    return Path(__file__).parent.parent.parent
 
 
 def rules_dir() -> Path:

@@ -16,6 +16,15 @@ def repo_root() -> Path:
     return REPO_ROOT
 
 
+def get_project_root() -> Path:
+    """返回项目根目录.
+
+    ADR-094 真源：`_common.get_project_root` 转发至此；
+    `app_config` 仍可在其层用 `ADG_PROJECT_ROOT` 覆盖。
+    """
+    return REPO_ROOT
+
+
 def resolve_repo_path(path: str | Path) -> Path:
     """相对路径按仓库根解析；绝对路径原样返回."""
     candidate = Path(path)

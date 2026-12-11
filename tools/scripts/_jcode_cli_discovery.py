@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from tools.scripts._common import get_project_root as _real_get_project_root
+from tools.scripts._paths import get_project_root as _real_get_project_root
 
 
 def get_project_root() -> Path:

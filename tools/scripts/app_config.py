@@ -20,6 +20,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from tools.scripts._paths import get_project_root as _derive_project_root
+
 CONFIG_SECTION = "tool.adg"
 
 
@@ -74,7 +76,7 @@ def get_project_root() -> Path:
     env_root = os.environ.get("ADG_PROJECT_ROOT", "")
     if env_root:
         return Path(env_root)
-    return Path(__file__).resolve().parent.parent.parent
+    return _derive_project_root()
 
 
 def get_settings() -> dict[str, Any]:

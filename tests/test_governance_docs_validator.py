@@ -23,6 +23,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import acquire_repo_read_lock  # noqa: E402
 
+from tools.scripts.agents import governance_docs_validator as gdv_module  # noqa: E402
+
 _SCRIPTS = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
 
 
@@ -38,7 +40,8 @@ def _load(name: str, alias: str):
 
 @pytest.fixture(scope="module")
 def gdv():
-    return _load("governance-docs-validator", "jcode_gov_docs_validator")
+    # ADR-090: 实现已迁入包内, 直接导入包内模块
+    return gdv_module
 
 
 # ── extract_frontmatter（纯函数） ─────────────────────────────────────
@@ -280,24 +283,21 @@ class TestFullAndMain:
             patch.object(gdv, target, return_value=0) as stub,
             patch.object(gdv, "get_project_root", return_value=tmp_path),
             patch.object(sys, "argv", ["governance-docs-validator.py", action]),
-            pytest.raises(SystemExit) as exc,
         ):
-            gdv.main()
-        assert exc.value.code == 0
+            code = gdv.main()
+        assert code == 0
         stub.assert_called_once_with()
 
     def test_unknown_action_exits_nonzero(self, gdv, capsys) -> None:
         with patch.object(sys, "argv", ["governance-docs-validator.py", "nope"]):
-            with pytest.raises(SystemExit) as exc:
-                gdv.main()
-        assert exc.value.code == 1
+            code = gdv.main()
+        assert code == 1
         assert "nope" in capsys.readouterr().out
 
     def test_no_action_exits_nonzero(self, gdv) -> None:
         with patch.object(sys, "argv", ["governance-docs-validator.py"]):
-            with pytest.raises(SystemExit) as exc:
-                gdv.main()
-        assert exc.value.code == 1
+            code = gdv.main()
+        assert code == 1
 
 
 class TestHookWiring:

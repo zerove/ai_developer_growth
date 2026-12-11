@@ -66,38 +66,65 @@ problems = []
 SKILL_DIR = ".jcode/scripts"
 
 
-def _declared_actions(skill: str) -> set[str] | None:
-    """从 skill 脚本的 action_map / actions 字典里抽出合法 action 名。
+def _extract_action_keys(src: str) -> set[str]:
+    """从源码文本抽取 action_map / actions 字典字面量的键。
 
-    抽不到 (脚本不存在、无 action 映射、写法变化) 时返回 None,
-    表示"无法判定", 交由调用方决定是否跳过校验。
+    兼容两种写法: 无标注赋值 `action_map = {` 与带类型标注
+    `action_map: dict[str, ...] = {` (ADR-090 入包后统一加显式类型)。
     """
-    path = f"{SKILL_DIR}/{skill}.py"
-    try:
-        with open(path, encoding="utf-8") as fh:
-            src = fh.read()
-    except OSError:
-        return None
-
-    # 形如:  actions = { "validate": validate, ... }
-    #      action_map = { "scan": scan, ... }
     actions: set[str] = set()
-    for marker in ('actions = {', 'action_map = {'):
-        idx = src.find(marker)
-        if idx < 0:
+    for marker in ("actions = {", "action_map = {", "action_map:"):
+        start = 0
+        while True:
+            idx = src.find(marker, start)
+            if idx < 0:
+                break
+            brace = src.find("{", idx)
+            if brace < 0:
+                break
+            end = src.find("}", brace)
+            if end < 0:
+                break
+            for line in src[brace:end].splitlines():
+                stripped = line.strip().strip(",")
+                if stripped.startswith('"') or stripped.startswith("'"):
+                    quote = stripped[0]
+                    key = stripped[1:].split(quote, 1)[0]
+                    if key:
+                        actions.add(key)
+            start = end + 1
+    return actions
+
+
+def _declared_actions(skill: str) -> set[str] | None:
+    """从 skill 入口壳与包内实现两处抽出合法 action 名。
+
+    ADR-090 后 `.jcode/scripts/<skill>.py` 只是转发壳 (无 action_map),
+    实现真源在 `tools/scripts/agents/<skill_underscore>.py` 及其拆分辅助
+    模块 (_governance_checks / _context_manager 等)。三处合并抽取:
+    入口壳、直连实现模块、全部 agents 包辅助模块——辅助模块字典只会
+    扩大集合, 不会引入误检 (未知 action 仍不在任何字典中)。
+    抽不到时返回 None, 表示"无法判定", 交由调用方决定是否跳过校验。
+    """
+    candidates = [
+        Path(SKILL_DIR) / f"{skill}.py",
+        Path("tools/scripts/agents") / f"{skill.replace('-', '_')}.py",
+    ]
+    actions: set[str] = set()
+    for path in candidates:
+        try:
+            src = path.read_text(encoding="utf-8")
+        except OSError:
             continue
-        body = src[idx:]
-        end = body.find('}')
-        if end < 0:
-            continue
-        chunk = body[:end]
-        for line in chunk.splitlines():
-            line = line.strip().strip(',')
-            if not line.startswith('"'):
+        actions |= _extract_action_keys(src)
+    if not actions:
+        # 拆分辅助模块兜底: 实现可能整体迁入 _<skill>* 辅助文件
+        prefix = skill.replace("-", "_")
+        for path in Path("tools/scripts/agents").glob(f"_{prefix}*.py"):
+            try:
+                actions |= _extract_action_keys(path.read_text(encoding="utf-8"))
+            except OSError:
                 continue
-            key = line.split('"')[1]
-            if key:
-                actions.add(key)
     return actions or None
 
 

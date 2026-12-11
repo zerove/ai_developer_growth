@@ -11,23 +11,21 @@ from typing import Any
 
 from tools.scripts._common import EXTENSION_MAP as EXTENSION_MAP
 from tools.scripts._common import detect_language_from_file as detect_language_from_file
-from tools.scripts._common import (
-    rule_id_prefix as _rule_id_prefix,
-)
+
+# Rule cache
+# ADR-092: 别名引擎 rule_loader 的内存缓存对象（同一 dict 对象），
+# 使 pipeline.load_rules 委托后缓存即引擎缓存，旧导入面 _RULE_CACHE 仍可用。
+from tools.scripts.rules_engine.rule_loader import _RULE_CACHE as _RULE_CACHE
 
 from ..ast_semantic import run_ast_semantic_rules
 from ..regex_cache import guard_pattern
 from ._pipeline_rule_merge import (
     _is_rule_excluded,
-    _merge_common_rules,
 )
 from ._pipeline_rule_merge import (
     _merge_rules as _merge_rules,
 )
 from .models import Issue, ValidationResult
-
-# Rule cache
-_RULE_CACHE: dict[str, dict[str, Any]] = {}
 
 # ADR-092: EXTENSION_MAP 别名 _common 唯一映射（原 42 条子集退役，
 # .c/.fs/.vb/.cljc/.f95/.nasm/.psm1/.lhs 等现与全仓探测一致）。
@@ -98,161 +96,54 @@ def _check_pattern_against_lines(lines: list[str], pattern_def: dict[str, Any], 
 
 
 def load_rules(language: str, framework_dir: Path | None = None) -> dict[str, Any]:
-    """Load YAML rules for a given language with caching."""
+    """Load YAML rules for a given language (ADR-092: 委托引擎 rule_loader 单源).
 
-    # Check cache
-    cache_key = f"{language}:{_rules_hash(language, framework_dir)}"
-    if cache_key in _RULE_CACHE:
-        return _RULE_CACHE[cache_key]
+    保留同名与签名供 validate_file 及既有导入面零改动。原自有实现在语言
+    缺文件时返回 2 条 embedded 规则并跳过 common 合并；引擎回退链为
+    语言 YAML → 生成规则 → universal+common，行为以引擎为准。
+    """
+    from tools.scripts.rules_engine.rule_loader import load_rules as _engine_load_rules
 
-    try:
-        import yaml
-    except ImportError:
-        import sys as _sys
-
-        print("Warning: PyYAML not installed. Using embedded rules.", file=_sys.stderr)
-        return _get_embedded_rules(language)
-
-    if framework_dir is None:
-        # Use project root to find ai-dev-framework
-        project_root = Path(__file__).parent.parent.parent.parent.parent
-        framework_dir = project_root / "ai-dev-framework"
-
-    rule_path = framework_dir / "languages" / language / "rules.d" / "anti_patterns.yml"
-
-    if not rule_path.exists():
-        import sys as _sys
-
-        print(
-            f"Warning: Rules not found at {rule_path}, using embedded rules.",
-            file=_sys.stderr,
-        )
-        return _get_embedded_rules(language)
-
-    with open(rule_path) as f:
-        data = yaml.safe_load(f)
-
-    result = data if isinstance(data, dict) else {}
-
-    # Load common cross-language rules
-    common = _load_common_rules(framework_dir)
-    if common:
-        result = _merge_common_rules(result, common)
-
-    # Cache the result
-    _RULE_CACHE[cache_key] = result
-    return result
+    return _engine_load_rules(language, framework_dir)
 
 
 def _rules_hash(language: str, framework_dir: Path | None = None) -> str:
-    """Hash language rules plus common security rules for cache invalidation."""
-    import hashlib
+    """Hash language rules plus common security rules (ADR-092: 委托引擎)."""
+    from tools.scripts.rules_engine.rule_loader import _rules_hash as _engine_hash
 
-    if framework_dir is None:
-        framework_dir = Path(__file__).parent.parent.parent.parent / "ai-dev-framework"
-    rule_path = framework_dir / "languages" / language / "rules.d" / "anti_patterns.yml"
-    if not rule_path.exists():
-        return ""
-    common_path = framework_dir / "common" / "security.yml"
-    try:
-        digest = hashlib.sha256(rule_path.read_bytes())
-        digest.update(b"\x00")
-        if common_path.exists():
-            digest.update(common_path.read_bytes())
-        return digest.hexdigest()
-    except OSError:
-        return ""
+    return _engine_hash(language, framework_dir)
 
 
 def _load_common_rules(framework_dir: Path) -> dict[str, Any]:
-    """Load common cross-language rules from common/security.yml."""
-    common_path = framework_dir / "common" / "security.yml"
-    if not common_path.exists():
-        return {}
+    """Load common cross-language rules (ADR-092: 委托引擎)."""
+    from tools.scripts.rules_engine.rule_loader import _load_common_rules as _engine_common
 
-    try:
-        import yaml
-
-        with open(common_path) as f:
-            data = yaml.safe_load(f)
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
-
-
-def _merge_custom_rule_file(rule_file: Path, custom: dict[str, Any]) -> None:
-    """Load and merge a single .ai-rules/*.yml file into custom rules dict."""
-    try:
-        import yaml
-
-        with open(rule_file) as f:
-            data = yaml.safe_load(f)
-        if not isinstance(data, dict):
-            return
-        # custom_rules (canonical) 与 anti_patterns (legacy) 同时接受并合并
-        custom["anti_patterns"].extend(list(data.get("anti_patterns") or []) + list(data.get("custom_rules") or []))
-        if "naming" in data:
-            custom["naming"].update(data["naming"])
-        if "thresholds" in data:
-            custom["thresholds"].update(data["thresholds"])
-    except Exception as e:
-        import sys as _sys
-
-        print(f"Warning: Failed to load {rule_file}: {e}", file=_sys.stderr)
+    return _engine_common(framework_dir)
 
 
 def load_custom_rules(project_dir: Path) -> dict[str, Any]:
-    """Load custom rules from .ai-rules/*.yml in the project directory."""
-    custom: dict[str, Any] = {"anti_patterns": [], "naming": {}, "thresholds": {}}
-    rules_dir = project_dir / ".ai-rules"
-    if not rules_dir.is_dir():
-        return custom
+    """Load custom rules (ADR-092: 委托引擎三来源实现).
 
-    try:
-        import yaml  # noqa: F401 - availability probe
-    except ImportError:
-        import sys as _sys
+    原 pipeline 实现只读 .ai-rules/；引擎另读 ~/.config/adg/rules.yml
+    与 .adg/rules.yml。行为变化见 ADR-092 后果项。
+    """
+    from tools.scripts.rules_engine.rule_loader import load_custom_rules as _engine_custom
 
-        print("Warning: PyYAML not installed. Custom rules skipped.", file=_sys.stderr)
-        return custom
+    return _engine_custom(project_dir)
 
-    for rule_file in sorted(rules_dir.glob("*.yml")):
-        _merge_custom_rule_file(rule_file, custom)
 
-    try:
-        from tools.scripts.rules_engine.rule_loader import _drop_dangerous_patterns
+def _merge_custom_rule_file(rule_file: Path, custom: dict[str, Any]) -> None:
+    """Load and merge a single custom rule file (ADR-092: 委托引擎单文件合并)."""
+    from tools.scripts.rules_engine.rule_loader import _load_single_custom_file
 
-        _drop_dangerous_patterns(custom)
-    except Exception as e:
-        import sys as _sys
-
-        print(f"Warning: Failed to drop dangerous custom rule patterns: {e}", file=_sys.stderr)
-    return custom
+    _load_single_custom_file(rule_file, custom)
 
 
 def _get_embedded_rules(language: str) -> dict[str, Any]:
-    """Fallback embedded rules when YAML files are unavailable."""
-    common_anti_patterns: list[dict[str, Any]] = [
-        {
-            "id": f"{_rule_id_prefix(language)}-eval-exec",
-            "name": "Use of eval/exec",
-            "severity": "error",
-            "category": "security",
-            "pattern": r"\beval\s*\(|\bexec\s*\(",
-            "message": "eval/exec are security risks",
-            "fix_hint": "Find a safer alternative",
-        },
-        {
-            "id": f"{_rule_id_prefix(language)}-hardcoded-secret",
-            "name": "Hardcoded secret",
-            "severity": "error",
-            "category": "security",
-            "pattern": r'(?:password|secret|api_key|token)\s*=\s*["\'][^"\']+["\']',
-            "message": "Hardcoded secrets are a security vulnerability",
-            "fix_hint": "Use environment variables",
-        },
-    ]
-    return {"anti_patterns": common_anti_patterns, "thresholds": {}, "naming": {}}
+    """Fallback embedded rules (ADR-092: 委托引擎同名实现, 保留导入面)."""
+    from tools.scripts.rules_engine.rule_loader import _get_embedded_rules as _engine_embedded
+
+    return _engine_embedded(language)
 
 
 def validate_file(

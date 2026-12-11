@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 from tools.scripts.rules_loader.loader import (
@@ -140,9 +141,11 @@ class TestLoadRules:
 class TestLoadCustomRules:
     """Tests for load_custom_rules()."""
 
-    def test_no_ai_rules_dir(self, tmp_path: Path) -> None:
+    def test_no_ai_rules_dir(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        # ADR-092: legacy load_custom_rules 委托引擎恒返回 canonical 形状
+        monkeypatch.setattr(Path, "home", lambda: tmp_path / "no-such-home")
         result = load_custom_rules(tmp_path)
-        assert result == {}
+        assert result == {"anti_patterns": [], "naming": {}, "thresholds": {}}
 
     def test_load_custom_yml(self, tmp_path: Path) -> None:
         custom_dir = tmp_path / ".ai-rules"

@@ -6,7 +6,6 @@ Provides cached, lazy rule loading with common rules auto-injection.
 from __future__ import annotations
 
 import functools
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -42,29 +41,14 @@ def load_rules(language: str, framework_dir: Path | None = None) -> dict[str, An
 
 
 def load_custom_rules(project_dir: Path) -> dict[str, Any]:
-    """Load custom rules from .ai-rules/ directory."""
-    custom_dir = project_dir / ".ai-rules"
-    if not custom_dir.exists():
-        return {}
+    """Load custom rules (ADR-092: 委托引擎三来源单源实现).
 
-    merged: dict[str, Any] = {}
-    for yml_file in sorted(custom_dir.glob("*.yml")):
-        try:
-            data = _load_raw_rules(str(yml_file))
-            if data:
-                data = _normalize_rules_keys(data)
-                merged = _merge_rules(merged, data)
-        except Exception as e:
-            print(f"Warning: Failed to load {yml_file}: {e}", file=sys.stderr)
+    原 legacy 实现只读 .ai-rules/ 且无目录时返回 {}；引擎恒返回
+    canonical 形状并另读全局与 .adg/rules.yml，行为变化见 ADR-092。
+    """
+    from tools.scripts.rules_engine.rule_loader import load_custom_rules as _engine_custom
 
-    if merged:
-        try:
-            from tools.scripts.rules_engine.rule_loader import _drop_dangerous_patterns
-
-            _drop_dangerous_patterns(merged)
-        except Exception as e:
-            print(f"Warning: Failed to drop dangerous custom rule patterns: {e}", file=sys.stderr)
-    return merged
+    return _engine_custom(project_dir)
 
 
 def _normalize_rules_keys(data: dict[str, Any]) -> dict[str, Any]:

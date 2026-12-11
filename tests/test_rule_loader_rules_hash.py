@@ -67,9 +67,9 @@ class TestRulesHashCached:
         assert result == expected
 
     def test_missing_files_return_zero_byte_hash(self, tmp_path: Path) -> None:
-        """两个文件都不存在 → SHA-256(empty) (空 digest.hexdigest())。"""
+        """两个文件都不存在 → 空串 (ADR-092: 与 pipeline 原契约统一)。"""
         result = _rules_hash_cached("python", str(tmp_path))
-        assert result == hashlib.sha256(b"").hexdigest()
+        assert result == ""
 
     def test_only_one_file_exists(self, framework_with_rules: Path) -> None:
         """只有一个文件存在 → 仍能 hash (缺失文件跳过)。"""

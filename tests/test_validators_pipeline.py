@@ -233,6 +233,8 @@ class TestValidateDirectory:
 class TestRulesHash:
     """Tests for _rules_hash()."""
 
-    def test_nonexistent(self) -> None:
-        h = _rules_hash("nonexistent_lang_xyz")
+    def test_nonexistent(self, tmp_path: Path) -> None:
+        # ADR-092: 缺语言文件但 common 存在时哈希非空（哈希覆盖 common 输入）；
+        # 两文件皆缺才返回空串。原 pipeline 契约只看语言文件，已统一到引擎。
+        h = _rules_hash("nonexistent_lang_xyz", tmp_path)
         assert h == ""

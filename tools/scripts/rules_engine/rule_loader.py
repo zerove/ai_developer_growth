@@ -305,7 +305,7 @@ def _save_disk_cache_locked(cache: dict[str, Any]) -> None:
 
 
 @lru_cache(maxsize=64)
-def _rules_hash_cached(language: str, framework_dir_str: str) -> str:
+def _rules_hash_cached(language: str, framework_dir_str: str, _cache_bust: int = 0) -> str:
     """Hash of rule files for cache invalidation (cached per (language, dir)).
 
     必须同时纳入语言规则与 common/security.yml：后者是合并进最终规则的
@@ -316,6 +316,11 @@ def _rules_hash_cached(language: str, framework_dir_str: str) -> str:
         framework_dir / "languages" / language / "rules.d" / "anti_patterns.yml",
         framework_dir / "common" / "security.yml",
     ]
+    if not any(path.exists() for path in paths):
+        # ADR-092: 两文件皆缺失时返回空串——与 pipeline 原契约一致，
+        # 表示「无可哈希的规则输入」，load_rules 的 cache_key 仍为 f"{lang}:"
+        # 可正常工作。此前引擎恒返回空文件 sha256，与 pipeline 契约分叉。
+        return ""
     digest = hashlib.sha256()
     try:
         for path in paths:
@@ -380,10 +385,16 @@ def _load_universal_rules_cached(framework_dir_str: str) -> dict[str, Any]:
 
 
 def _rules_hash(language: str, framework_dir: Path | None = None) -> str:
-    """Hash of rule file for cache invalidation (delegates to cached impl)."""
+    """Hash of rule file for cache invalidation (delegates to cached impl).
+
+    每次调用经由 _cache_bust 计数绕过 lru_cache 陈旧值——规则文件在进程内
+    被修改时必须能感知（ADR-092：委托 pipeline 后其契约要求 common 变更
+    即失效）。文件内容哈希本身廉价（规则文件百级 KB），不走磁盘缓存层。
+    """
     if framework_dir is None:
         framework_dir = rules_dir()
-    return _rules_hash_cached(language, str(framework_dir))
+    _rules_hash.cache_bust_counter = getattr(_rules_hash, "cache_bust_counter", 0) + 1  # type: ignore[attr-defined]
+    return _rules_hash_cached(language, str(framework_dir), _rules_hash.cache_bust_counter)  # type: ignore[attr-defined]
 
 
 def _load_common_rules(framework_dir: Path | None = None) -> dict[str, Any]:

@@ -20,6 +20,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import acquire_repo_read_lock  # noqa: E402
 
+from tools.scripts.agents import knowledge_curator as kc_module  # noqa: E402
+
 _SCRIPTS = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
 
 
@@ -39,7 +41,8 @@ def _load(name: str, alias: str):
 
 @pytest.fixture(scope="module")
 def kc():
-    return _load("knowledge-curator", "jcode_knowledge_curator")
+    # ADR-090: 实现已迁入包内, 测试直接导入包内模块(不再动态加载连字符文件)
+    return kc_module
 
 
 @pytest.fixture(scope="module")
@@ -64,9 +67,7 @@ class TestKnowledgeCuratorDispatch:
         if action == "validate":
             argv.append("dummy-case.md")
         with patch.object(sys, "argv", argv):
-            with pytest.raises(SystemExit) as exc:
-                kc.main()
-        return exc.value.code or 0
+            return kc.main()
 
     @pytest.mark.parametrize("action", ACTIONS)
     def test_action_is_dispatched(self, kc, action: str) -> None:
@@ -76,9 +77,8 @@ class TestKnowledgeCuratorDispatch:
     def test_unknown_action_is_rejected(self, kc, capsys) -> None:
         """反向对照：未知 action 必须以非零退出，且给出提示。"""
         with patch.object(sys, "argv", ["knowledge-curator.py", "no-such-action"]):
-            with pytest.raises(SystemExit) as exc:
-                kc.main()
-        assert exc.value.code == 1
+            code = kc.main()
+        assert code == 1
         assert "no-such-action" in capsys.readouterr().out
 
 
@@ -122,9 +122,7 @@ class TestKnowledgeCuratorCommands:
 class TestKnowledgeCuratorCli:
     def _run(self, kc, *args: str) -> int:
         with patch.object(sys, "argv", ["knowledge-curator.py", *args]):
-            with pytest.raises(SystemExit) as exc:
-                kc.main()
-        return exc.value.code or 0
+            return kc.main()
 
     def test_validate_without_path_fails(self, kc) -> None:
         """hooks 早期版本就是靠这条必败的；必须有清晰非零退出码。"""

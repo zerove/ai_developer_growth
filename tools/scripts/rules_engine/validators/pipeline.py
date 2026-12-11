@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from tools.scripts._common import EXTENSION_MAP as EXTENSION_MAP
 from tools.scripts._common import detect_language_from_file as detect_language_from_file
 from tools.scripts._common import (
     rule_id_prefix as _rule_id_prefix,
@@ -28,51 +29,8 @@ from .models import Issue, ValidationResult
 # Rule cache
 _RULE_CACHE: dict[str, dict[str, Any]] = {}
 
-# File extensions to language mapping
-EXTENSION_MAP: dict[str, str] = {
-    ".py": "python",
-    ".pyi": "python",
-    ".ts": "typescript",
-    ".tsx": "typescript",
-    ".js": "javascript",
-    ".jsx": "javascript",
-    ".mjs": "javascript",
-    ".rs": "rust",
-    ".go": "go",
-    ".java": "java",
-    ".kt": "kotlin",
-    ".kts": "kotlin",
-    ".cs": "csharp",
-    ".php": "php",
-    ".rb": "ruby",
-    ".cpp": "cpp",
-    ".cc": "cpp",
-    ".hpp": "cpp",
-    ".h": "cpp",
-    ".swift": "swift",
-    ".scala": "scala",
-    ".ex": "elixir",
-    ".exs": "elixir",
-    ".lua": "lua",
-    ".zig": "zig",
-    ".r": "r",
-    ".R": "r",
-    ".clj": "clojure",
-    ".hs": "haskell",
-    ".dart": "dart",
-    ".ps1": "powershell",
-    ".pl": "perl",
-    ".pm": "perl",
-    ".asm": "assembly",
-    ".s": "assembly",
-    ".S": "assembly",
-    ".f90": "fortran",
-    ".f": "fortran",
-    ".for": "fortran",
-    ".m": "matlab",
-    ".graphql": "graphql",
-    ".gql": "graphql",
-}
+# ADR-092: EXTENSION_MAP 别名 _common 唯一映射（原 42 条子集退役，
+# .c/.fs/.vb/.cljc/.f95/.nasm/.psm1/.lhs 等现与全仓探测一致）。
 
 
 def check_anti_patterns(lines: list[str], rules: dict[str, Any], filepath: str) -> list[Issue]:

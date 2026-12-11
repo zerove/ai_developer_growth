@@ -11,6 +11,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from tools.scripts._common import detect_language as _common_detect_language
+
 from ._ast_utils import (
     _calculate_body_lines,
     _count_nodes,
@@ -237,32 +239,8 @@ class _ImportWalkers:
         return _count_nodes(node)
 
     def _detect_language(self, filepath: Path) -> str:
-        """Detect language from file extension."""
-        ext_map = {
-            ".py": "python",
-            ".js": "javascript",
-            ".jsx": "javascript",
-            ".ts": "typescript",
-            ".tsx": "typescript",
-            ".rs": "rust",
-            ".go": "go",
-            ".java": "java",
-            ".cs": "csharp",
-            ".kt": "kotlin",
-            ".kts": "kotlin",
-            ".swift": "swift",
-            ".rb": "ruby",
-            ".php": "php",
-            ".cpp": "cpp",
-            ".cc": "cpp",
-            ".cxx": "cpp",
-            ".hpp": "cpp",
-            ".hh": "cpp",
-            ".hxx": "cpp",
-            ".c": "cpp",
-            ".h": "cpp",
-        }
-        return ext_map.get(filepath.suffix.lower(), "unknown")
+        """Detect language from file extension (ADR-092: 委托 _common.detect_language)."""
+        return _common_detect_language(filepath) or "unknown"
 
 
 class _FunctionWalkers(_ImportWalkers):

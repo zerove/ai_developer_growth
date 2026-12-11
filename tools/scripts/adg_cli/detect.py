@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from tools.scripts._common import EXTENSION_MAP
+from tools.scripts._common import detect_language as _common_detect_language
 from tools.scripts.adg_cli._paths import (
     MAX_FILES,
     is_skipped_dir,
@@ -265,8 +266,8 @@ def _detect_framework(dirpath: Path, language: str | None) -> str | None:
 
 
 def _detect_language_from_file(filepath: Path) -> str | None:
-    """Detect language from a single file extension."""
-    return EXTENSION_MAP.get(filepath.suffix.lower())
+    """Detect language from a single file extension (ADR-092: 委托 _common.detect_language)."""
+    return _common_detect_language(filepath)
 
 
 def _load_yaml(path: Path) -> dict[str, Any]:

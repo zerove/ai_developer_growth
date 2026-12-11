@@ -40,8 +40,9 @@ class TestCheckerDetectLanguage:
         assert checker_detect_language(Path("c.cxx")) == "cpp"
 
     def test_c_and_h(self) -> None:
-        assert checker_detect_language(Path("a.c")) == "c"
-        assert checker_detect_language(Path("b.h")) == "c"
+        # ADR-092: .c/.h 统一探测为 cpp（与 _common 及语言注册表一致）
+        assert checker_detect_language(Path("a.c")) == "cpp"
+        assert checker_detect_language(Path("b.h")) == "cpp"
 
 
 class TestMapSeverity:

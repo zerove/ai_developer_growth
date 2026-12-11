@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from tools.scripts._common import detect_language as _common_detect_language
 from tools.scripts._common import file_hash_full
 
 
@@ -454,18 +455,8 @@ class PerformanceOptimizer:
         return sorted(files)[:10000]  # Cap at 10k files
 
     def _detect_language(self, filepath: Path) -> str:
-        """Detect language from file extension."""
-        ext_map = {
-            ".py": "python",
-            ".js": "javascript",
-            ".jsx": "javascript",
-            ".ts": "typescript",
-            ".tsx": "typescript",
-            ".rs": "rust",
-            ".go": "go",
-            ".java": "java",
-        }
-        return ext_map.get(filepath.suffix.lower(), "unknown")
+        """Detect language from file extension (ADR-092: 委托 _common.detect_language)."""
+        return _common_detect_language(filepath) or "unknown"
 
     @staticmethod
     def _get_memory_usage() -> float:

@@ -96,6 +96,21 @@ class TestRunGate:
         assert "未执行" in result.detail
         assert result.status != STATUS_PASSED
 
+    def test_timeout_is_failed_not_crash(self, tmp_path: Path) -> None:
+        """单门禁超时必须记为 FAIL 并继续跑后续门禁，不能整链崩溃。"""
+        import sys
+
+        gate = Gate("slow", (sys.executable, "-c", "import time; time.sleep(5)"), timeout=1)
+        result = run_gate(gate, tmp_path)
+        assert result.status == STATUS_FAILED
+        assert "超时" in result.detail
+
+    def test_slow_gates_have_raised_timeout(self) -> None:
+        """全量 test / governance-audit 内含完整测试套件，超时必须高于默认 300s。"""
+        gates = {g.name: g for g in build_registry().gates}
+        assert gates["test"].timeout > 300
+        assert gates["governance-audit"].timeout > 300
+
 
 class TestSummarize:
     def test_failure_blocks(self) -> None:

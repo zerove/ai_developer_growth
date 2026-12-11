@@ -18,29 +18,17 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from tools.scripts._common import detect_language as _common_detect_language
 from tools.scripts.rules_engine._ai_rule_patterns import PATTERN_DETECTORS as PATTERN_DETECTORS
 
 
 def detect_language_from_files(files: list[Path]) -> str:
-    """Detect the primary language from file extensions."""
+    """Detect the primary language from file extensions (ADR-092: 委托 _common.detect_language)."""
     ext_counter: Counter[str] = Counter()
-    ext_map = {
-        ".py": "python",
-        ".js": "javascript",
-        ".ts": "typescript",
-        ".rs": "rust",
-        ".java": "java",
-        ".go": "go",
-        ".rb": "ruby",
-        ".php": "php",
-        ".cs": "csharp",
-        ".kt": "kotlin",
-        ".swift": "swift",
-    }
     for f in files:
-        ext = f.suffix.lower()
-        if ext in ext_map:
-            ext_counter[ext_map[ext]] += 1
+        language = _common_detect_language(f)
+        if language is not None:
+            ext_counter[language] += 1
     if ext_counter:
         return ext_counter.most_common(1)[0][0]
     return "unknown"

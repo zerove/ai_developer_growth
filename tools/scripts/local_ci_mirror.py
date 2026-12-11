@@ -51,6 +51,10 @@ STATUS_PASSED = "passed"
 STATUS_FAILED = "failed"
 STATUS_SKIPPED = "skipped"
 
+# 单个门禁的默认超时（秒）。全量 test / governance-audit（内含完整测试套件）
+# 实测可达数分钟，可在 Gate 上按门禁上调（见 build_registry）。
+DEFAULT_GATE_TIMEOUT = 300
+
 
 @dataclass(frozen=True)
 class Gate:
@@ -61,6 +65,7 @@ class Gate:
     requires: tuple[str, ...] = ()
     note: str = ""
     optional: bool = False  # 仅供参考的门禁（如远端存活探测），失败不阻断
+    timeout: int = DEFAULT_GATE_TIMEOUT  # 单门禁执行上限（秒），慢门禁按需上调
 
     def missing_tools(self) -> list[str]:
         """缺失的外部工具（缺失则跳过，而不是假装通过）。"""
@@ -125,12 +130,17 @@ def build_registry() -> GateRegistry:
             Gate("lint", (*runner, "lint"), note="ruff check（对应 jobs-lint.yml）"),
             Gate("format", (*runner, "format"), note="ruff format --check（对应 jobs-lint.yml）"),
             Gate("typecheck", (*runner, "typecheck"), note="mypy（对应 jobs-type-check.yml）"),
-            Gate("test", (*runner, "test"), note="pytest（对应 jobs-tests.yml）"),
+            Gate("test", (*runner, "test"), note="pytest（对应 jobs-tests.yml）", timeout=900),
             Gate(
                 "quality-gate", (*runner, "quality-gate", "--full"), note="规则引擎门禁（对应 jobs-quality-gates.yml）"
             ),
             Gate("baseline", (*runner, "baseline", "recompute"), note="基线一致性（对应 doctor-gate）"),
-            Gate("governance-audit", (*runner, "governance-audit"), note="治理审计（对应 jobs-governance-audit.yml）"),
+            Gate(
+                "governance-audit",
+                (*runner, "governance-audit"),
+                note="治理审计（对应 jobs-governance-audit.yml）",
+                timeout=900,
+            ),
             Gate("docs-validate", (*runner, "docs-validate", "full"), note="治理文档校验（对应 docs-governance.yml）"),
             Gate("link-audit", (py, "tools/scripts/link_auditor.py", ".", "--check-all"), note="断链检查"),
             Gate("case-study", (py, "tools/scripts/validate_case_study.py", "--all", "--strict"), note="案例格式"),
@@ -167,8 +177,17 @@ def run_gate(gate: Gate, cwd: Path = REPO_ROOT) -> GateResult:
 
     started = time.monotonic()
     try:
-        completed = subprocess.run(list(gate.command), cwd=cwd, check=False, timeout=300)  # noqa: S603 - 命令为内置常量
+        completed = subprocess.run(list(gate.command), cwd=cwd, check=False, timeout=gate.timeout)  # noqa: S603 - 命令为内置常量
         code = completed.returncode
+    except subprocess.TimeoutExpired:
+        duration = time.monotonic() - started
+        return GateResult(
+            name=gate.name,
+            status=STATUS_FAILED,
+            duration=duration,
+            detail=f"超时（>{gate.timeout}s，已终止）",
+            optional=gate.optional,
+        )
     except OSError as exc:
         return GateResult(
             name=gate.name,

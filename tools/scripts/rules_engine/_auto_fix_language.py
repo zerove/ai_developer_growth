@@ -2,33 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from tools.scripts._common import detect_language as detect_language
 
 
-def detect_language(filepath: Path) -> str | None:
-    """Detect language from file extension.
-
-    Args:
-        filepath: Path to check.
-
-    Returns:
-        Language string or None if unknown.
-    """
-    ext = filepath.suffix.lower()
-    mapping = {
-        ".py": "python",
-        ".js": "javascript",
-        ".jsx": "javascript",
-        ".mjs": "javascript",
-        ".ts": "typescript",
-        ".tsx": "typescript",
-        ".rs": "rust",
-        ".java": "java",
-        ".cs": "csharp",
-        ".cpp": "cpp",
-        ".cc": "cpp",
-        ".cxx": "cpp",
-        ".c": "c",
-        ".go": "go",
-    }
-    return mapping.get(ext)
+# ADR-092: 文件级语言探测唯一实现为 _common.detect_language（52 类映射），
+# 此处保留同名转发供 auto_fix 既有导入面零改动。原 14 条子集已退役，
+# .c 现统一记为 cpp（与 _common 及语言注册表一致）。

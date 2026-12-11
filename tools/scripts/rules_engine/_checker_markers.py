@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tools.scripts._common import detect_language as _common_detect_language
 from tools.scripts._common import walk_files
 from tools.scripts.rules_engine.logger import logger
 
@@ -157,26 +158,12 @@ def _load_context_markers(dirpath: Path) -> dict[str, str]:
 
 
 def _detect_language(filepath: Path) -> str:
-    """Detect language from file extension."""
-    ext = filepath.suffix.lower()
-    mapping = {
-        ".py": "python",
-        ".js": "javascript",
-        ".jsx": "javascript",
-        ".ts": "typescript",
-        ".tsx": "typescript",
-        ".rs": "rust",
-        ".go": "go",
-        ".java": "java",
-        ".cs": "csharp",
-        ".cpp": "cpp",
-        ".cc": "cpp",
-        ".cxx": "cpp",
-        ".c": "c",
-        ".h": "c",
-        ".hpp": "cpp",
-    }
-    return mapping.get(ext, "unknown")
+    """Detect language from file extension (ADR-092: 委托 _common.detect_language).
+
+    返回契约不变: 未知扩展名返回 "unknown"（_common 返回 None）。
+    .c/.h 现统一记为 cpp（原子集记为 c），属 ADR-092 裁定的修正。
+    """
+    return _common_detect_language(filepath) or "unknown"
 
 
 def _discover_target_files(dirpath: Path, languages: list[str] | None) -> list[Path]:

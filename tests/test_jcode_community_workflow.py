@@ -19,6 +19,8 @@ from unittest.mock import patch
 
 import pytest
 
+from tools.scripts.agents import workflow_optimizer as wo_module  # noqa: E402
+
 _SCRIPTS = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
 
 
@@ -39,7 +41,8 @@ def cc():
 
 @pytest.fixture(scope="module")
 def wo():
-    return _load("workflow-optimizer", "jcode_wo")
+    # ADR-090: 实现已迁入包内, 直接导入包内模块
+    return wo_module
 
 
 @pytest.fixture
@@ -325,24 +328,21 @@ class TestWorkflowOptimizerCli:
             patch.object(wo, "get_project_root", return_value=tmp_path),
             patch.object(wo, action, return_value=0) as stub,
             patch.object(sys, "argv", ["prog", action]),
-            pytest.raises(SystemExit) as exc,
         ):
-            wo.main()
-        assert exc.value.code == 0
+            code = wo.main()
+        assert code == 0
         stub.assert_called_once_with()
 
     def test_unknown_action_exits_nonzero(self, wo, capsys) -> None:
         with patch.object(sys, "argv", ["prog", "nope"]):
-            with pytest.raises(SystemExit) as exc:
-                wo.main()
-        assert exc.value.code == 1
+            code = wo.main()
+        assert code == 1
         assert "nope" in capsys.readouterr().out
 
     def test_no_action_exits_nonzero(self, wo) -> None:
         with patch.object(sys, "argv", ["prog"]):
-            with pytest.raises(SystemExit) as exc:
-                wo.main()
-        assert exc.value.code == 1
+            code = wo.main()
+        assert code == 1
 
 
 # ── 与真实文档的一致性 ──────────────────────────────────────────────
@@ -383,11 +383,13 @@ def _declared_actions(md: str) -> list[str]:
 
 
 def _known_actions(module) -> set[str]:
-    """从 main() 源码取出 action_map 的键。"""
+    """从 main() 源码取出 action_map 的键(兼容带类型标注的赋值)。"""
     import ast
 
     tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
     for node in ast.walk(tree):
+        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "action_map":
+            return {k.value for k in node.value.keys}
         if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "action_map":
             return {k.value for k in node.value.keys}
     return set()

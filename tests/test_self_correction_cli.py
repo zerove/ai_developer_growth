@@ -13,7 +13,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -21,19 +20,16 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from tools.scripts.agents import self_correction_loop as scl_module  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 _SCRIPTS = ROOT / ".jcode" / "scripts"
 
 
 @pytest.fixture(scope="module")
 def scl():
-    if str(_SCRIPTS) not in sys.path:
-        sys.path.insert(0, str(_SCRIPTS))
-    spec = importlib.util.spec_from_file_location("jcode_self_correction", _SCRIPTS / "self-correction-loop.py")
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    # ADR-090: 实现已迁入包内, 直接导入包内模块
+    return scl_module
 
 
 def _target(tmp_path: Path) -> str:
@@ -173,10 +169,12 @@ class TestValidateCorrection:
 
 class TestMainDispatch:
     def _run(self, scl, *argv: str) -> int:
+        # ADR-090: main() 正常分派返回退出码; argparse 用法错误仍抛 SystemExit(2)
         with patch.object(sys, "argv", ["self-correction-loop.py", *argv]):
-            with pytest.raises(SystemExit) as exc:
-                scl.main()
-        return exc.value.code or 0
+            try:
+                return scl.main()
+            except SystemExit as exc:
+                return int(exc.code or 0)
 
     def test_no_command_exits(self, scl) -> None:
         assert self._run(scl) == 2

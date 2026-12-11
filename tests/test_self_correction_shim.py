@@ -9,7 +9,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
 import sys
@@ -18,18 +17,15 @@ from unittest.mock import patch
 
 import pytest
 
+from tools.scripts.agents import self_correction_loop as shim_module  # noqa: E402
+
 _SCRIPTS_DIR = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
 _EXAMPLE_SRC = Path(__file__).resolve().parent.parent / "examples" / "self-correction-loop" / "src"
 
 
 def _load_shim():
-    if str(_SCRIPTS_DIR) not in sys.path:
-        sys.path.insert(0, str(_SCRIPTS_DIR))
-    spec = importlib.util.spec_from_file_location("jcode_self_correction", _SCRIPTS_DIR / "self-correction-loop.py")
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    # ADR-090: 实现已迁入包内, 直接导入包内模块
+    return shim_module
 
 
 @pytest.fixture(scope="module")

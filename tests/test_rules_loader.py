@@ -65,11 +65,12 @@ class TestMergeRules:
         assert result["anti_patterns"][0]["severity"] == "critical"
 
     def test_merge_dict_based(self) -> None:
+        # ADR-092: naming_conventions 为 dict 型时不再做 legacy 的 dict 合并，
+        # 保留基线 dict 原样（统一列表类目语义）。期望与引擎单源一致。
         base = {"naming_conventions": {"func": "snake"}}
         custom = {"naming_conventions": {"cls": "Pascal"}}
         result = _merge_rules(base, custom)
-        assert result["naming_conventions"]["func"] == "snake"
-        assert result["naming_conventions"]["cls"] == "Pascal"
+        assert result["naming_conventions"] == {"func": "snake"}
 
     def test_custom_non_dict_item_skipped(self) -> None:
         base = {"anti_patterns": [{"id": "a"}]}

@@ -24,6 +24,7 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-093-git-changed-files-single-source|ADR-093]] | 增量变更文件获取唯一实现，`_common.git_changed_files` 为真源 | ✅ 已接受 | 2026-12-11 |
 | [[ADR-092-rule-loading-single-source|ADR-092]] | 规则加载唯一实现，引擎为真源、合并语义单源、文件级语言探测单源 | ✅ 已接受 | 2026-12-11 |
 | [[ADR-091-gate-entry-single-source|ADR-091]] | 门禁入口单源化，编排唯一、判定降为被调用库、阈值与基线各一处真源 | ✅ 已接受 | 2026-12-11 |
 | [[ADR-090-jcode-scripts-into-package|ADR-090]] | `.jcode/scripts` 游离层迁入包内，入口保留转发壳 | ✅ 已接受 | 2026-12-11 |

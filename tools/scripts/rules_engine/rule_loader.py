@@ -573,27 +573,48 @@ def _load_single_custom_file(rule_file: Path, custom: dict[str, Any]) -> None:
 def _merge_rules(base: dict[str, Any], custom: dict[str, Any]) -> dict[str, Any]:
     """Merge custom rules into base rules. Custom overrides by ID.
 
-    Supports two modes:
-    - Full replacement: custom rule with same ID replaces the entire base rule
-    - Severity override: custom rule with severity_override only changes severity
+    ADR-092 合并语义单源（超集）：
+    - anti_patterns / naming_conventions / complexity（list 类目）走统一的
+      按 ID 合并：custom 同 ID 且仅含 severity_override 时仅改 severity，
+      否则整条替换，新 ID 追加；
+    - naming / thresholds 若 custom 为 dict 则 dict 更新（custom 覆盖）；
+      naming 若为 list 则同样走 list 类目合并。
+    原 legacy rules_loader 的 update() 原地合并语义已废弃（整条替换胜出），
+    且本函数不修改入参（返回新 dict，条目引用语义同 _common.merge_anti_patterns）。
     """
     merged = dict(base)
 
-    # Merge anti_patterns
-    merged["anti_patterns"] = _merge_anti_patterns(
-        merged.get("anti_patterns", []),
-        custom.get("anti_patterns", []),
-    )
+    for category in ("anti_patterns", "naming_conventions", "complexity"):
+        custom_items = custom.get(category)
+        if isinstance(custom_items, list) and custom_items:
+            merged[category] = _merge_anti_patterns(
+                [item for item in (merged.get(category) or []) if isinstance(item, dict)],
+                [item for item in custom_items if isinstance(item, dict)],
+            )
+        elif custom_items and category not in merged:
+            # custom 为 dict 型同名段（如历史 naming_conventions dict 形状）:
+            # 保留 custom 原样, 不做 list 合并
+            merged[category] = custom_items
 
-    # Merge naming
-    if custom.get("naming"):
-        merged.setdefault("naming", {}).update(custom["naming"])
+    _merge_dict_or_list_section(merged, custom, "naming")
 
-    # Merge thresholds
     if custom.get("thresholds"):
-        merged.setdefault("thresholds", {}).update(custom["thresholds"])
+        thresholds = custom["thresholds"]
+        if isinstance(thresholds, dict):
+            merged.setdefault("thresholds", {}).update(thresholds)
 
     return merged
+
+
+def _merge_dict_or_list_section(merged: dict[str, Any], custom: dict[str, Any], key: str) -> None:
+    """合并 naming 段：custom 为 list 走按 ID 合并，dict 走 dict 更新。"""
+    custom_value = custom.get(key)
+    if not custom_value:
+        return
+    if isinstance(custom_value, list):
+        merged[key] = _merge_anti_patterns(list(merged.get(key) or []), list(custom_value))
+    elif isinstance(custom_value, dict):
+        merged.setdefault(key, {}).update(custom_value)
 
 
 # ──────────────────────────────────────────────────────────

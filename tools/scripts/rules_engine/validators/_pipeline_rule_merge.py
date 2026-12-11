@@ -6,11 +6,9 @@ from pathlib import Path
 from typing import Any
 
 from tools.scripts._common import (
-    merge_anti_patterns as _merge_anti_patterns,
-)
-from tools.scripts._common import (
     superseded_rule_ids as _superseded_rule_ids,
 )
+from tools.scripts.rules_engine.rule_loader import _merge_rules as _merge_rules
 
 
 def _is_rule_excluded(pattern_def: dict[str, Any], filename: str, filepath: str) -> bool:
@@ -24,32 +22,16 @@ def _is_rule_excluded(pattern_def: dict[str, Any], filename: str, filepath: str)
 
 
 def _merge_common_rules(base: dict[str, Any], common: dict[str, Any]) -> dict[str, Any]:
-    """Merge common rules into base, dropping rules the base supersedes."""
-    base_patterns = base.get("anti_patterns", [])
-    superseded = _superseded_rule_ids(base_patterns)
-    if not superseded:
-        return _merge_rules(base, common)
-    filtered = dict(common)
-    filtered["anti_patterns"] = [
-        pattern for pattern in common.get("anti_patterns", []) if pattern.get("id") not in superseded
-    ]
-    return _merge_rules(base, filtered)
+    """Merge common rules into base, dropping rules the base supersedes.
+
+    ADR-092: 委托引擎 rule_loader._merge_common_rules 单源实现；
+    本模块仅保留 _is_rule_excluded 与公开名转发。
+    """
+    from tools.scripts.rules_engine.rule_loader import _merge_common_rules as _engine_merge_common
+
+    return _engine_merge_common(base, common)
 
 
-def _merge_rules(base: dict[str, Any], custom: dict[str, Any]) -> dict[str, Any]:
-    """Merge custom rules into base rules."""
-    merged = dict(base)
-
-    if custom.get("anti_patterns"):
-        merged["anti_patterns"] = _merge_anti_patterns(merged.get("anti_patterns", []), custom["anti_patterns"])
-
-    _merge_dict_section(merged, custom, "naming")
-    _merge_dict_section(merged, custom, "thresholds")
-
-    return merged
-
-
-def _merge_dict_section(merged: dict[str, Any], custom: dict[str, Any], key: str) -> None:
-    """合并 dict 段 (naming/thresholds)."""
-    if custom.get(key):
-        merged.setdefault(key, {}).update(custom[key])
+# ADR-092: _merge_rules 别名引擎实现导入于模块头（见上方 import），
+# _superseded_rule_ids 保留转发供既有导入面。
+__all__ = ["_is_rule_excluded", "_merge_common_rules", "_merge_rules", "_superseded_rule_ids"]

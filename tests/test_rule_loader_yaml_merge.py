@@ -203,16 +203,15 @@ anti_patterns:
         assert "lang-001" in ids
 
     def test_yaml_non_dict_returns_default(self, framework_with_common: Path) -> None:
-        """YAML 是 list (非 dict) → {} (类型兜底), 然后 _merge_rules 加入 anti_patterns: []。
+        """YAML 是 list (非 dict) → {} (类型兜底), 然后 _merge_rules 不补键。
 
-        实际行为: _try_load_yaml line 210 `result = data if isinstance(data, dict) else {}`,
-        然后 _merge_rules 调用 _merge_anti_patterns (空 + 空 = 空 list)。
-        最终返回 {'anti_patterns': []} (不是 {})。
+        ADR-092 后 _merge_rules 无 custom anti_patterns 时不注入空列表键,
+        结果为 {} (而非旧语义的 {'anti_patterns': []})。
         """
         rule_path = framework_with_common / "rules.yml"
         rule_path.write_text("- only\n- items\n")
         result = _try_load_yaml(rule_path, framework_dir=framework_with_common)
-        assert result == {"anti_patterns": []}
+        assert result == {}
 
 
 class TestMergeRules:

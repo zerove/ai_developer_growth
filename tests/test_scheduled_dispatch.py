@@ -2,17 +2,11 @@
 
 from __future__ import annotations
 
-import importlib.util
-from pathlib import Path
 from time import localtime, mktime, strptime, struct_time
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
-_spec = importlib.util.spec_from_file_location("scheduled_dispatch", ROOT / ".jcode/scripts/scheduled_dispatch.py")
-assert _spec and _spec.loader
-sd = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(sd)
+from tools.scripts.agents import scheduled_dispatch as sd  # noqa: E402
 
 
 def _ts(minute: int, hour: int) -> struct_time:

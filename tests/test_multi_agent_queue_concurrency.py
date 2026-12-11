@@ -6,40 +6,29 @@ ADR-075（原子写）。用子进程验证真正的**跨进程**锁，而非仅
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from tools.scripts.agents import multi_agent_orch as orch_module  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = REPO_ROOT / ".jcode" / "scripts" / "multi-agent-orch.py"
-
-
-def _load_module():
-    spec = importlib.util.spec_from_file_location("multi_agent_orch_skill", SCRIPT)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-_ORCH = _load_module()
+SCRIPT = REPO_ROOT / "tools" / "scripts" / "agents" / "multi_agent_orch.py"
 
 
 def _append_in_subprocess(queue_path: Path, task_id: str) -> None:
     """在独立子进程里调用 `_append_task`，验证跨进程文件锁。"""
     code = (
-        "import importlib.util, sys\n"
+        "import sys\n"
         "from pathlib import Path\n"
-        "spec = importlib.util.spec_from_file_location('m', sys.argv[1])\n"
-        "m = importlib.util.module_from_spec(spec)\n"
-        "spec.loader.exec_module(m)\n"
-        "m._append_task(Path(sys.argv[2]), {'task_id': sys.argv[3]})\n"
+        "sys.path.insert(0, sys.argv[4])\n"
+        "from tools.scripts.agents.multi_agent_orch import _append_task\n"
+        "_append_task(Path(sys.argv[2]), {'task_id': sys.argv[3]})\n"
     )
     subprocess.run(
-        [sys.executable, "-c", code, str(SCRIPT), str(queue_path), task_id],
+        [sys.executable, "-c", code, str(SCRIPT), str(queue_path), task_id, str(REPO_ROOT)],
         check=True,
         cwd=REPO_ROOT,
         capture_output=True,
@@ -64,8 +53,8 @@ def test_cross_process_concurrent_append_no_lost_updates(tmp_path: Path) -> None
 
 def test_append_read_modify_write_keeps_existing(tmp_path: Path) -> None:
     queue = tmp_path / "queue.json"
-    _ORCH._append_task(queue, {"task_id": "a"})
-    _ORCH._append_task(queue, {"task_id": "b"})
+    orch_module._append_task(queue, {"task_id": "a"})
+    orch_module._append_task(queue, {"task_id": "b"})
     data = json.loads(queue.read_text(encoding="utf-8"))
     assert [t["task_id"] for t in data["tasks"]] == ["a", "b"]
     assert queue.read_text(encoding="utf-8").endswith("\n")
@@ -77,7 +66,7 @@ def test_corrupt_queue_not_swallowed_and_not_clobbered(tmp_path: Path) -> None:
     queue.write_text("{ not json", encoding="utf-8")
     before = queue.read_text(encoding="utf-8")
     try:
-        _ORCH._append_task(queue, {"task_id": "x"})
+        orch_module._append_task(queue, {"task_id": "x"})
     except (json.JSONDecodeError, ValueError):
         pass
     else:  # pragma: no cover

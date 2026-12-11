@@ -15,7 +15,6 @@ hooks.json 里 5 条 `0 9 * * 1`（每周一）实际每天触发、2 条 `0 9 1
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import sys
 import time
@@ -27,20 +26,15 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import acquire_repo_read_lock  # noqa: E402
 
+from tools.scripts.agents import scheduled_dispatch as _sd  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-_SCRIPTS = ROOT / ".jcode" / "scripts"
 
 
 @pytest.fixture
 def sd(tmp_path: Path):
-    if str(_SCRIPTS) not in sys.path:
-        sys.path.insert(0, str(_SCRIPTS))
-    spec = importlib.util.spec_from_file_location("jcode_sched_dispatch", _SCRIPTS / "scheduled_dispatch.py")
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    mod.STATE = tmp_path / ".scheduled-last-run.json"  # 绝不能写真实状态文件
-    return mod
+    _sd.STATE = tmp_path / ".scheduled-last-run.json"  # 绝不能写真实状态文件
+    return _sd
 
 
 def at(mo: int, day: int, hour: int, minute: int = 0) -> time.struct_time:

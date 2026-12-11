@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import acquire_repo_read_lock  # noqa: E402
 
 from tools.scripts.agents import knowledge_curator as kc_module  # noqa: E402
+from tools.scripts.agents import multi_agent_orch as mao_module  # noqa: E402
 
 _SCRIPTS = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
 
@@ -47,7 +48,8 @@ def kc():
 
 @pytest.fixture(scope="module")
 def mao():
-    return _load("multi-agent-orch", "jcode_multi_agent_orch")
+    # ADR-090: 实现已迁入包内, 测试直接导入包内模块
+    return mao_module
 
 
 # ── knowledge-curator ────────────────────────────────────────────────
@@ -142,42 +144,33 @@ class TestKnowledgeCuratorCli:
 class TestMultiAgentOrch:
     def test_rejects_unknown_mode(self, mao) -> None:
         """action='run' 曾被 hooks.json 声明，但脚本只认 waterfall/fanout。"""
-        with patch.object(sys, "argv", ["multi-agent-orch.py", "run", "req"]):
-            with pytest.raises(SystemExit) as exc:
-                mao.main()
-        assert exc.value.code == 1
+        assert mao.main(["run", "req"]) == 1
 
     def test_rejects_missing_request(self, mao) -> None:
-        with patch.object(sys, "argv", ["multi-agent-orch.py", "fanout"]):
-            with pytest.raises(SystemExit) as exc:
-                mao.main()
-        assert exc.value.code == 1
+        assert mao.main(["fanout"]) == 1
 
     def test_fanout_dispatches_to_run_fan_out(self, mao) -> None:
         demo = MagicMock()
         with patch.object(mao, "_load_orch", return_value=demo):
-            with patch.object(sys, "argv", ["multi-agent-orch.py", "fanout", "设计评审需求"]):
-                mao.main()
+            assert mao.main(["fanout", "设计评审需求"]) == 0
         demo.run_fan_out.assert_called_once_with("设计评审需求")
         demo.run_waterfall.assert_not_called()
 
     def test_waterfall_dispatches_to_run_waterfall(self, mao) -> None:
         demo = MagicMock()
         with patch.object(mao, "_load_orch", return_value=demo):
-            with patch.object(sys, "argv", ["multi-agent-orch.py", "waterfall", "重构需求"]):
-                mao.main()
+            assert mao.main(["waterfall", "重构需求"]) == 0
         demo.run_waterfall.assert_called_once_with("重构需求")
         demo.run_fan_out.assert_not_called()
 
     def test_multi_word_request_is_joined(self, mao) -> None:
         demo = MagicMock()
         with patch.object(mao, "_load_orch", return_value=demo):
-            with patch.object(sys, "argv", ["multi-agent-orch.py", "fanout", "评审", "当前分支"]):
-                mao.main()
+            assert mao.main(["fanout", "评审", "当前分支"]) == 0
         demo.run_fan_out.assert_called_once_with("评审 当前分支")
 
-    def test_uses_example_package_as_source(self, mao) -> None:
-        """实现必须来自 examples/multi-agent-orch，而非自带一份。"""
+    def test_uses_example_package_as_engine_source(self, mao) -> None:
+        """编排引擎仍来自 examples/multi-agent-orch mock 包 (生产实现已入包)。"""
         assert mao.EXAMPLE.name == "multi-agent-orch"
         assert mao.EXAMPLE.parent.name == "examples"
         assert (mao.EXAMPLE / "multi_agent_orch" / "demo.py").exists()

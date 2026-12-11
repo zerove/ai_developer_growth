@@ -3,7 +3,7 @@
 
 核心功能:
 - 基于配置的门禁规则评估
-- 基线对比 (新增/消失/恶化)
+- 基线对比 (新增/已修复计数差)
 - 例外管理 (申请/审批/过期)
 - 多门禁模式 (PR/Release/Deploy)
 - SARIF/JSON 输出
@@ -28,6 +28,7 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
     import _bootstrap  # type: ignore[no-redef]  # noqa: F401
 
 
+from tools.scripts._common import get_project_root  # noqa: E402
 from tools.scripts.config import (  # noqa: E402
     BaselineConfig,
     ExceptionRule,
@@ -36,6 +37,7 @@ from tools.scripts.config import (  # noqa: E402
     SeverityLevel,
     get_config,
 )
+from tools.scripts.hooks.baseline import _issue_key  # noqa: E402
 from tools.scripts.rules_engine.models import CheckResult, Issue, Severity  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -121,256 +123,120 @@ class QualityGateReport:
         }
 
 
+class BaselineError(Exception):
+    """基线文件为退役旧格式时抛出（ADR-091）。"""
+
+
 class BaselineManager:
-    """基线管理器"""
+    """基线管理器（计数模型，ADR-091 收敛至棘轮基线 schema）。
+
+    基线格式与 tools/scripts/hooks/baseline.py 的棘轮基线共用同一模型：
+    {"version": "1.0", "files": {路径: {问题键: 计数}}}。问题键采用棘轮侧
+    _issue_key（类型 + 归一化消息），容忍行号漂移；比较以计数差为准：
+    当前计数超过基线的部分计为新增（含计数上升），基线中多出的计为已修复。
+    """
 
     def __init__(self, config: BaselineConfig | None = None):
-        self.config = config or get_config().baseline
+        self.config = config or BaselineConfig()
         self.baseline_path = Path(self.config.path)
+        self._baseline_cache: dict[str, Any] = {"files": {}}
 
-    def load_baseline(self) -> dict[str, Any]:
-        """加载基线文件"""
-        if not self.baseline_path.exists():
-            return {}
-        try:
-            with open(self.baseline_path) as f:
-                data: dict[str, Any] = json.load(f)
-                return data
-        except Exception as e:
-            logger.warning(f"Failed to load baseline: {e}")
-            return {}
+    def _current_index(self, results: list[CheckResult]) -> dict[str, dict[str, list[dict[str, Any]]]]:
+        """展开 CheckResult 的 issues，按文件归集为问题键 -> 明细列表（计数 = 列表长度）。"""
+        index: dict[str, dict[str, list[dict[str, Any]]]] = {}
+        for r in results:
+            for issue in r.issues:
+                key = _issue_key({"type": issue.rule_id, "message": issue.message})
+                index.setdefault(issue.file, {}).setdefault(key, []).append(
+                    {
+                        "rule_id": issue.rule_id,
+                        "line": issue.line,
+                        "col": issue.column,
+                        "severity": issue.severity,
+                        "message": issue.message,
+                    }
+                )
+        return index
 
-    def save_baseline(self, data: dict[str, Any]) -> None:
-        """保存基线文件"""
-        self.baseline_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.baseline_path, "w") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+    def _to_counts(self, index: dict[str, dict[str, list[dict[str, Any]]]]) -> dict[str, dict[str, int]]:
+        """明细索引转计数模型（基线文件格式）。"""
+        return {f: {k: len(v) for k, v in per_file.items()} for f, per_file in index.items()}
 
-    def update_baseline(self, results: list[CheckResult]) -> dict[str, Any]:
-        """从检查结果更新基线"""
-        baseline: dict[str, Any] = {
-            "version": 1,
-            "updated_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
-            "files": {},
+    def load_baseline(self, path: str | Path | None = None) -> dict[str, Any]:
+        """加载基线（棘轮计数 schema）；缺省读配置路径，旧明细格式显式报错。"""
+        p = Path(path) if path is not None else self.baseline_path
+        if not p.exists():
+            logger.warning("基线文件不存在: %s", p)
+            return {"version": "1.0", "files": {}}
+        data = json.loads(p.read_text(encoding="utf-8"))
+        for f, per_file in data.get("files", {}).items():
+            for k, v in per_file.items():
+                if not isinstance(v, int):
+                    raise BaselineError(
+                        f"基线 {p} 中 {f}#{k} 为旧明细格式 (ADR-091 已退役)，"
+                        "请运行 baseline recompute 以棘轮计数 schema 重生成"
+                    )
+        self._baseline_cache = data
+        return data
+
+    def save_baseline(self, baseline: dict[str, Any], path: str | Path | None = None) -> None:
+        """保存基线为棘轮计数 schema（缺省写配置路径；写入前剔除空文件与零计数）。"""
+        files = {
+            f: {k: c for k, c in per_file.items() if c > 0}
+            for f, per_file in baseline.get("files", {}).items()
+            if any(c > 0 for c in per_file.values())
         }
+        p = Path(path) if path is not None else self.baseline_path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(
+            json.dumps({"version": "1.0", "files": files}, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        self._baseline_cache = {"version": "1.0", "files": files}
 
-        for result in results:
-            if result.file not in baseline["files"]:
-                baseline["files"][result.file] = {}
+    def get_baseline(self) -> dict[str, Any]:
+        """取当前缓存基线（未加载时读配置路径）。"""
+        if not self._baseline_cache.get("files"):
+            return self.load_baseline(self.baseline_path)
+        return self._baseline_cache
 
-            for issue in result.issues:
-                rule_key = f"{issue.rule_id}:{issue.line}:{issue.column}"
-                baseline["files"][result.file][rule_key] = {
-                    "rule_id": issue.rule_id,
-                    "line": issue.line,
-                    "column": issue.column,
-                    "severity": issue.severity,
-                    "message": issue.message,
-                }
-
-        self.save_baseline(baseline)
+    def update_baseline(self, issues: list[CheckResult]) -> dict[str, Any]:
+        """由检查结果生成计数基线并落盘（实现 _ensure_baseline 的回调契约）。"""
+        baseline = {"version": "1.0", "files": self._to_counts(self._current_index(issues))}
+        self.save_baseline(baseline, self.baseline_path)
         return baseline
 
-    def _init_comparison(self) -> dict[str, Any]:
-        """初始化 comparison dict 与 summary.
-
-        V2.18 P3-4 拆分: 从 compare_with_baseline (C=14) 抽出.
-        """
+    def compare_with_baseline(
+        self, current_issues: list[CheckResult], baseline: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """计数差比较：当前超出基线的明细计为新增，基线多出的计为已修复。"""
+        if baseline is None:
+            baseline = self.get_baseline()
+        base_files: dict[str, Any] = baseline.get("files", {})
+        current = self._current_index(current_issues)
+        new_issues: list[dict[str, Any]] = []
+        fixed_count = 0
+        unchanged_count = 0
+        for f, per_key in current.items():
+            base_per_key: dict[str, int] = base_files.get(f, {})
+            for k, details in per_key.items():
+                base_count = base_per_key.get(k, 0)
+                unchanged_count += min(len(details), base_count)
+                new_issues.extend(details[base_count:])
+        for f, per_key in base_files.items():
+            current_per_key = current.get(f, {})
+            for k, base_count in per_key.items():
+                fixed_count += max(0, base_count - len(current_per_key.get(k, [])))
         return {
-            "new": [],
-            "fixed": [],
-            "worsened": [],
-            "improved": [],
-            "unchanged": [],
+            "new": new_issues,
+            "fixed_count": fixed_count,
+            "unchanged_count": unchanged_count,
             "summary": {
-                "total_current": 0,
-                "total_baseline": 0,
-                "new_count": 0,
-                "fixed_count": 0,
-                "worsened_count": 0,
-                "improved_count": 0,
+                "new_count": len(new_issues),
+                "fixed_count": fixed_count,
+                "unchanged_count": unchanged_count,
             },
         }
-
-    def _build_current_index(
-        self,
-        current_results: list[CheckResult],
-        comparison: dict[str, Any],
-    ) -> dict[str, dict[str, dict[str, Any]]]:
-        """构建当前结果的文件 → rule_key → issue 索引.
-
-        V2.18 P3-4 拆分: 从 compare_with_baseline (C=14) 抽出.
-        返回索引, 同步累加 total_current 计数.
-        """
-        current_files: dict[str, dict[str, dict[str, Any]]] = {}
-        for result in current_results:
-            if result.file not in current_files:
-                current_files[result.file] = {}
-            for issue in result.issues:
-                rule_key = f"{issue.rule_id}:{issue.line}:{issue.column}"
-                current_files[result.file][rule_key] = {
-                    "rule_id": issue.rule_id,
-                    "line": issue.line,
-                    "column": issue.column,
-                    "severity": issue.severity,  # Already a string
-                    "message": issue.message,
-                }
-                comparison["summary"]["total_current"] += 1
-        return current_files
-
-    def _classify_severity_change(
-        self,
-        comparison: dict[str, Any],
-        file_path: str,
-        current_issue: dict[str, Any],
-        baseline_issue: dict[str, Any],
-    ) -> None:
-        """分类严重性变化: worsened / improved / unchanged.
-
-        V2.18 P3-4 拆分: 从 compare_with_baseline (C=14) 抽出.
-        写入 comparison 列表并累加对应 count.
-        """
-        # 双 schema 防御: 棘轮基线 (schema B) 的条目是 int 计数而非 dict,
-        # 下标访问会 TypeError; 非 dict 条目直接跳过, 不产生虚假 delta。
-        if not isinstance(baseline_issue, dict):
-            return
-        severity_order = {"info": 0, "warning": 1, "error": 2}
-        current_sev = current_issue["severity"]
-        baseline_sev = baseline_issue["severity"]
-        current_rank = severity_order.get(current_sev, 0)
-        baseline_rank = severity_order.get(baseline_sev, 0)
-
-        entry = {
-            "file": file_path,
-            "rule_id": current_issue["rule_id"],
-            "line": current_issue["line"],
-        }
-
-        if current_rank > baseline_rank:
-            entry_with_sev = {
-                **entry,
-                "old_severity": baseline_sev,
-                "new_severity": current_sev,
-            }
-            comparison["worsened"].append(entry_with_sev)
-            comparison["summary"]["worsened_count"] += 1
-        elif current_rank < baseline_rank:
-            entry_with_sev = {
-                **entry,
-                "old_severity": baseline_sev,
-                "new_severity": current_sev,
-            }
-            comparison["improved"].append(entry_with_sev)
-            comparison["summary"]["improved_count"] += 1
-        else:
-            comparison["unchanged"].append({**entry, "severity": current_sev})
-
-    def _find_fixed_issues(
-        self,
-        baseline_files: dict[str, dict[str, dict[str, Any]]],
-        current_files: dict[str, dict[str, dict[str, Any]]],
-        comparison: dict[str, Any],
-    ) -> None:
-        """查找已修复的违规: 在基线中但不在当前结果.
-
-        V2.18 P3-4 拆分: 从 compare_with_baseline (C=14) 抽出.
-        """
-        for file_path, file_issues in baseline_files.items():
-            current_file_issues = current_files.get(file_path, {})
-            for rule_key, baseline_issue in file_issues.items():
-                # 双 schema 防御: schema B (int 计数) 条目无 rule_id/line/severity,
-                # 下标访问会 TypeError; 非 dict 条目跳过, 不虚构 "已修复" delta。
-                if not isinstance(baseline_issue, dict):
-                    continue
-                if rule_key not in current_file_issues:
-                    comparison["fixed"].append(
-                        {
-                            "file": file_path,
-                            "rule_id": baseline_issue["rule_id"],
-                            "line": baseline_issue["line"],
-                            "severity": baseline_issue["severity"],
-                        }
-                    )
-                    comparison["summary"]["fixed_count"] += 1
-
-    def compare_with_baseline(
-        self,
-        current_results: list[CheckResult],
-        baseline: dict[str, Any] | None = None,
-    ) -> dict[str, Any]:
-        """对比当前结果与基线 (orchestrator).
-
-        返回:
-        - new: 新增的违规
-        - fixed: 已修复的违规
-        - worsened: 严重性升级的违规
-        - improved: 严重性降级的违规
-        - unchanged: 未变化的违规
-
-        V2.18 P3-4 拆分: 从 C=14 / 130+ 行主函数拆出 4 个 helper.
-        主函数仅负责: 加载基线 → 初始化 → 构建索引 → 逐 file 对比 → 找 fixed.
-
-        V2.20 P4-5 拆分: 进一步抽 _classify_current_issue 收口 per-rule 判定,
-        减少嵌套 for/if.
-        """
-        baseline = baseline or self.load_baseline()
-        baseline_files: dict[str, dict[str, dict[str, Any]]] = baseline.get("files", {})
-
-        comparison = self._init_comparison()
-        current_files = self._build_current_index(current_results, comparison)
-
-        comparison["summary"]["total_baseline"] = sum(len(issues) for issues in baseline_files.values())
-
-        for file_path, file_issues in current_files.items():
-            baseline_file_issues = baseline_files.get(file_path, {})
-            for rule_key, current_issue in file_issues.items():
-                self._classify_current_issue(
-                    comparison,
-                    file_path,
-                    rule_key,
-                    current_issue,
-                    baseline_file_issues,
-                )
-
-        self._find_fixed_issues(baseline_files, current_files, comparison)
-
-        return comparison
-
-    def _classify_current_issue(
-        self,
-        comparison: dict[str, Any],
-        file_path: str,
-        rule_key: str,
-        current_issue: dict[str, Any],
-        baseline_file_issues: dict[str, dict[str, Any]],
-    ) -> None:
-        """对单个当前 issue 分类 (existing → severity change / new → append).
-
-        Args:
-            comparison: 总 comparison dict (in-place 修改)
-            file_path: 文件路径
-            rule_key: 规则键
-            current_issue: 当前 issue dict
-            baseline_file_issues: 基线 file issues dict
-        """
-        if rule_key in baseline_file_issues:
-            self._classify_severity_change(
-                comparison,
-                file_path,
-                current_issue,
-                baseline_file_issues[rule_key],
-            )
-            return
-        comparison["new"].append(
-            {
-                "file": file_path,
-                "rule_id": current_issue["rule_id"],
-                "line": current_issue["line"],
-                "severity": current_issue["severity"],
-                "message": current_issue["message"],
-            }
-        )
-        comparison["summary"]["new_count"] += 1
 
 
 class ExceptionManager:
@@ -680,24 +546,6 @@ class QualityGateEngine:
                 return None
         return None
 
-    def _gate_no_worsened(
-        self,
-        gate_name: str,
-        baseline_comparison: dict[str, Any] | None,
-    ) -> GateResult | None:
-        """Gate 6: 基线恶化检查. 关闭时返回 None."""
-        if not self.config.baseline.fail_on_worsened or not baseline_comparison:
-            return None
-        worsened = baseline_comparison.get("worsened", [])
-        return GateResult(
-            gate_name=gate_name,
-            passed=len(worsened) == 0,
-            rule_id="gate.no-worsened",
-            message=f"严重性恶化: {len(worsened)} 个" if worsened else "无恶化",
-            details={"worsened": worsened},
-            severity=SeverityLevel.ERROR,
-        )
-
     def _gate_current_issues(
         self,
         gate_name: str,
@@ -756,7 +604,7 @@ class QualityGateEngine:
         if self.config.baseline.enabled:
             baseline_comparison = self.baseline_manager.compare_with_baseline(filtered_results, baseline)
 
-        # 评估 7 项规则
+        # 评估 6 项规则
         gate_results: list[GateResult] = []
         gate_evaluators: list[Callable[[], GateResult | None]] = [
             lambda: self._gate_zero_new_errors(gate_name, gate_config, baseline_comparison),
@@ -764,7 +612,6 @@ class QualityGateEngine:
             lambda: self._gate_max_new_errors(gate_name, gate_config, baseline_comparison),
             lambda: self._gate_max_new_warnings(gate_name, gate_config, baseline_comparison),
             lambda: self._gate_min_coverage(gate_name, gate_config),
-            lambda: self._gate_no_worsened(gate_name, baseline_comparison),
             lambda: self._gate_current_issues(gate_name, filtered_results),
         ]
         for gate_fn in gate_evaluators:

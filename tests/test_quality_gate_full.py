@@ -2,7 +2,7 @@
 
 覆盖:
 - GateResult / QualityGateReport 的 to_dict / to_sarif
-- BaselineManager: load/save/update/compare 全语义(新增/修复/恶化/改善/不变)
+- BaselineManager: load/save/update/compare 计数语义(新增/已修复/不变)
 - ExceptionManager: add/remove/get_active/is_excepted/apply_exceptions(含过期)
 - QualityGateEngine.evaluate: 各门禁规则分支
 """
@@ -22,7 +22,9 @@ from tools.scripts.config.models import (
     QualityGateConfig,
     SeverityLevel,
 )
+from tools.scripts.hooks.baseline import _issue_key
 from tools.scripts.quality_gate import (
+    BaselineError,
     BaselineManager,
     ExceptionManager,
     GateResult,
@@ -82,23 +84,28 @@ class TestGateReportSerialization:
 
 class TestBaselineManager:
     def test_load_missing_returns_empty(self, tmp_path: Path) -> None:
-        assert make_manager(tmp_path).load_baseline() == {}
+        assert make_manager(tmp_path).load_baseline() == {"version": "1.0", "files": {}}
 
-    def test_load_corrupt_returns_empty(self, tmp_path: Path) -> None:
+    def test_load_corrupt_raises(self, tmp_path: Path) -> None:
+        # ADR-091: 损坏基线显式报错（json 解析异常上抛），不再静默回退空基线
         m = make_manager(tmp_path)
         m.baseline_path.write_text("{not json")
-        assert m.load_baseline() == {}
+        with pytest.raises(json.JSONDecodeError):
+            m.load_baseline()
 
     def test_save_and_load_roundtrip(self, tmp_path: Path) -> None:
         m = make_manager(tmp_path)
-        m.save_baseline({"version": 1, "files": {}})
-        assert json.loads(m.baseline_path.read_text())["version"] == 1
+        m.save_baseline({"version": 1, "files": {"a.py": {"R1": 2}}})
+        data = json.loads(m.baseline_path.read_text())
+        assert data["version"] == "1.0"
+        assert data["files"] == {"a.py": {"R1": 2}}
+        assert m.load_baseline()["files"] == {"a.py": {"R1": 2}}
 
     def test_update_baseline_from_results(self, tmp_path: Path) -> None:
         m = make_manager(tmp_path)
         baseline = m.update_baseline([make_result()])
-        keys = list(baseline["files"]["a.py"].keys())
-        assert keys == ["R1:1:0"]
+        key = _issue_key({"type": "R1", "message": "msg"})
+        assert baseline["files"] == {"a.py": {key: 1}}
 
     def test_compare_new_issue(self, tmp_path: Path) -> None:
         m = make_manager(tmp_path)
@@ -117,19 +124,16 @@ class TestBaselineManager:
         m = make_manager(tmp_path)
         m.update_baseline([make_result(severity="error")])
         cmp = m.compare_with_baseline([make_result(severity="error")])
-        assert len(cmp["unchanged"]) == 1
+        assert cmp["unchanged_count"] == 1
+        assert cmp["new"] == []
 
-    def test_compare_worsened(self, tmp_path: Path) -> None:
+    def test_severity_change_same_key_same_count_is_unchanged(self, tmp_path: Path) -> None:
+        # ADR-091: 计数模型无严重性维度，同键同量即不变（恶化/改善维度已删除）
         m = make_manager(tmp_path)
         m.update_baseline([make_result(severity="info")])
         cmp = m.compare_with_baseline([make_result(severity="error")])
-        assert cmp["summary"]["worsened_count"] == 1
-
-    def test_compare_improved(self, tmp_path: Path) -> None:
-        m = make_manager(tmp_path)
-        m.update_baseline([make_result(severity="error")])
-        cmp = m.compare_with_baseline([make_result(severity="info")])
-        assert cmp["summary"]["improved_count"] == 1
+        assert cmp["summary"]["unchanged_count"] == 1
+        assert cmp["summary"]["new_count"] == 0
 
     def test_compare_empty_baseline(self, tmp_path: Path) -> None:
         """无基线文件时 compare 直接按空基线处理。"""
@@ -196,7 +200,7 @@ def make_engine(
     from tools.scripts.config import get_config as _orig  # noqa: F401  仅示意
 
     gov = GovernanceConfig()
-    gov.baseline = BaselineConfig(enabled=baseline_enabled, path=str(tmp_path / "baseline.json"), fail_on_worsened=True)
+    gov.baseline = BaselineConfig(enabled=baseline_enabled, path=str(tmp_path / "baseline.json"))
     if gate_overrides:
         gov.quality_gates["default"] = QualityGateConfig(name="default", **gate_overrides)
     engine = QualityGateEngine(gov)
@@ -236,12 +240,16 @@ class TestQualityGateEngineEvaluate:
         report = engine.evaluate([make_result(severity="warning")], baseline=base)
         assert all(r.rule_id != "gate.zero-new-warnings" for r in report.results)
 
-    def test_worsened_fails_when_configured(self, tmp_path: Path) -> None:
+    def test_count_increase_is_new_and_fails_zero_gate(self, tmp_path: Path) -> None:
+        # ADR-091: 计数模型下同键计数上升即新增（旧 gate.no-worsened 已删除）
         engine = make_engine(tmp_path, baseline_enabled=True)
-        base = engine.baseline_manager.update_baseline([make_result(severity="info")])
-        report = engine.evaluate([make_result(severity="error")], baseline=base)
-        worsened = [r for r in report.results if r.rule_id == "gate.no-worsened"]
-        assert worsened[0].passed is False
+        base = engine.baseline_manager.update_baseline([make_result(severity="warning")])
+        one = make_result(severity="error")
+        two_same_key = CheckResult(file="a.py", issues=[one.issues[0], one.issues[0]])
+        report = engine.evaluate([two_same_key], baseline=base)
+        assert all(r.rule_id != "gate.no-worsened" for r in report.results)
+        zero_err = [r for r in report.results if r.rule_id == "gate.zero-new-errors"]
+        assert zero_err[0].passed is False
 
     def test_coverage_meets_threshold_passes(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         engine = make_engine(tmp_path, {"min_coverage_overall": 80.0})

@@ -153,7 +153,6 @@ _KNOWN_COMPOUND_KEYS = {
     "update_on_success",
     "compare_against",
     "fail_on_new",
-    "fail_on_worsened",
     "require_zero_new_errors",
     "require_zero_new_warnings",
     "max_new_errors",

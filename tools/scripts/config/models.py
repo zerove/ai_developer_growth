@@ -117,16 +117,14 @@ class BaselineConfig:
     """基线配置"""
 
     enabled: bool = True
-    # 双 schema 路径分离: 此文件存 quality-gate 的 issue 详情 (schema A,
-    # files 值为 dict); 棘轮计数基线 (schema B, files 值为 int) 仍使用
-    # .jcode/baseline.json。两者曾共用同一路径导致交叉读取崩溃, 故默认路径分开。
+    # ADR-091: 基线单源为棘轮计数 schema (.jcode/baseline.json); 本路径仅为
+    # 引擎库的默认回退落点, 与棘轮共用同一计数模型不再双轨。
     path: str = ".jcode/quality-gate-baseline.json"
     auto_update: bool = False
     update_on_success: bool = True
     # 基线比较选项
     compare_against: str = "baseline"  # baseline | main | previous-run
     fail_on_new: bool = True
-    fail_on_worsened: bool = True
 
 
 @dataclass

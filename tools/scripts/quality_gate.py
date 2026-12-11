@@ -28,7 +28,6 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
     import _bootstrap  # type: ignore[no-redef]  # noqa: F401
 
 
-from tools.scripts._common import get_project_root  # noqa: E402
 from tools.scripts.config import (  # noqa: E402
     BaselineConfig,
     ExceptionRule,

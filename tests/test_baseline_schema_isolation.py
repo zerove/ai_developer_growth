@@ -13,11 +13,11 @@ from pathlib import Path
 import pytest
 
 from tools.scripts.config.models import BaselineConfig
+from tools.scripts.hooks.baseline import _issue_key
 from tools.scripts.hooks.domain_checks import (
     _apply_baseline_ratchet,
     _load_issue_baseline,
 )
-from tools.scripts.hooks.baseline import _issue_key
 from tools.scripts.quality_gate import BaselineError, BaselineManager
 from tools.scripts.rules_engine.models import CheckResult, Issue
 

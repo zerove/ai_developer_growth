@@ -24,7 +24,6 @@ from tools.scripts.config.models import (
 )
 from tools.scripts.hooks.baseline import _issue_key
 from tools.scripts.quality_gate import (
-    BaselineError,
     BaselineManager,
     ExceptionManager,
     GateResult,

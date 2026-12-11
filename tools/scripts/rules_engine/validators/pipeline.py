@@ -23,6 +23,9 @@ from ._pipeline_rule_merge import (
     _is_rule_excluded,
 )
 from ._pipeline_rule_merge import (
+    _merge_common_rules as _merge_common_rules,
+)
+from ._pipeline_rule_merge import (
     _merge_rules as _merge_rules,
 )
 from .models import Issue, ValidationResult

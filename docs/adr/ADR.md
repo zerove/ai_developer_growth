@@ -24,6 +24,7 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-095-config-loader-single-source|ADR-095]] | 配置加载单源，`_config_loader` 联合合并为真源 | ✅ 已接受 | 2026-12-11 |
 | [[ADR-094-path-root-single-source|ADR-094]] | 路径锚定唯一实现，`_paths` 为真源、旧名保留转发 | ✅ 已接受 | 2026-12-11 |
 | [[ADR-093-git-changed-files-single-source|ADR-093]] | 增量变更文件获取唯一实现，`_common.git_changed_files` 为真源 | ✅ 已接受 | 2026-12-11 |
 | [[ADR-092-rule-loading-single-source|ADR-092]] | 规则加载唯一实现，引擎为真源、合并语义单源、文件级语言探测单源 | ✅ 已接受 | 2026-12-11 |

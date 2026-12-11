@@ -516,26 +516,20 @@ def load_rules(language: str, framework_dir: Path | None = None) -> dict[str, An
 
 
 def load_custom_rules(project_dir: Path) -> dict[str, Any]:
-    """Load custom rules from multiple sources with inheritance.
+    """委托 `_config_loader.load_project_config` 并适配引擎输出形状（ADR-095）。
 
-    Priority order (later overrides earlier):
-    1. ~/.config/adg/rules.yml (user global config)
-    2. .adg/rules.yml (project-level config)
-    3. .ai-rules/*.yml (legacy directory-based config)
-
-    Rules with the same ID override built-in rules.
+    真源负责两层联合合并（`.adg/rules.yml` + 全局层）；本函数再叠加
+    legacy `.ai-rules/*.yml` 目录层并做危险模式过滤，输出形状不变:
+    `{"anti_patterns": [...], "naming": {...}, "thresholds": {...}}`。
     """
-    custom: dict[str, Any] = {"anti_patterns": [], "naming": {}, "thresholds": {}}
+    from tools.scripts._config_loader import load_project_config
 
-    # Source 1: User global config (~/.config/adg/rules.yml)
-    global_config = Path.home() / ".config" / "adg" / "rules.yml"
-    if global_config.is_file():
-        _load_single_custom_file(global_config, custom)
-
-    # Source 2: Project-level .adg/rules.yml
-    project_adg_rules = project_dir / ".adg" / "rules.yml"
-    if project_adg_rules.is_file():
-        _load_single_custom_file(project_adg_rules, custom)
+    merged = load_project_config(project_dir)
+    custom: dict[str, Any] = {
+        "anti_patterns": list(merged.get("custom_rules") or []),
+        "naming": dict(merged.get("naming") or {}),
+        "thresholds": dict(merged.get("thresholds") or {}),
+    }
 
     # Source 3: Legacy .ai-rules/*.yml directory
     ai_rules_dir = project_dir / ".ai-rules"

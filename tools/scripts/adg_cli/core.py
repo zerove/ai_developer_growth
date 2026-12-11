@@ -144,87 +144,28 @@ def _make_issue(filepath: Path, line: int, column: int, pattern_def: dict[str, A
 
 
 def _find_project_config_path(dirpath: Path | None) -> Path | None:
-    """从 dirpath 向上查找最近的 .adg/rules.yml。"""
-    if not dirpath:
-        return None
-    search_path = dirpath.resolve() if isinstance(dirpath, Path) else Path(dirpath).resolve()
-    visited: set[Path] = set()
-    while search_path and search_path not in visited:
-        visited.add(search_path)
-        candidate = search_path / ".adg" / "rules.yml"
-        if candidate.exists():
-            return candidate
-        search_path = search_path.parent
-    return None
+    """委托 `_config_loader.find_project_config_path`（ADR-095）。"""
+    from tools.scripts._config_loader import find_project_config_path
+
+    return find_project_config_path(dirpath)
 
 
 def load_project_config(dirpath: Path | None = None) -> dict[str, Any]:
-    """Load project-level ADG configuration.
+    """委托 `_config_loader.load_project_config`（ADR-095 真源）。"""
+    from tools.scripts._config_loader import load_project_config as _load
 
-    Looks for:
-    1. .adg/rules.yml in project root
-    2. ~/.config/adg/rules.yml as global config
-
-    Returns merged configuration with project overriding global.
-
-    解析走 `_load_yaml` (PyYAML 优先, ImportError 时回退 `_simple_yaml_parse`),
-    保证有/无 PyYAML 两种环境都能正确加载 `custom_rules`。
-    """
-    from tools.scripts.adg_cli.detect import _load_yaml
-
-    config: dict[str, Any] = {
-        "custom_rules": [],
-        "skip_patterns": [],
-        "severity_overrides": {},
-        "framework_hints": {},
-    }
-
-    # Load global config first
-    global_config_path = Path.home() / ".config" / "adg" / "rules.yml"
-    if global_config_path.exists():
-        try:
-            global_config = _normalize_custom_rules_keys(_load_yaml(global_config_path))
-            config = _merge_config(config, global_config)
-        except (OSError, yaml.YAMLError):
-            pass  # global config optional
-
-    # Load project config (overrides global).
-    project_config_path = _find_project_config_path(dirpath)
-    if project_config_path:
-        try:
-            project_config = _normalize_custom_rules_keys(_load_yaml(project_config_path))
-            config = _merge_config(config, project_config)
-        except (OSError, yaml.YAMLError):
-            pass  # project config optional
-
-    return config
+    return _load(dirpath)
 
 
 def _normalize_custom_rules_keys(parsed: dict[str, Any]) -> dict[str, Any]:
-    """把 legacy `anti_patterns` key 归一化并入 canonical `custom_rules`.
+    """委托 `_config_loader.normalize_custom_rules_keys`（ADR-095）。"""
+    from tools.scripts._config_loader import normalize_custom_rules_keys
 
-    关键: 不得整体覆盖 —— 文件若同时含两个 key, 旧实现
-    (`project_config["custom_rules"] = project_config.pop("anti_patterns")`)
-    会用 legacy 列表把已加载的 custom_rules 清空。
-    """
-    result = dict(parsed)
-    legacy = result.pop("anti_patterns", None)
-    if legacy:
-        result["custom_rules"] = list(result.get("custom_rules") or []) + list(legacy)
-    return result
+    return normalize_custom_rules_keys(parsed)
 
 
 def _merge_config(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
-    """Merge two configuration dictionaries."""
-    result = base.copy()
-    for key, value in override.items():
-        if key in result:
-            if isinstance(result[key], list) and isinstance(value, list):
-                result[key] = result[key] + value
-            elif isinstance(result[key], dict) and isinstance(value, dict):
-                result[key].update(value)
-            else:
-                result[key] = value
-        else:
-            result[key] = value
-    return result
+    """委托 `_config_loader.merge_project_configs`（ADR-095）。"""
+    from tools.scripts._config_loader import merge_project_configs
+
+    return merge_project_configs(base, override)

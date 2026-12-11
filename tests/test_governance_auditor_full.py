@@ -16,7 +16,7 @@ import pytest
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
 
-# full() 中检查的定义顺序（确定性报告依据）
+# 全量审计的八项检查名 (与 full 定义顺序一致; 见 test_full_deterministic_failure_order)
 CHECK_ORDER = [
     "Lint",
     "Format",
@@ -38,7 +38,30 @@ def _load_auditor() -> Any:
 
 @pytest.fixture()
 def auditor() -> Any:
-    return _load_auditor()
+    """返回包内治理审计模块，并在用例后还原被替换属性。
+
+    本文件多条用例直接对模块属性赋值打桩 (auditor.lint = ... 等),
+    模块为进程内单例: 不还原会污染后续测试文件对同一模块的引用
+    (ADR-090 入包后 CI 全量运行实测四条用例被污染假失败)。
+    """
+    module = _load_auditor()
+    saved = {name: getattr(module, name) for name in _PATCHED_ATTRS}
+    yield module
+    for name, value in saved.items():
+        setattr(module, name, value)
+
+
+_PATCHED_ATTRS = (
+    "lint",
+    "format_check",
+    "typecheck",
+    "test",
+    "security",
+    "validate_governance_docs",
+    "check_ai_sdlc_compliance",
+    "ai_quality_gate",
+    "print",
+)
 
 
 def _install_fakes(ga: Any, results: dict[str, bool] | None = None) -> tuple[list[tuple[str, object]], list[str]]:

@@ -218,18 +218,21 @@ class TestRunQualityGate(unittest.TestCase):
 class TestRunGovernanceAudit(unittest.TestCase):
     """Test run_governance_audit function."""
 
-    @patch("tools.scripts.hooks.domain_checks.Path")
-    def test_governance_audit_import_fails(self, mock_path: MagicMock) -> None:
-        """Test governance audit when module import fails."""
-        # This tests the ImportError path
-        mock_path.return_value.resolve.return_value.parent.parent.parent = Path("/nonexistent")
-        # The function will raise ImportError due to missing module
-        try:
+    def test_governance_audit_import_fails(self) -> None:
+        """加载/执行失败时编排层不得报告通过 (fail-closed)。
+
+        ADR-090 入包后旧打桩失效: 入口改为包内直导入, 治理文档校验以
+        子进程跑转发壳, 壳自带项目根推导, 改 Path 已无法模拟加载失败
+        (本地复现 ok=True)。现行路径上唯一的失败注入点是 validate 的
+        子进程执行 (经主模块 run_command 解析): 令其返回非零退出码,
+        断言编排层如实报告 FAIL 而非吞掉异常报 PASS。
+        """
+        from tools.scripts.agents import governance_auditor as ga
+
+        with patch.object(ga, "run_command", return_value=(1, "校验器加载失败")):
             ok, output = run_governance_audit(validate_docs=True)
-        except (ImportError, FileNotFoundError):
-            return  # 显式抛出也是可接受的失败路径
-        # 若它吞掉了异常，则绝不能把"加载失败"报告成通过
-        assert ok is False, f"加载失败时不得报告通过: {output}"
+        assert ok is False, f"执行失败时不得报告通过: {output}"
+        assert "FAIL: Governance Docs" in output
 
 
 class TestMainCLI(unittest.TestCase):

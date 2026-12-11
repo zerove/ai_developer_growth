@@ -37,8 +37,11 @@ from tools.scripts._ai_quality_gate_helpers import (
 from tools.scripts._common import walk_files  # noqa: E402
 from tools.scripts.rules_engine import CheckResult, check_directory  # noqa: E402
 
-#: 单文件行数上限（GOVERNANCE：新文件必须 ≤300；存量由 .jcode/baseline.json 棘轮豁免）
-MAX_FILE_LINES = 300
+#: 单文件行数上限（ADR-091 单源：阈值真源为 rules_engine._extract_thresholds，
+#: 此处仅转发同名常量，改阈值只改规则侧一处）
+from tools.scripts.rules_engine.complexity_checker import _extract_thresholds as _extract_thresholds  # noqa: E402
+
+MAX_FILE_LINES = _extract_thresholds({})["max_lines_per_file"]
 
 # ──────────────────────────────────────────────────────────
 # 向后兼容函数（供 tests/test_enforcement.py 和 test_enforcement_supplement.py 使用）

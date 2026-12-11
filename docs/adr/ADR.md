@@ -24,6 +24,7 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-090-jcode-scripts-into-package|ADR-090]] | `.jcode/scripts` 游离层迁入包内，入口保留转发壳 | ✅ 已接受 | 2026-12-11 |
 | [[ADR-089-split-domain-checks|ADR-089]] | 拆分 hooks/domain_checks.py 以落实单文件 300 行限制 | ✅ 已接受 | 2026-12-01 |
 | [[ADR-088-file-length-ratchet|ADR-088]] | 单文件 300 行限制以棘轮方式接入 quality-gate | ✅ 已接受 | 2026-12-01 |
 | [[ADR-087-governance-hardening-and-atomic-agent-queue|ADR-087]] | 治理加固、统计单一来源与多 Agent 队列原子持久化 | ✅ 已接受 | 2026-11-30 |

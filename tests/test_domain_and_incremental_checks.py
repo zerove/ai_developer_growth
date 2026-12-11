@@ -231,13 +231,13 @@ class TestRunGovernanceAudit:
 
 
 class TestGetChangedFiles:
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_success(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(returncode=0, stdout="a.py\nb.rs\n", stderr="")
         files = get_changed_files("HEAD")
         assert len(files) == 2
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_fallback(self, mock_run: MagicMock) -> None:
         mock_run.side_effect = [
             MagicMock(returncode=128, stdout=""),
@@ -246,7 +246,7 @@ class TestGetChangedFiles:
         files = get_changed_files("bad-ref")
         assert len(files) == 1
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_timeout(self, mock_run: MagicMock) -> None:
         mock_run.side_effect = subprocess.TimeoutExpired(cmd="git", timeout=30)
         files = get_changed_files()
@@ -254,13 +254,13 @@ class TestGetChangedFiles:
 
 
 class TestGetStagedFiles:
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_success(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(returncode=0, stdout="staged.py\n", stderr="")
         files = get_staged_files()
         assert len(files) == 1
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_timeout(self, mock_run: MagicMock) -> None:
         mock_run.side_effect = subprocess.TimeoutExpired(cmd="git", timeout=30)
         assert get_staged_files() == []

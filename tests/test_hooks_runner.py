@@ -409,7 +409,7 @@ class TestMainCLI(unittest.TestCase):
 class TestDiffAndPreCommit(unittest.TestCase):
     """Tests for incremental check functions."""
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_changed_files_returns_paths(self, mock_run: MagicMock) -> None:
         """Test get_changed_files returns Path objects."""
         mock_run.return_value = _mock_process(0, "file1.py\nfile2.ts\n")
@@ -417,14 +417,14 @@ class TestDiffAndPreCommit(unittest.TestCase):
         self.assertEqual(len(files), 2)
         self.assertIsInstance(files[0], Path)
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_changed_files_empty(self, mock_run: MagicMock) -> None:
         """Test get_changed_files with no changes."""
         mock_run.return_value = _mock_process(0, "")
         files = get_changed_files("HEAD")
         self.assertEqual(files, [])
 
-    @patch("tools.scripts.hooks.incremental_checks.subprocess.run")
+    @patch("tools.scripts._common.subprocess.run")
     def test_get_staged_files(self, mock_run: MagicMock) -> None:
         """Test get_staged_files returns Path objects."""
         mock_run.return_value = _mock_process(0, "staged.py\n")

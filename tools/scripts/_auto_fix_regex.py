@@ -1,12 +1,13 @@
 """正则修复提供者（auto_fix 拆分真源，见 ADR-100）。
 
-`guard_pattern` 经本模块 `_guard` 助手解析（门面属性优先，支持测试 monkeypatch），见 ADR-100。
+`guard_pattern` 经本模块 `_resolve_guard` 解析后在各调用点标准形态执行（门面属性优先，支持测试 monkeypatch），见 ADR-100。
 """
 
 from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -19,12 +20,18 @@ from ._auto_fix_provider_base import FixProvider
 logger = logging.getLogger(__name__)
 
 
-def _guard(pattern: str, context: str) -> bool:
-    """守卫解析：经门面属性（支持测试 monkeypatch 替换），回退 regex_cache。"""
+def _resolve_guard() -> Callable[[str, str], bool]:
+    """解析当前守卫 callable（ADR-100）：门面属性优先，否则直查 regex_cache。
+
+    调用点须以标准形态 ``guard_pattern(pattern, context)`` 执行守卫（静态清单按
+    AST 调用名机械计数，见 tests/test_redos_structural_coverage.py）；别名助手曾使
+    AST 计数归零，远程 CI run 48961373021 实测被结构测试拦截。后备解析经 ``getattr``
+    返回 ``Any``，避开当前 mypy 对门面模块 ``__getattr__`` 跨模块 Callable 访问的 known
+    issue，运行期行为不变。
+    """
     import tools.scripts.auto_fix as _facade
 
-    target = getattr(_facade, "guard_pattern", regex_cache.guard_pattern)
-    return bool(target(pattern, context))
+    return getattr(_facade, "guard_pattern", regex_cache.guard_pattern)
 
 
 class RegexFixProvider(FixProvider):
@@ -97,7 +104,8 @@ class RegexFixProvider(FixProvider):
         # 而 line 是被修复的源码行 —— 三者都不可信。且此处结果会**写回文件**,
         # 挂死代价高于只读检查。
         context = f"auto_fix/rule_pattern#{issue.rule_id}" if from_rule else "auto_fix/rule_id"
-        if _guard(pattern, context):
+        guard_pattern = _resolve_guard()
+        if guard_pattern(pattern, context):
             return None
         try:
             compiled = re.compile(pattern)
@@ -195,7 +203,8 @@ class RegexFixProvider(FixProvider):
             replacement = info.get("replacement")
             if not pattern or replacement is None:
                 continue
-            if _guard(pattern, f"auto_fix/apply_rules/{rule_id}"):
+            guard_pattern = _resolve_guard()
+            if guard_pattern(pattern, f"auto_fix/apply_rules/{rule_id}"):
                 continue
             new_content, count = re.subn(pattern, replacement, content)
             if count > 0 and new_content != content:

@@ -72,7 +72,9 @@ GUARDED_MODULES: dict[str, int] = {
     # 注意与 tools/scripts/rules_engine/auto_fix.py 区分: 那个文件的 pattern 全部
     # 来自硬编码的 FIX_PATTERNS, 无需守卫; 本文件把 issue.rule_id 当正则用, 而
     # rule_id 来自规则配置, 且替换结果会写回文件。
-    "tools/scripts/auto_fix.py": 2,
+    # ADR-100 一级拆分后守卫真源迁至 _auto_fix_regex.py（两处标准形态 guard_pattern 调用点,
+    # 门面 auto_fix.py 仅经 __getattr__ 转发属性, 无调用点）；清单随真源迁移。
+    "tools/scripts/_auto_fix_regex.py": 2,
     # 载入点闸门: 一次拦截, 下游 60+ 处 config-regex 调用点自动免疫
     "tools/scripts/rules_engine/rule_loader.py": 1,
 }

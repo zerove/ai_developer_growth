@@ -24,6 +24,12 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-115-validators-cli-split|ADR-115]] | validators/cli 拆分（build_parser 整函数迁子模块、引用形态不变、main 输出语义保全） | ✅ 已接受 | 2026-12-12 |
+| [[ADR-114-dashboard-split|ADR-114]] | dashboard 拆分（路由注册域迁子模块、门面留 create_app/main 与 patch 到达面） | ✅ 已接受 | 2026-12-12 |
+| [[ADR-113-sc-sbom-split|ADR-113]] | _sc_sbom 拆分（SBOMGenerator 按方法域切混入、组合类留门面保 __module__ 与类调用形态） | ✅ 已接受 | 2026-12-12 |
+| [[ADR-112-dependency-graph-split|ADR-112]] | dependency_graph 拆分（DependencyGraph 按方法域切混入、组合类留门面保全名、四小类迁 models） | ✅ 已接受 | 2026-12-12 |
+| [[ADR-111-adg-cli-check-split|ADR-111]] | adg_cli/check 拆分（收集/逐文件/并行三域切分、并行异常语义保全、guard 登记迁移） | ✅ 已接受 | 2026-12-12 |
+| [[ADR-110-hooks-runner-split|ADR-110]] | hooks_runner 拆分（注册表与别名留门面、处理器域迁子模块、patch 面经门面解析） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-109-update-stats-tracked-count|ADR-109]] | update_stats 文档计数改 tracked 口径（消除本地/CI 统计漂移假绿） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-108-quality-gate-split|ADR-108]] | quality_gate 巨型拆分（按类分域子模块、门面 __all__ 保全、Engine 贴限与 patch 面复核留痕） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-107-case-quality-split|ADR-107]] | _case_quality 巨型拆分（CaseStudyQualityAnalyzer 按域切混入、组合类留门面保 __module__） | ✅ 已接受 | 2026-12-12 |

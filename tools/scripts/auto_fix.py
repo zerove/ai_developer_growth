@@ -15,9 +15,10 @@ import logging  # noqa: F401 -- 门面 logger 与模块引用保留（ADR-101 pa
 import subprocess  # noqa: F401 -- 门面 patch 面（tools.scripts.auto_fix.subprocess.run，见 ADR-101）保留模块引用
 from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
-subprocess: Any = subprocess  # noqa: F811 -- 同名显式导出（ADR-101），供子模块经门面解析且类型检查可见
+subprocess: ModuleType = subprocess  # noqa: F811 -- 同名显式导出（ADR-101），供子模块经门面解析且类型检查可见；精确类型避免 Any 误报（ADR-102）
 
 # ADR-079: 统一路径引导 —— `python -m tools.scripts.X`（包上下文）与
 # `python tools/scripts/X.py`（path[0]=tools/scripts）均由 _bootstrap 幂等补齐仓库根。
@@ -43,6 +44,7 @@ from tools.scripts._auto_fix_models import (  # noqa: E402
 from tools.scripts._auto_fix_models import (  # noqa: E402
     FixStrategy as FixStrategy,
 )
+from tools.scripts._auto_fix_orchestrator_apply import _OrchestratorApplyMixin  # noqa: E402
 from tools.scripts._auto_fix_orchestrator_core import _OrchestratorCoreMixin  # noqa: E402
 from tools.scripts._auto_fix_orchestrator_strategies import _OrchestratorStrategiesMixin  # noqa: E402
 from tools.scripts._auto_fix_provider_base import FixProvider as FixProvider  # noqa: E402
@@ -97,7 +99,7 @@ def __dir__() -> list[str]:
 logger = logging.getLogger(__name__)
 
 
-class AutoFixOrchestrator(_OrchestratorCoreMixin, _OrchestratorStrategiesMixin):
+class AutoFixOrchestrator(_OrchestratorCoreMixin, _OrchestratorApplyMixin, _OrchestratorStrategiesMixin):
     """自动修复编排器（组合核心与策略混入，见 ADR-101）。"""
 
 

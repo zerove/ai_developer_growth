@@ -34,11 +34,6 @@ def _is_import_line(line: str) -> bool:
     return bool(re.match(r"^(?:from|import)\b", line.strip()))
 
 
-def _is_any_in_brackets(line: str) -> bool:
-    """检查行内 Any 是否仅在括号/中括号中。"""
-    return "import" in line and "Any" in line
-
-
 def _append_if_flag(checks: list[str], check_name: str, flag: bool) -> None:
     """若 flag=True 则 append check_name。"""
     if flag:

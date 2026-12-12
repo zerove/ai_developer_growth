@@ -24,6 +24,7 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-102-auto-fix-split-addendum|ADR-102]] | auto_fix 二级拆分补遗（核心混入拆至 300 行内、Any 守卫死代码清理，基线条目保持删除） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-101-auto-fix-split-step2|ADR-101]] | auto_fix 二级拆分（编排器 core/strategies 混入 + 门面收缩至 127 行，删基线条目） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-100-auto-fix-split-step1|ADR-100]] | auto_fix 一级拆分（模型/Provider 四真源模块 + 门面保留，编排器留门面待二级拆） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-099-exception-manager-split|ADR-099]] | exception_manager 按类拆分（四真源模块 + 门面保留） | ✅ 已接受 | 2026-12-12 |

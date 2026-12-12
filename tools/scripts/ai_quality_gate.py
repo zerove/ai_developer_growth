@@ -27,7 +27,6 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
 
 from tools.scripts._ai_quality_gate_helpers import (
     _append_if_flag,
-    _is_any_in_brackets,
     _is_import_line,
     _is_in_string,
 )
@@ -266,15 +265,13 @@ def _is_valid_type_issue(line: str, pattern: str) -> bool:
         pattern: 正则 pattern
 
     Returns:
-        True if 匹配且非 import 行且非 any in brackets
+        True if 匹配且非 import 行
     """
     import re
 
     if not re.search(pattern, line, re.IGNORECASE):
         return False
-    if _is_import_line(line):
-        return False
-    return not _is_any_in_brackets(line)
+    return not _is_import_line(line)
 
 
 # 模块级常量: 类型模式列表

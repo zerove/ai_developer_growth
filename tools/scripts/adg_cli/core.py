@@ -8,8 +8,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from tools.scripts.adg_cli._core_data import _DEFAULT_PRE_COMMIT_HOOK as _DEFAULT_PRE_COMMIT_HOOK
 from tools.scripts.adg_cli._core_data import _DEFAULT_PRE_PUSH_HOOK as _DEFAULT_PRE_PUSH_HOOK
 from tools.scripts.adg_cli._core_data import FIX_RULES as FIX_RULES

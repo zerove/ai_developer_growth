@@ -227,12 +227,12 @@ class TestAddNavigation:
         from tools.scripts.add_navigation import add_navigation_to_doc
 
         doc = tmp_path / "full-cycle-workflow.md"
-        doc.write_text("# 全周期工作流\n\n正文内容\n", encoding="utf-8")
+        doc.write_text("---\ncategory: 效率层\n---\n# 全周期工作流\n\n正文内容\n", encoding="utf-8")
         result = add_navigation_to_doc(doc)
-        assert isinstance(result, bool)
+        assert result is True
         content = doc.read_text(encoding="utf-8")
-        # 导航节已追加或已存在(幂等)
-        assert "## 相关文档" in content or not result or result
+        # 有 category 前提时导航节应被追加（节标题为 ## 导航）
+        assert "## 导航" in content
 
     def test_add_navigation_idempotent(self, tmp_path: Path) -> None:
         from tools.scripts.add_navigation import add_navigation_to_doc

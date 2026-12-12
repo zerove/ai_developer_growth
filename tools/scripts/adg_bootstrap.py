@@ -108,6 +108,26 @@ def _detect_by_extensions(target: Path, found: list[str]) -> list[str]:
     return new_found
 
 
+# 门面拆分子模块真源（ADR-100/101 auto_fix、ADR-108 quality_gate 同形态：
+# 门面在目标环境经绝对导入 tools.scripts._* 加载，此前仅拷门面已成断链形态，
+# 本批一并补齐两门面子模块；_dep_ 前缀副本仅作备份件，不被导入）
+_FACADE_SUBMODULES = (
+    "_auto_fix_models.py",
+    "_auto_fix_provider_base.py",
+    "_auto_fix_regex.py",
+    "_auto_fix_tools.py",
+    "_auto_fix_orchestrator_core.py",
+    "_auto_fix_orchestrator_apply.py",
+    "_auto_fix_orchestrator_strategies.py",
+    "_quality_gate_models.py",
+    "_quality_gate_baseline.py",
+    "_quality_gate_exceptions.py",
+    "_quality_gate_engine.py",
+    "_quality_gate_engine_core.py",
+    "_quality_gate_engine_gates.py",
+)
+
+
 def copy_jcode_scripts(target: Path, minimal: bool) -> int:
     """复制 .jcode/scripts 核心脚本。"""
     src_dir = PROJECT_ROOT / ".jcode" / "scripts"
@@ -125,6 +145,12 @@ def copy_jcode_scripts(target: Path, minimal: bool) -> int:
         dep_src = PROJECT_ROOT / "tools" / "scripts" / dep_name
         if not minimal and dep_src.exists():
             shutil.copy2(dep_src, dst_dir / f"_dep_{dep_name}")
+            count += 1
+    # 门面子模块真源见 _FACADE_SUBMODULES（含 ADR 溯源注释）
+    for sub_name in _FACADE_SUBMODULES:
+        sub_src = PROJECT_ROOT / "tools" / "scripts" / sub_name
+        if not minimal and sub_src.exists():
+            shutil.copy2(sub_src, dst_dir / sub_name)
             count += 1
     return count
 
@@ -151,7 +177,7 @@ def copy_tools_scripts(target: Path, minimal: bool) -> int:
         "app_config.py",
     ]
     if not minimal:
-        deps += ["quality_gate.py", "auto_fix.py"]
+        deps += ["quality_gate.py", "auto_fix.py", *_FACADE_SUBMODULES]
     count = 0
     for name in deps:
         src = src_dir / name

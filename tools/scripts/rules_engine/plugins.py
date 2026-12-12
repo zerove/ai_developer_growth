@@ -219,6 +219,6 @@ def _load_single_plugin(py_file: Path) -> int:
         # Count any plugins registered during module load
         after = len(_registry)
         return after - before
-    except Exception:
+    except Exception:  # noqa: BLE001 -- 插件模块动态导入边界（既有注释），失败返 0 跳过
         # Skip plugins that fail to load
         return 0

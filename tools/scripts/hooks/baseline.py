@@ -81,7 +81,7 @@ def _load_issue_baseline(baseline_path: Path) -> dict[str, dict[str, int]] | Non
         return None
     try:
         data = json.loads(baseline_path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):  # noqa: BLE001 -- 加载基线 json 解析边界，损坏时返 None 视为无基线
         return None
     result: dict[str, dict[str, int]] = {}
     for fpath, issues in data.get("files", {}).items():

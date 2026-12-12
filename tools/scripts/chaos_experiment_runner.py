@@ -396,7 +396,7 @@ class ChaosExperimentRunner:
                                 "reason": pod.status.reason if pod.status.reason else "unknown",
                             }
                         )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- K8s 监控检查为外部边界，失败打印后继续
                 print(f"监控检查异常: {e}")
 
         return {
@@ -471,7 +471,7 @@ class ChaosExperimentRunner:
                 result = self.run_experiment(exp)
                 results[exp] = result
                 print(f"✅ {exp} 完成")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- 混沌实验为外部边界，单实验失败记入 results 继续
                 print(f"❌ {exp} 失败: {e}")
                 results[exp] = {"error": str(e)}
 

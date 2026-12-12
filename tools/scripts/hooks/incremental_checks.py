@@ -125,7 +125,7 @@ def run_pre_commit_checks() -> tuple[bool, str]:
             output += f"\n🛡️ {scope_msg}"
         else:
             output += f"\n🛡️ {scope_msg}"
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- pre-commit scope 检查为门禁边界，失败记 debug 后继续
         import logging
 
         logging.getLogger(__name__).debug(f"Pre-commit scope check failed: {e}")

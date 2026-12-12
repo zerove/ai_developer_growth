@@ -233,7 +233,7 @@ def _check_files_parallel(
                     hits += 1
                 elif cache_hit is False:
                     misses += 1
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 -- worker 结果处理为并行边界，失败记 debug 并计降级继续
                 logger.debug(f"worker 结果处理失败: {exc}")
                 degraded += 1
     return results, degraded, {"cache_hits": hits, "cache_misses": misses}

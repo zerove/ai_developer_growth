@@ -39,7 +39,7 @@ class AuditAttestationLedger:
                 try:
                     last_entry = json.loads(lines[-1])
                     prev_hash = last_entry.get("current_hash", prev_hash)
-                except Exception as e:
+                except (json.JSONDecodeError, UnicodeDecodeError, KeyError, TypeError, AttributeError) as e:  # noqa: BLE001 -- 解析账本末行 json 边界，失败记 debug 用全零 prev_hash
                     import logging
 
                     logging.getLogger(__name__).debug(f"Failed to parse last ledger entry: {e}")

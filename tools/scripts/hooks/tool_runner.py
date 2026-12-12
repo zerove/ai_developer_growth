@@ -33,7 +33,7 @@ def _get_jobs_setting() -> int:
         from tools.scripts.app_config import get_setting
 
         return int(str(get_setting("jobs", 4)))
-    except Exception:
+    except Exception:  # noqa: BLE001 -- 配置读取转换边界，失败返默认 jobs=4
         return 4
 
 
@@ -187,7 +187,7 @@ def _execute_tool(cmd: list[str], language: Language, category: ToolCategory, pr
         )
     except subprocess.TimeoutExpired:
         return False, f"  ❌ {language.value}: {category.value} 超时 ({timeout_seconds}s)"
-    except Exception as e:
+    except (subprocess.SubprocessError, OSError) as e:  # noqa: BLE001 -- 工具子进程边界（TimeoutExpired 已单独处理），失败转失败消息
         return False, f"  ❌ {language.value}: {category.value} 错误 - {e}"
 
     output = result.stdout

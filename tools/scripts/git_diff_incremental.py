@@ -115,7 +115,7 @@ def main() -> int:
         if args.verbose:
             print(f"\n{len(files)} files changed", file=sys.stderr)
         return 0
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- CLI 顶层边界，失败经 handle_error 转 exit 1
         handle_error(e, script="git_diff_incremental")
         return 1
 

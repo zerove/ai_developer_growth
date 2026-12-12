@@ -254,7 +254,7 @@ def run_tests_incremental(base: str = "HEAD") -> tuple[bool, str]:
             timeout=5,
             check=True,
         )
-    except Exception:
+    except (subprocess.SubprocessError, OSError):  # noqa: BLE001 -- git 子进程边界，失败回退全量测试
         return run_tests()
 
     changed, ok = _changed_python_files(base)
@@ -290,7 +290,7 @@ def _setting(key: str, default: object) -> object:
         from tools.scripts.app_config import get_setting
 
         return get_setting(key, default)
-    except Exception:
+    except Exception:  # noqa: BLE001 -- 配置读取边界，失败返默认值
         return default
 
 
@@ -307,7 +307,7 @@ def _get_test_reruns(default: int = 2) -> int:
     try:
         v = int(str(_setting("test_reruns", default)))
         return v if v >= 0 else default
-    except Exception:
+    except Exception:  # noqa: BLE001 -- 配置值转换兜底，失败返默认值
         return default
 
 

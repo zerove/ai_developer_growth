@@ -38,6 +38,6 @@ def _run_architecture_analysis(dirpath: Path) -> list[CheckResult]:
             results.append(arch_result)
     except ImportError as exc:
         logger.debug(f"arch 模块不可用: {exc}")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 -- arch 检查模块动态导入边界（ImportError 已单独处理），失败记 debug
         logger.debug(f"arch 检查失败: {exc}")
     return results

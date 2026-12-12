@@ -112,5 +112,5 @@ def cli_main(main_fn: Callable[[], int], script_name: str = "") -> None:
         sys.exit(130)
     except SystemExit:
         raise
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- CLI 顶层入口边界（KeyboardInterrupt/SystemExit 已单独处理）
         handle_error(e, script=script_name or Path(sys.argv[0]).stem)

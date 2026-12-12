@@ -109,7 +109,7 @@ def _record_run_history(
                 "results": [{"file": str(f), **r} for f, r in all_results],
             },
         )
-    except Exception as e:  # 存储失败不影响检查结果
+    except Exception as e:  # noqa: BLE001 -- 历史存储为旁路边界（既有注释），失败记警告不影响检查结果
         logger.warning(f"记录质量检查历史失败: {e}")
 
 

@@ -313,7 +313,7 @@ def _load_toml_config(path: Path) -> dict[str, Any] | None:
         if not isinstance(governance, dict):
             return None
         return governance
-    except Exception:
+    except (OSError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 解析 pyproject.toml 的 tomllib 边界，失败返 None 回退其他配置源
         return None
 
 
@@ -329,7 +329,7 @@ def _load_cfg_config(path: Path) -> dict[str, Any] | None:
         if parser.has_section("jcode:governance"):
             return dict(parser["jcode:governance"])
         return None
-    except Exception:
+    except (OSError, ValueError, configparser.Error):  # noqa: BLE001 -- 解析 setup.cfg 的 configparser 边界，失败返 None 回退其他配置源
         return None
 
 

@@ -97,7 +97,7 @@ def _default_db_path() -> str:
         from tools.scripts.app_config import get_path
 
         return str(get_path("trend_db", Path("adg_quality.db")))
-    except Exception:
+    except Exception:  # noqa: BLE001 -- 配置读取边界，失败回退默认 db 路径
         return "adg_quality.db"
 
 

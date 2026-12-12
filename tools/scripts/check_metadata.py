@@ -77,7 +77,7 @@ def check_metadata(file_path: Path) -> list[str]:
 
     try:
         content = file_path.read_text(encoding="utf-8")
-    except Exception as e:
+    except (OSError, UnicodeDecodeError) as e:  # noqa: BLE001 -- 文件读取边界，失败转 issue 字符串返回
         return [f"Error reading file: {e}"]
 
     frontmatter, _ = extract_frontmatter(content)

@@ -71,7 +71,7 @@ def _get_llm_config() -> dict[str, str]:
             "provider": provider,
             "model": model,
         }
-    except Exception:
+    except Exception:  # noqa: BLE001 -- 配置读取回退边界：app_config 失败时回退环境变量默认值
         return {
             "provider": os.getenv("LLM_PROVIDER", "openai"),
             "model": os.getenv("LLM_MODEL", "gpt-4o"),

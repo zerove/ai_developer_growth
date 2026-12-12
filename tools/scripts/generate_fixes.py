@@ -199,7 +199,7 @@ def main() -> int:
         _handle_apply(fixes, args)
 
         return 0
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- CLI 顶层边界，失败经 handle_error 转 exit 1
         handle_error(e, script="generate_fixes")
         return 1  # unreachable
 

@@ -330,7 +330,7 @@ def _add_ci_routes(app: FastAPI, ci_data_dir: str | None) -> None:
             try:
                 data = json.loads(summary_file.read_text())
                 return data if isinstance(data, dict) else None
-            except Exception as exc:
+            except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:  # noqa: BLE001 -- 读取 CI summary.json 解析边界
                 logger.debug(f"CI summary 解析失败: {exc}")
         return None
 
@@ -357,7 +357,7 @@ def _add_v3_health_route(app: FastAPI, conn: sqlite3.Connection) -> None:
         try:
             conn.execute("SELECT 1")
             db_ok = True
-        except Exception as e:
+        except sqlite3.Error as e:  # noqa: BLE001 -- 数据库健康检查：sqlite3 驱动错误即失败信号
             logging.getLogger(__name__).debug(f"Database health check failed: {e}")
         return {
             "status": "ok",
@@ -432,7 +432,7 @@ def _load_rules_summary() -> dict[str, Any]:
         try:
             r = load_rules_for_language(lang_id)
             summary[lang_id] = len(r.get("anti_patterns", [])) + len(r.get("security_patterns", []))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- 规则加载为动态边界，失败按语言记 -1 继续
             import logging
 
             logging.getLogger(__name__).debug(f"Failed to load rules for {lang_id}: {e}")
@@ -456,7 +456,7 @@ def _get_rule_docs(rule_id: str) -> dict[str, Any]:
         mapping = json.loads(mapping_path.read_text())
         docs = mapping.get(rule_id, [])
         return {"status": "ok", "rule_id": rule_id, "docs": docs, "count": len(docs)}
-    except Exception as e:
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError, AttributeError) as e:  # noqa: BLE001 -- 读取映射缓存 json 解析边界
         return {"status": "error", "message": f"Failed to read mapping: {e}"}
 
 
@@ -538,7 +538,7 @@ def _get_db_size(db_path: str) -> dict[str, Any]:
         p = Path(db_path)
         if p.exists():
             return {"path": str(p.resolve()), "bytes": p.stat().st_size, "exists": True}
-    except Exception as e:
+    except OSError as e:  # noqa: BLE001 -- stat 数据库文件大小的系统调用边界
         import logging
 
         logging.getLogger(__name__).debug(f"Failed to get DB size for {db_path}: {e}")

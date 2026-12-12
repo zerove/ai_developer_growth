@@ -571,7 +571,7 @@ def _load_single_custom_file(rule_file: Path, custom: dict[str, Any]) -> None:
         if "thresholds" in data:
             custom["thresholds"].update(data["thresholds"])
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- 加载自定义规则文件为旁路边界，失败打印警告继续
         print(f"Warning: Failed to load {rule_file}: {e}", file=sys.stderr)
 
 
@@ -677,7 +677,7 @@ def _find_active_domains(project_path: Path) -> list[str]:
                 data = yaml.safe_load(config_path.read_text())
                 domains = data.get("domains", []) if isinstance(data, dict) else []
                 return list(domains) if isinstance(domains, list) else []
-            except Exception as exc:
+            except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError) as exc:  # noqa: BLE001 -- 解析域配置 yaml 边界，失败记 debug 跳过
                 logger.debug(f"Skipped unreadable domain config {config_path}: {exc}")
     return []
 

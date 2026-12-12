@@ -80,7 +80,7 @@ def get_unpushed_commits(remote: str = "origin", branch: str | None = None) -> l
                 timeout=10,
             )
             branch = result.stdout.strip()
-        except Exception:
+        except (subprocess.SubprocessError, OSError):  # noqa: BLE001 -- git 子进程边界，失败返空分支列表降级
             return []
 
     try:

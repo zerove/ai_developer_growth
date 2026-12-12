@@ -42,7 +42,7 @@ class OSVScanner:
             return []
         try:
             return self._query_osv_batch(queries, dependencies)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- OSV API 批量查询为网络外部边界，失败记警告返空
             logger.warning(f"OSV scan failed: {e}")
             return []
 

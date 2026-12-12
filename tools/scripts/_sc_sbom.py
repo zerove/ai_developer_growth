@@ -134,7 +134,7 @@ class SBOMGenerator:
                 data = tomllib.load(f)
             deps.extend(self._parse_project_dependencies(data))
             deps.extend(self._parse_poetry_dependencies(data))
-        except Exception as e:
+        except (OSError, tomllib.TOMLDecodeError, TypeError, AttributeError, ValueError) as e:  # noqa: BLE001 -- 解析 pyproject.toml：文件读取 + tomllib 解析边界
             logger.warning(f"Failed to parse pyproject.toml: {e}")
         return deps
 
@@ -187,7 +187,7 @@ class SBOMGenerator:
                 dep = self._parse_requirements_line(line)
                 if dep:
                     deps.append(dep)
-        except Exception as e:
+        except (OSError, UnicodeDecodeError) as e:  # noqa: BLE001 -- 读取 requirements.txt 文本边界
             logger.warning(f"Failed to parse requirements.txt: {e}")
         return deps
 
@@ -221,7 +221,7 @@ class SBOMGenerator:
                     is_direct=True,
                 )
                 deps.append(dep)
-        except Exception as e:
+        except (OSError, tomllib.TOMLDecodeError, TypeError, AttributeError, ValueError) as e:  # noqa: BLE001 -- 解析 poetry.lock：tomllib 解析边界
             logger.warning(f"Failed to parse poetry.lock: {e}")
         return deps
 
@@ -240,7 +240,7 @@ class SBOMGenerator:
                     is_direct=True,
                 )
                 deps.append(dep)
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, TypeError, AttributeError, ValueError) as e:  # noqa: BLE001 -- 解析 Pipfile.lock：json 解析边界
             logger.warning(f"Failed to parse Pipfile.lock: {e}")
         return deps
 
@@ -257,7 +257,7 @@ class SBOMGenerator:
             for dep_type in ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]:
                 for name, version in data.get(dep_type, {}).items():
                     deps.append(Dependency(name=name, version=version.lstrip("^~>="), ecosystem="npm", is_direct=True))
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, TypeError, AttributeError, ValueError) as e:  # noqa: BLE001 -- 解析 package.json：json 解析边界
             logger.warning(f"Failed to parse package.json: {e}")
         return deps
 
@@ -283,7 +283,7 @@ class SBOMGenerator:
                         is_direct=not info.get("dev", False),
                     )
                 )
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, TypeError, AttributeError, ValueError) as e:  # noqa: BLE001 -- 解析 package-lock.json：json 解析边界
             logger.warning(f"Failed to parse package-lock.json: {e}")
         return deps
 
@@ -315,7 +315,7 @@ class SBOMGenerator:
                 for name, spec in data.get(dep_type, {}).items():
                     version = self._extract_cargo_version(spec)
                     deps.append(Dependency(name=name, version=version, ecosystem="cargo", is_direct=True))
-        except Exception as e:
+        except (OSError, TypeError, AttributeError, ValueError) as e:  # noqa: BLE001 -- 解析 Cargo.toml：tomllib 解析边界
             logger.warning(f"Failed to parse Cargo.toml: {e}")
         return deps
 
@@ -352,7 +352,7 @@ class SBOMGenerator:
                         is_direct=False,  # Cargo.lock 包含所有传递依赖
                     )
                 )
-        except Exception as e:
+        except (OSError, TypeError, AttributeError, ValueError) as e:  # noqa: BLE001 -- 解析 Cargo.lock：tomllib 解析边界
             logger.warning(f"Failed to parse Cargo.lock: {e}")
         return deps
 
@@ -377,7 +377,7 @@ class SBOMGenerator:
                 dep, in_require = self._parse_go_require_line(line.strip(), in_require)
                 if dep is not None:
                     deps.append(dep)
-        except Exception as e:
+        except (OSError, UnicodeDecodeError) as e:  # noqa: BLE001 -- 读取 go.mod 文本边界
             logger.warning(f"Failed to parse go.mod: {e}")
         return deps
 
@@ -451,7 +451,7 @@ class SBOMGenerator:
             return deps
         try:
             deps = self._parse_pom_xml(pom_xml)
-        except Exception as e:
+        except (OSError, ValueError, TypeError, AttributeError) as e:  # noqa: BLE001 -- 解析 pom.xml：XML 解析边界
             logger.warning(f"Failed to parse pom.xml: {e}")
         return deps
 

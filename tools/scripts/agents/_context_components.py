@@ -282,7 +282,7 @@ class ParallelExecutor:
                 task = future_to_task[future]
                 try:
                     results[str(task["id"])] = future.result()
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 -- 线程池 worker 为外部边界，失败记 Error 字符串继续
                     results[str(task["id"])] = f"Error: {e}"
         return results
 

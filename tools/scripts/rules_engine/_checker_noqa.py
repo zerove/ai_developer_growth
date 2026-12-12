@@ -90,7 +90,7 @@ def _load_ignored_rules(filepath: Path) -> set[str]:
 
     try:
         data = tomllib.loads(config_path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 解析 ignored-rules.toml 的 tomllib 边界，失败返空集
         return set()
 
     path_str = str(filepath)

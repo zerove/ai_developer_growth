@@ -183,7 +183,7 @@ class ApprovalWorkflow:
                     headers={"Content-Type": "application/json"},
                 )
                 urllib.request.urlopen(req, timeout=5)  # nosec B310
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- Webhook 网络发送为外部边界，失败只警告不中断主流程
                 logger.warning(f"Webhook notification failed: {e}")
 
         threading.Thread(target=_send, daemon=True).start()
@@ -357,7 +357,7 @@ class ExpirationManager:
                     headers={"Content-Type": "application/json"},
                 )
                 urllib.request.urlopen(req, timeout=5)  # nosec B310
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- Webhook 网络发送为外部边界，失败只警告不中断主流程
                 logger.warning(f"Expiration alert webhook failed: {e}")
 
     def _notify_expired(self, req: ExceptionRequest) -> None:
@@ -382,7 +382,7 @@ class ExpirationManager:
                     headers={"Content-Type": "application/json"},
                 )
                 urllib.request.urlopen(http_req, timeout=5)  # nosec B310
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- Webhook 网络发送为外部边界，失败只警告不中断主流程
                 logger.warning(f"Expiration notification failed: {e}")
 
 
@@ -434,7 +434,7 @@ class GitOpsSync:
                 self._git_commit(f"chore: sync exceptions ({exception_count} rules)")
 
             return True
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- GitOps 提交含文件写与 git 命令，属外部边界，失败记日志并返回 False
             logger.error(f"GitOps sync to git failed: {e}")
             return False
 
@@ -447,7 +447,7 @@ class GitOpsSync:
         """
         try:
             return self._load_git_yaml_exceptions()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- GitOps 同步包装层：内部加载已收窄，失败记日志并返回空列表
             logger.error(f"GitOps sync from git failed: {e}")
             return []
 
@@ -559,7 +559,7 @@ class EnhancedExceptionManager:
         """
         try:
             self._load_yaml_exceptions()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- 配置文件 YAML 加载包装层，失败记警告后继续
             logger.warning(f"Failed to load exceptions from config: {e}")
 
     def _load_yaml_exceptions(self) -> None:
@@ -625,7 +625,7 @@ class EnhancedExceptionManager:
             for req in git_requests:
                 if req.id not in self._requests:
                     self._requests[req.id] = req
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- GitOps 同步为可选外部边界，失败记警告不中断
             logger.warning(f"GitOps sync failed: {e}")
 
     def request_exception(
@@ -747,7 +747,7 @@ class EnhancedExceptionManager:
             self.config_path.parent.mkdir(parents=True, exist_ok=True)
             with open(self.config_path, "w") as f:
                 yaml.dump(data, f, default_flow_style=False, allow_unicode=True)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- 配置文件 YAML 保存边界，失败记日志
             logger.error(f"Failed to save config: {e}")
 
     def _sync_to_gitops(self) -> None:

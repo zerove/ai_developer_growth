@@ -545,7 +545,7 @@ class QualityGateEngine:
                 if total_stmts == 0:
                     return None
                 return (total_stmts - total_missing) / total_stmts * 100.0
-            except (ImportError, OSError, Exception):
+            except (ImportError, OSError, Exception):  # noqa: BLE001 -- 覆盖率数据读取边界，失败返 None 不阻断门禁
                 return None
         return None
 

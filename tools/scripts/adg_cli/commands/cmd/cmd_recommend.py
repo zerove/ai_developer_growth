@@ -66,7 +66,7 @@ def _load_existing_rules(rules_file: Path) -> dict[str, Any]:
                 data = yaml.safe_load(f)
                 if data and "anti_patterns" in data:
                     existing_rules = data
-        except Exception as exc:
+        except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError) as exc:  # noqa: BLE001 -- 读取既有 rules 文件的 yaml 解析边界，失败记 debug 用默认空规则
             logging.getLogger(__name__).debug(f"Skipped unreadable rules file {rules_file}: {exc}")
     return existing_rules
 

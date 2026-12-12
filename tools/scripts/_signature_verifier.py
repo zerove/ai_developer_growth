@@ -30,7 +30,7 @@ class SignatureVerifier:
             req = urllib.request.Request(url, headers={"Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=30) as resp:  # nosec B310 - host 字面量 https://pypi.org
                 data: dict[str, Any] = json.loads(resp.read().decode())
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- PyPI 网络查询边界，失败转 verified=False
             return {"verified": False, "message": str(e)}
 
         info = data.get("info", {})
@@ -59,7 +59,7 @@ class SignatureVerifier:
             }
         except FileNotFoundError:
             return {"verified": False, "message": "cosign not installed"}
-        except Exception as e:
+        except (subprocess.SubprocessError, OSError) as e:  # noqa: BLE001 -- cosign 子进程边界，失败转 verified=False
             return {"verified": False, "message": str(e)}
 
     def verify_slsa_provenance(self, package_path: Path) -> dict[str, Any]:

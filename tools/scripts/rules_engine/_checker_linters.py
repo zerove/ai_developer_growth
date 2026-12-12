@@ -135,7 +135,7 @@ def _parse_linter_output(output: str, lang: str, filepath: str) -> list[Issue]:
                             message=msg.get("message", ""),
                         )
                     )
-    except Exception:
+    except (json.JSONDecodeError, TypeError, ValueError, AttributeError):  # noqa: BLE001 -- 外部 linter JSON 输出解析边界（既有注释），失败记 debug
         # Linter 输出 JSON 解析失败: loguru debug 记录 (数据格式问题时排错)
         logger.debug("Linter JSON parse failed for {}", filepath, exc_info=True)
 

@@ -352,7 +352,7 @@ def main() -> int:
     try:
         args.func(args)
         return 0
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- CLI 顶层命令分发边界，失败经 handle_error 转 exit 1
         handle_error(e)
         return 1
 

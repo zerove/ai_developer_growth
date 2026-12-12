@@ -54,7 +54,7 @@ class ScopeGuardHook:
                 True,
                 f"Scope check passed: {file_count} files, {total_changed} lines changed.",
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- Scope Guard 为建议性边界，检查失败放行并报告 skipped
             return True, f"Scope check skipped due to error: {e}"
 
 

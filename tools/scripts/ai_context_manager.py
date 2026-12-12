@@ -33,7 +33,7 @@ def _get_llm_config() -> dict[str, str]:
             "api_base": api_base,
             "model": model,
         }
-    except Exception:
+    except Exception:  # noqa: BLE001 -- 配置读取回退边界：app_config 失败时回退环境变量默认值
         return {
             "api_key": os.getenv("OPENAI_API_KEY", ""),
             "api_base": os.getenv("OPENAI_API_BASE", "https://api.openai.com/v1"),

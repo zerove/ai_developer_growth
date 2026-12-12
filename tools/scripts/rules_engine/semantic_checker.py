@@ -206,7 +206,7 @@ class SemanticChecker:
         parse_errors: list[SemanticIssue] = []
         try:
             ast_result = self.parser.parse_file(filepath, use_cache=True)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- 文件解析为外部边界，失败转 parse-failure issue
             parse_errors.append(
                 SemanticIssue(
                     rule_id="parse-failure",

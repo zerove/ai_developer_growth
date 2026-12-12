@@ -114,7 +114,7 @@ def _check_package_json(marker: Path, packages: list[str]) -> bool:
 
     try:
         data = json.loads(marker.read_text())
-    except Exception:
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError, AttributeError):  # noqa: BLE001 -- 读取 package.json 的 json 解析边界（best effort，失败返 True）
         return True  # best effort
     deps = {**data.get("dependencies", {}), **data.get("devDependencies", {})}
     return any(pkg in deps for pkg in packages)
@@ -152,7 +152,7 @@ def _load_context_markers(dirpath: Path) -> dict[str, str]:
                 from .context import load_role_config
 
                 return load_role_config(config_path)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 -- 角色配置加载为动态边界，失败记 debug 返空 dict
                 logger.debug(f"角色配置加载失败: {exc}")
     return {}
 

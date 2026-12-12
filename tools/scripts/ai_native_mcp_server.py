@@ -294,6 +294,6 @@ if __name__ == "__main__":
             res = server.handle_request(req)
             print(json.dumps(res))
             sys.stdout.flush()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- MCP server 顶层边界：单请求失败以 error 响应继续服务后续请求
             print(json.dumps({"status": "error", "message": str(e)}))
             sys.stdout.flush()

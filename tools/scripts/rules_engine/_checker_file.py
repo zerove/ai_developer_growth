@@ -205,7 +205,7 @@ def _run_all_checkers(
     for plugin in get_plugins_for_language(lang):
         try:
             issues.extend(plugin.check(filepath, content, lines, lang, rules))
-        except Exception:
+        except Exception:  # noqa: BLE001 -- 插件检查为三方代码边界（既有注释），失败记 debug 不中断管线
             # Plugin failed - log at debug level so bugs are visible without
             # breaking the pipeline (CLI 工具 best-effort 模式).
             logger.debug("Plugin {} failed on {}: {}", plugin.__class__.__name__, filepath, exc_info=True)

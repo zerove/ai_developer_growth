@@ -124,7 +124,7 @@ def _check_document(content: str, language: str) -> list[Diagnostic]:
 
     try:
         rules = load_rules_for_language(language, rules_dir())
-    except Exception:
+    except Exception:  # noqa: BLE001 -- 规则加载为动态边界（ImportError 已单独处理），失败返空诊断
         return []
 
     diagnostics: list[Diagnostic] = []
@@ -170,7 +170,7 @@ def _get_rule_for_line(line: str, lang: str) -> dict[str, Any] | None:
                 continue
             if re.search(str(pattern), line):
                 return rule
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 -- 规则查找含动态导入与正则编译，失败记 debug 后返 None
         logger.debug(f"规则查找失败: {exc}")
     return None
 
@@ -262,7 +262,7 @@ def _publish_diagnostics(server: LanguageServer, uri: str) -> None:
     try:
         document = server.workspace.get_document(uri)
         content = document.source
-    except Exception:
+    except Exception:  # noqa: BLE001 -- pygls workspace 文档获取为外部边界，失败静默返回
         return
 
     ext = Path(uri).suffix.lower()

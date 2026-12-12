@@ -73,7 +73,7 @@ def run_cmd(
             timeout=300,
         )
         return result.returncode, (result.stdout + result.stderr).strip()
-    except Exception as e:
+    except (subprocess.SubprocessError, OSError) as e:  # noqa: BLE001 -- 子进程执行边界，失败转 (1, str(e))
         return 1, str(e)
 
 

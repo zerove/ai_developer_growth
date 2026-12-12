@@ -89,7 +89,7 @@ def _run_phase(phase_name: str, results: dict[str, tuple[bool, str]]) -> None:
     start = time.monotonic()
     try:
         passed, output = _resolve_phase_func(func_name)()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- 阶段函数为动态分发边界，失败转 (False, str) 记录
         passed, output = False, str(e)
     elapsed = time.monotonic() - start
     status = "✅" if passed else "❌"
@@ -145,7 +145,7 @@ def _run_parallel_checks() -> dict[str, tuple[bool, str]]:
             name = futures[future]
             try:
                 passed, output = future.result()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- 并行阶段 future 为外部边界，失败转 (False, str) 记录
                 passed, output = False, str(e)
             status = "✅" if passed else "❌"
             print(f"{status} [hooks] 并行阶段完成: {name}", flush=True)

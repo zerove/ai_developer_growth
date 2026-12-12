@@ -258,7 +258,7 @@ class _FunctionWalkers(_ImportWalkers):
             if reg is None:
                 return None
             return reg.parse(tree_root, [])
-        except Exception:
+        except Exception:  # noqa: BLE001 -- 注册表专用解析器/import 动态边界，失败返 None 回退通用提取
             return None
 
     def _extract_functions(self, node: _TreeNode, language: str, lines: list[str]) -> list[FunctionInfo]:

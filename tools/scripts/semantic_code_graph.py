@@ -75,7 +75,7 @@ class SemanticCodeGraph:
                     tree = ast.parse(content, filename=str(file_path))
                     rel_path = str(file_path.relative_to(walk_root))
                     self._parse_ast(tree, rel_path)
-                except Exception as e:
+                except (OSError, UnicodeDecodeError, SyntaxError, ValueError, TypeError) as e:  # noqa: BLE001 -- 逐文件 AST 解析边界，失败打印警告继续扫描其余文件
                     print(f"Warning: could not parse {file_path}: {e}")
 
     def _build_name_index(self) -> dict[str, set[str]]:

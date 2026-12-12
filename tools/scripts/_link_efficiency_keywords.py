@@ -38,7 +38,7 @@ def _extract_keywords(filepath: Path) -> set[str]:
     keywords: set[str] = set()
     try:
         content = filepath.read_text(encoding="utf-8")
-    except Exception:
+    except (OSError, UnicodeDecodeError):  # noqa: BLE001 -- 读取 markdown 文件边界，失败返空关键词集
         return keywords
     keywords.update(_parse_frontmatter_keywords(content))
     keywords.update(_parse_h1_keywords(content))

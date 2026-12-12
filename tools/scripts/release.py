@@ -71,7 +71,7 @@ def run_cmd(cmd: list[str], cwd: Path | None = None, capture: bool = True) -> tu
             timeout=300,
         )
         return result.returncode, (result.stdout + result.stderr).strip()
-    except Exception as e:
+    except (subprocess.SubprocessError, OSError) as e:  # noqa: BLE001 -- 发布命令子进程边界，失败转 (1, str(e))
         return 1, str(e)
 
 

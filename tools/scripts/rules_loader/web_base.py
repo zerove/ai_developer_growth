@@ -77,7 +77,7 @@ class RuleWebServer(BaseHTTPRequestHandler):
         try:
             result = self.handle_api(path, query, data)
             self._send_json(result)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- HTTP 请求处理为网络外部边界，失败转 500 JSON 响应
             self._send_json({"error": str(e)}, status=500)
 
     def handle_api(self, path: str, query: dict[str, list[str]], data: dict[str, Any] | None = None) -> Any:

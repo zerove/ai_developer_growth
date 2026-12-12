@@ -119,7 +119,7 @@ def validate_agent_file(filepath: Path) -> list[str]:
 
     try:
         content = filepath.read_text(encoding="utf-8")
-    except Exception as e:
+    except (OSError, UnicodeDecodeError) as e:  # noqa: BLE001 -- 文件读取边界，失败转错误字符串返回
         return [f"读取文件失败: {e}"]
 
     frontmatter = _parse_frontmatter(content, errors)

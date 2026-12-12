@@ -349,7 +349,7 @@ class GitHubProjectsSync:
                 if not dry_run:
                     result = self.sync_issue_to_project(issue.number)
                     results["issues_to_project"].append({"issue": issue.number, "result": result})
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- GitHub API 逐 Issue 同步为外部边界，失败记入 results.errors 继续
                 results["errors"].append({"issue": issue.number, "error": str(e)})
 
         # 2. 从 Project 同步回 Issue
@@ -365,7 +365,7 @@ class GitHubProjectsSync:
             try:
                 result = self.sync_issue_to_project(num)
                 results.append({"issue": num, "result": "success", "detail": result})
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- GitHub API 逐 Issue 同步为外部边界，失败记入 results 继续
                 results.append({"issue": num, "result": "error", "error": str(e)})
         return {"results": results}
 
@@ -456,7 +456,7 @@ def _run_with_sync(args: argparse.Namespace) -> int:
         sync = GitHubProjectsSync(args.token, args.repo, args.project)
         _execute_sync_command(sync, args)
         return 0
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- CLI 顶层边界：构造 sync 与执行命令的失败统一转 exit 1
         print(f"错误: {e}")
         return 1
 

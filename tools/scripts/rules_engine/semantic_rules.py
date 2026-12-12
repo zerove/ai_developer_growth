@@ -244,7 +244,7 @@ def run_semantic_rules(
             continue
         try:
             issues.extend(rule.check(file, filepath))
-        except Exception:
+        except Exception:  # noqa: BLE001 -- 语义规则为注册插件边界（既有注释），单条失败 continue
             # 单条规则失败不阻断整体
             continue
     return issues

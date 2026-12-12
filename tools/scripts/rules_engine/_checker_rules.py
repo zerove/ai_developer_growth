@@ -27,7 +27,7 @@ def _load_directory_rules(dirpath: Path, base_rules: dict[str, Any] | None) -> d
                 from .rule_loader import _merge_rules
 
                 rules = _merge_rules(rules, fw_rules)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 -- 框架规则加载为动态边界，失败记 debug 继续
             logger.debug(f"框架规则加载失败 {framework}: {exc}")
 
     try:
@@ -41,7 +41,7 @@ def _load_directory_rules(dirpath: Path, base_rules: dict[str, Any] | None) -> d
                 rules = _merge_rules(rules, domain_rules)
             else:
                 rules = domain_rules
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 -- 域规则加载为动态边界，失败记 debug 继续
         logger.debug(f"域规则加载失败: {exc}")
 
     return rules

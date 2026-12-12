@@ -227,7 +227,7 @@ def main() -> int:
             args.verbose,
             lang_results,
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- CLI _validation 入口边界，失败经 handle_error 转 exit 1
         handle_error(e, script="validate_rule_tests")
         return 1
 

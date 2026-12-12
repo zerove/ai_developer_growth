@@ -274,5 +274,5 @@ if __name__ == "__main__":
 
     try:
         sys.exit(main())
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- CLI 顶层入口边界，失败经 handle_error 报告
         handle_error(e, script="validate_language_rules")

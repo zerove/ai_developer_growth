@@ -27,7 +27,7 @@ def is_safe_webhook_url(url: str) -> bool:
     """Return True if URL is acceptable for outbound webhook delivery."""
     try:
         parsed = urlparse(url)
-    except Exception:
+    except ValueError:  # noqa: BLE001 -- urlparse 对畸形 URL 抛 ValueError，失败视为不安全
         return False
 
     if parsed.scheme not in {"http", "https"}:

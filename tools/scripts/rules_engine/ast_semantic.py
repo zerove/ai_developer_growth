@@ -94,7 +94,7 @@ def run_ast_semantic_rules(filepath: str, lines: list[str], language: str = "pyt
     for rule in get_ast_semantic_rules(language):
         try:
             issues.extend(rule.check(filepath, lines))
-        except Exception:
+        except Exception:  # noqa: BLE001 -- AST 语义规则为注册插件边界，失败记 debug 后 continue
             logger.debug(f"AST 语义规则 {rule.name} 在 {filepath} 上失败", exc_info=True)
             continue
     return issues

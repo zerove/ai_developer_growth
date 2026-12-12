@@ -235,7 +235,7 @@ def full(lang: str | None = None) -> int:
             try:
                 if not future.result():
                     failed.append(name)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- 线程池检查项为外部边界，失败记失败名继续
                 failed.append(f"{name} (异常: {e})")
 
     _sec("审计结果")

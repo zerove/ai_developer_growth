@@ -65,7 +65,7 @@ class GHSASource:
             # nosec B310 - scheme/host 是字面量 https://api.github.com，插值只落在 query
             with urllib.request.urlopen(req, timeout=30) as resp:  # nosec B310
                 advisories: list[dict[str, Any]] = json.loads(resp.read().decode())
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- GHSA API 网络外部边界，失败记警告返空
             logger.warning(f"GHSA fetch failed for {package}: {e}")
             return []
 

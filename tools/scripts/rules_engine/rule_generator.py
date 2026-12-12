@@ -178,7 +178,7 @@ def load_generated_rules(language: str) -> list[dict[str, Any]]:
         data = yaml.safe_load(rule_file.read_text())
         if data and isinstance(data, dict):
             return cast(list[dict[str, Any]], data.get("anti_patterns", []))
-    except Exception as exc:
+    except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError) as exc:  # noqa: BLE001 -- 解析已生成规则 yaml 边界，失败记 debug 跳过
         logger.debug(f"生成规则解析失败，跳过: {exc}")
     return []
 

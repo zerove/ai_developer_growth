@@ -158,7 +158,7 @@ Examples:
     except KeyboardInterrupt:
         print("\n⚠️ Interrupted by user")
         return 130
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- CLI 顶层分发边界：单命令失败转 exit 1 并可打印堆栈
         print(f"❌ Error: {e}")
         if args.verbose if hasattr(args, "verbose") else False:
             import traceback

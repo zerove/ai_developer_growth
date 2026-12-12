@@ -748,7 +748,7 @@ def _is_due_overdue(due_at: object, now_date: str) -> bool:
         return False
     try:
         return text[:10] < now_date[:10]
-    except Exception:
+    except (TypeError, AttributeError):  # noqa: BLE001 -- 字符串切片比较边界，异常时视为未逾期（best-effort）
         return False
 
 

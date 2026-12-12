@@ -156,7 +156,7 @@ def _load_rules_from_yml(filepath: Path) -> list[dict[str, Any]]:
         return data.get("anti_patterns", []) if data else []
     except ImportError:
         return _simple_parse_rules(filepath)
-    except Exception:
+    except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- yaml 解析回退边界（ImportError 已单独处理），失败返空列表
         return []
 
 

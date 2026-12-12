@@ -74,12 +74,12 @@ def _run_tool(
             try:
                 findings = runner(path, st)
                 all_findings.extend(findings)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- 扫描工具 runner 为外部子进程边界，失败记入 errors 继续
                 errors.append(f"{tool} {st}: {e}")
     elif tool == "detect-secrets":
         tools_used.append(tool)
         try:
             findings = scanner._run_detect_secrets(path, "workspace")
             all_findings.extend(findings)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- detect-secrets 外部工具边界，失败记入 errors 继续
             errors.append(f"detect-secrets: {e}")

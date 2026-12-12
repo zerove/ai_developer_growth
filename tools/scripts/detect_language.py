@@ -44,7 +44,7 @@ def _check_requirements_for_framework(project_dir: Path) -> str | None:
             return "fastapi"
         if "flask" in content:
             return "flask"
-    except Exception:
+    except (OSError, UnicodeDecodeError):  # noqa: BLE001 -- 读取 requirements.txt 文本边界，失败静默降级返 None（既有注释）
         # 框架探测失败属正常降级, 静默回退到 None 由调用方兜底
         pass
     return None
@@ -65,7 +65,7 @@ def detect_framework_from_go_mod(project_dir: Path) -> str | None:
             return "echo"
         if "github.com/gorilla/mux" in content:
             return "gorilla/mux"
-    except Exception:
+    except (OSError, UnicodeDecodeError):  # noqa: BLE001 -- 读取 go.mod 文本边界，失败静默降级返 None（既有注释）
         # 框架探测失败属正常降级, 静默回退到 None 由调用方兜底
         pass
     return None

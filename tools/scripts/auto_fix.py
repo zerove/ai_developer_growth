@@ -449,7 +449,7 @@ class AutoFixOrchestrator:
                 logger.info("✅ Regression tests passed")
         except subprocess.TimeoutExpired:
             logger.warning("Regression tests timed out")
-        except Exception as e:
+        except (subprocess.SubprocessError, OSError) as e:  # noqa: BLE001 -- 回归测试子进程边界（TimeoutExpired 已单独处理），失败记警告
             logger.warning(f"Regression tests error: {e}")
 
 
@@ -646,7 +646,7 @@ class RegexFixProvider(FixProvider):
             if fixed_line == original_line:
                 return []
             return [self._build_action(issue, file_path, original_line, fixed_line)]
-        except Exception as e:
+        except (re.error, TypeError, ValueError, AttributeError) as e:  # noqa: BLE001 -- 正则修复模板边界：re.error 已内层处理，此为替换文本构造兜底
             logger.warning(f"Regex fix failed for {issue.rule_id}: {e}")
 
         return []

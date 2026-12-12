@@ -195,7 +195,7 @@ class ASTParser(_ClassWalkers, _FunctionWalkers, _ImportWalkers):
         try:
             parser = self._parsers[language]
             return cast(_TSTree, parser.parse(code))
-        except Exception:
+        except Exception:  # noqa: BLE001 -- 第三方 tree-sitter 解析器边界，失败返 None 回退其他路径
             return None
 
     def parse_file(self, filepath: Path, language: str | None = None, use_cache: bool = False) -> FileAST | None:

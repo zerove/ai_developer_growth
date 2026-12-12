@@ -108,7 +108,7 @@ class QualityTracker:
         """从 SQLite 加载快照。"""
         try:
             self._snapshots = [QualitySnapshot.from_dict(s) for s in self.store.get_snapshots()]
-        except Exception:
+        except Exception:  # noqa: BLE001 -- SQLite 快照加载边界，失败置空列表降级
             self._snapshots = []
 
     def _save(self) -> None:

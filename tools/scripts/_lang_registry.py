@@ -148,8 +148,7 @@ class LanguageRegistry:
                 or self._has_typescript_sources(project_root)
             ):
                 return Language.TYPESCRIPT
-        except Exception:  # noqa: BLE001 - TS 探测失败时降级为 JS，属预期回退路径
-            # noqa: S110 - 同上，探测失败为预期回退，无日志价值
+        except Exception:  # noqa: BLE001, S110 - TS 探测失败时降级为 JS，属预期回退路径（失败为预期回退，无日志价值）
             pass
         return Language.JAVASCRIPT
 

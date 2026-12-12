@@ -64,8 +64,7 @@ def _config_excluded_dirs() -> set[str]:
         extra = get_setting("exclude", [])
         if isinstance(extra, list):
             return {str(item) for item in extra}
-    except Exception:  # noqa: BLE001 - 配置读取失败时回退静态集合
-        # noqa: S110 - 同上，回退路径无日志价值
+    except Exception:  # noqa: BLE001, S110 - 配置读取失败时回退静态集合（回退路径无日志价值）
         pass
     return set()
 

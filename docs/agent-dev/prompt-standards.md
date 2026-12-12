@@ -144,6 +144,60 @@ agent 的行为必须可验证，包括工具调用结果和输出格式。
 
 ## 错误处理规范
 
+> 本节为 Python 仓库的错误处理规范，依据 ADR-064/074/076/097 与 ADR-098（详见 `docs/adr/ADR-098-python-error-handling-spec.md`）。Rust 语言的错误处理模板见文末「语言附录：Rust 错误处理」。
+
+### 语言无关原则
+
+- 错误信息必须包含上下文（文件名、操作、原因）
+- 禁止裸崩溃：任何失败必须有明确的处置（重抛、计数留痕、降级标记或经顶层处理器退出）
+- 失败不得静默丢结果（ADR-074）：逐项失败须计数或记录后继续；返回 `None` 或空结果与抛异常同等留痕（ADR-076），并行与串行路径行为必须对齐
+- 降级路径必须可见（ADR-064）：禁止 fail-open 式降级，降级须以结构计数或标记暴露（如 `failed_files`、`cache_degraded`），不以「无日志」代替「无失败」
+
+### Python 异常分层
+
+```markdown
+### 错误处理
+- 解析边界（YAML/JSON/TOML/AST 加载）收窄为具体异常类型元组，并包含解析库的真实异常基类
+  （如 `yaml.YAMLError`，不得仅假定 `ValueError`——`ParserError`/`ComposerError` 均属 `YAMLError`）
+- 真外部边界（网络、子进程、插件动态加载、CLI 顶层分发）保留宽捕获须同时满足：
+  `# noqa: BLE001 -- 理由` 标注真边界、失败留痕（计数或 `logger.warning`）、注明继续/降级语义
+- 禁止无理由的纯 `# noqa`；无理由 noqa 视为未处置（ADR-097）
+- CLI 顶层统一经 `handle_error`（`tools/scripts/_common_errors.py`）转 stderr + 退出码
+- 静默块红线：`try/except/pass`、`try/except/continue` 须补日志、显式重抛或带理由标注
+- 推荐：跨层重抛用链式重抛 `raise X(...) from e` 保留因果链
+```
+
+### 错误传播模式
+
+```python
+# 正确：解析边界窄类型，含解析库真实基类
+try:
+    data = yaml.safe_load(text)
+except (OSError, UnicodeDecodeError, ValueError, yaml.YAMLError):
+    return None  # 解析失败为预期回退，须留痕或计数
+
+# 正确：真边界宽捕获三要件（标注 + 留痕 + 继续语义）
+try:
+    recs = analyze(path)
+except Exception:  # noqa: BLE001 -- 逐文件分析为外部边界，失败 continue 扫描其余文件
+    failed_files.append(path)
+    continue
+
+# 错误：静默吞异常且无留痕
+try:
+    analyze(path)
+except Exception:
+    pass  # 禁止：无日志、无计数、无标注
+```
+
+数字口径注脚（2026-12-12 实测，ADR-098）：`except Exception` 字面 204 行（grep）、AST 真捕获 140 处、ruff 门禁面以 `ruff check` 实测为准，三数引用时必须注明口径；`BLE001` noqa 全仓 174 处全部带理由（无理由 0 处）。
+
+---
+
+## 语言附录：Rust 错误处理
+
+> 以下为 Rust 语言层面的错误处理模板，适用于 Rust 代码（`sisyphus-core` 等 crate），非本仓库 Python 规范正文。
+
 ### Agent 错误类型
 
 ```markdown
@@ -167,6 +221,9 @@ fn do_something() {
     let config = unwrap(); // 禁止
 }
 ```
+
+- 始终使用 `CoreError` 传播错误，不得使用 `String` 或 `unwrap()`
+- 为新的错误变体使用 `thiserror`；添加到现有的 `CoreError` 枚举中
 
 ---
 

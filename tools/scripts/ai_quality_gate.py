@@ -10,12 +10,15 @@ AI 代码质量门禁脚本 - 重构版
     python ai_quality_gate.py --check-annotation  # 只检查标注
     python ai_quality_gate.py --check-security    # 只检查安全
     python ai_quality_gate.py --check-patterns    # 只检查反模式
+
+ADR-105: 巨型拆分（P2#2 波次，原 644 行）。本门面文件只做再导出：实现与常量
+真源拆入同包子模块，常量真源为 _ai_quality_gate_core（MAX_FILE_LINES 按
+ADR-091 转发 rules_engine 阈值），五项检查在 _ai_quality_gate_checks，
+收集过滤在 _ai_quality_gate_collect，输出打印在 _ai_quality_gate_output。
+门面保留全部 23 个函数与 5 个常量的命名空间可达性，行为与拆分前一致。
 """
 
-import argparse
-import sys
-from pathlib import Path
-from typing import Any
+from __future__ import annotations
 
 # ADR-079: 统一路径引导 —— `python -m tools.scripts.X`（包上下文）与
 # `python tools/scripts/X.py`（path[0]=tools/scripts）均由 _bootstrap 幂等补齐仓库根。
@@ -24,620 +27,130 @@ try:  # python -m tools.scripts.X (根已在 path)
 except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
     import _bootstrap  # type: ignore[no-redef]  # noqa: F401
 
-
-from tools.scripts._ai_quality_gate_helpers import (
-    _append_if_flag,
-    _is_import_line,
-    _is_in_string,
+# ADR-105: 子模块真源再导出（23 函数 + 5 常量），显式 __all__ 满足门禁。
+from tools.scripts._ai_quality_gate_checks import (  # noqa: E402
+    _build_security_patterns as _build_security_patterns,
 )
-from tools.scripts._ai_quality_gate_helpers import (
+from tools.scripts._ai_quality_gate_checks import (  # noqa: E402
+    _find_function_end as _find_function_end,
+)
+from tools.scripts._ai_quality_gate_checks import (  # noqa: E402
+    _is_valid_security_match as _is_valid_security_match,
+)
+from tools.scripts._ai_quality_gate_checks import (  # noqa: E402
+    _is_valid_type_issue as _is_valid_type_issue,
+)
+from tools.scripts._ai_quality_gate_checks import (  # noqa: E402
+    check_annotation as check_annotation,
+)
+from tools.scripts._ai_quality_gate_checks import (  # noqa: E402
+    check_error_patterns as check_error_patterns,
+)
+from tools.scripts._ai_quality_gate_checks import (  # noqa: E402
+    check_security_patterns as check_security_patterns,
+)
+from tools.scripts._ai_quality_gate_checks import (  # noqa: E402
+    check_structure_patterns as check_structure_patterns,
+)
+from tools.scripts._ai_quality_gate_checks import (  # noqa: E402
+    check_type_patterns as check_type_patterns,
+)
+from tools.scripts._ai_quality_gate_collect import (  # noqa: E402
+    _collect_files as _collect_files,
+)
+from tools.scripts._ai_quality_gate_collect import (  # noqa: E402
+    _collect_path_files as _collect_path_files,
+)
+from tools.scripts._ai_quality_gate_collect import (  # noqa: E402
+    _determine_checks as _determine_checks,
+)
+from tools.scripts._ai_quality_gate_collect import (  # noqa: E402
+    _filter_excluded as _filter_excluded,
+)
+from tools.scripts._ai_quality_gate_collect import (  # noqa: E402
+    _parse_args as _parse_args,
+)
+from tools.scripts._ai_quality_gate_core import (  # noqa: E402
+    _ALL_CHECKS as _ALL_CHECKS,
+)
+from tools.scripts._ai_quality_gate_core import (  # noqa: E402
+    _DEFAULT_CHECKS as _DEFAULT_CHECKS,
+)
+from tools.scripts._ai_quality_gate_core import (  # noqa: E402
+    _FILE_EXTENSIONS as _FILE_EXTENSIONS,
+)
+from tools.scripts._ai_quality_gate_core import (  # noqa: E402
+    _SUPPORTED_SUFFIXES as _SUPPORTED_SUFFIXES,
+)
+from tools.scripts._ai_quality_gate_core import (  # noqa: E402
+    MAX_FILE_LINES as MAX_FILE_LINES,
+)
+from tools.scripts._ai_quality_gate_core import (  # noqa: E402
+    _build_file_not_found as _build_file_not_found,
+)
+from tools.scripts._ai_quality_gate_core import (  # noqa: E402
+    _run_check_dispatch as _run_check_dispatch,
+)
+from tools.scripts._ai_quality_gate_core import (  # noqa: E402
+    check_file as check_file,
+)
+from tools.scripts._ai_quality_gate_core import (  # noqa: E402
+    main as main,
+)
+from tools.scripts._ai_quality_gate_helpers import (  # noqa: E402
+    _is_in_string as _is_in_string,
+)
+from tools.scripts._ai_quality_gate_helpers import (  # noqa: E402
     _process_string_char as _process_string_char,
 )
-from tools.scripts._common import walk_files  # noqa: E402
-from tools.scripts.rules_engine import CheckResult, check_directory  # noqa: E402
+from tools.scripts._ai_quality_gate_output import (  # noqa: E402
+    _compute_result_counts as _compute_result_counts,
+)
+from tools.scripts._ai_quality_gate_output import (  # noqa: E402
+    _print_json_results as _print_json_results,
+)
+from tools.scripts._ai_quality_gate_output import (  # noqa: E402
+    _print_results as _print_results,
+)
+from tools.scripts._ai_quality_gate_output import (  # noqa: E402
+    _print_text_results as _print_text_results,
+)
+from tools.scripts._ai_quality_gate_output import (  # noqa: E402
+    _run_checks as _run_checks,
+)
 
-#: 单文件行数上限（ADR-091 单源：阈值真源为 rules_engine._extract_thresholds，
-#: 此处仅转发同名常量，改阈值只改规则侧一处）
-from tools.scripts.rules_engine.complexity_checker import _extract_thresholds as _extract_thresholds  # noqa: E402
-
-MAX_FILE_LINES = _extract_thresholds({})["max_lines_per_file"]
-
-# ──────────────────────────────────────────────────────────
-# 向后兼容函数（供 tests/test_enforcement.py 和 test_enforcement_supplement.py 使用）
-# ──────────────────────────────────────────────────────────
-
-
-def check_annotation(filepath: Path) -> list[dict[str, Any]]:
-    """向后兼容: 检查 AI 标注"""
-    import re
-
-    issues = []
-    content = filepath.read_text(encoding="utf-8")
-
-    # 检查是否有 AI 生成的指标
-    ai_indicators = [
-        r"# AI[- ]generated",
-        r"# Generated with",
-        r"# This function.*generated",
-    ]
-
-    for indicator in ai_indicators:
-        if re.search(indicator, content, re.IGNORECASE):
-            # 检查是否有 [AI-GEN] 标注
-            if not re.search(r"# \[AI-GEN\]", content):
-                issues.append(
-                    {
-                        "line": 1,
-                        "type": "annotation",
-                        "message": "检测到 AI 生成代码但缺少 [AI-GEN] 标注",
-                        "code": "...",
-                    }
-                )
-            break
-
-    return issues
-
-
-def check_structure_patterns(filepath: Path) -> list[dict[str, Any]]:
-    """向后兼容: 检查代码结构问题 (行计数方式，避免正则回溯)
-
-    V2.20 P4-52 拆分: 抽 _find_function_end 收口函数体行数扫描,
-    主函数仅函数定义守卫 + issue 构造.
-    """
-    import re
-
-    issues: list[dict[str, Any]] = []
-    content = filepath.read_text(encoding="utf-8")
-    lines = content.split("\n")
-
-    line_count = len(content.splitlines())
-    if line_count > MAX_FILE_LINES:
-        issues.append(
-            {
-                "line": 1,
-                "type": "structure",
-                "message": f"文件超过 {MAX_FILE_LINES} 行 (实际 {line_count} 行)",
-                "code": filepath.name[:60],
-            }
-        )
-
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        if re.match(r"^\s*def\s+\w+", line):
-            func_start = i
-            indent = len(line) - len(line.lstrip())
-            j = _find_function_end(lines, i + 1, indent)
-            func_lines = j - func_start
-            if func_lines > 50:
-                issues.append(
-                    {
-                        "line": func_start + 1,
-                        "type": "structure",
-                        "message": f"函数超过 50 行 (实际 {func_lines} 行)",
-                        "code": line.strip()[:60],
-                    }
-                )
-            i = j
-        else:
-            i += 1
-
-    return issues
-
-
-def _find_function_end(lines: list[str], start: int, indent: int) -> int:
-    """扫描函数体结束行索引 (模块级 helper).
-
-    跳过空行 + 注释行, 找到首个缩进 <= indent 的非空行 (函数体结束).
-
-    Args:
-        lines: 全部行
-        start: 函数体起始行 (def 之后一行)
-        indent: 函数定义缩进
-
-    Returns:
-        函数体结束行索引 (含 def 起始行至此前)
-    """
-    j = start
-    while j < len(lines):
-        stripped = lines[j].strip()
-        if stripped == "" or stripped.startswith("#"):
-            j += 1
-            continue
-        current_indent = len(lines[j]) - len(lines[j].lstrip())
-        if current_indent > indent:
-            j += 1
-        else:
-            break
-    return j
-
-
-def check_security_patterns(filepath: Path) -> list[dict[str, Any]]:
-    """向后兼容: 检查安全模式 (保持原始中文消息)
-
-    V2.20 P4-57 拆分: 模块级常量 _SECURITY_PATTERNS 收口 10 模式元组,
-    _is_valid_security_match 收口 match + string 守卫,
-    主函数仅外层 for + 注释守卫 + 委托.
-    """
-    issues: list[dict[str, Any]] = []
-    content = filepath.read_text(encoding="utf-8")
-    lines = content.split("\n")
-
-    # 模式与描述用拼接构造，避免本文件含动态执行调用字面量被 ADG 自我引用误报
-    ev, ex = "eval", "exec"
-    patterns = _build_security_patterns(ev, ex)
-    for line_num, line in enumerate(lines, 1):
-        if line.strip().startswith("#"):
-            continue
-        for pattern, description in patterns:
-            if _is_valid_security_match(line, pattern):
-                issues.append(
-                    {
-                        "line": line_num,
-                        "type": "security",
-                        "message": description,
-                        "code": line.strip()[:60],
-                    }
-                )
-
-    return issues
-
-
-# 模块级常量: 硬编码密钥 + 哈希 + SQL 拼接模式 (不含 eval/exec, 由 _build_security_patterns 动态构造)
-_SECURITY_LITERAL_PATTERNS: list[tuple[str, str]] = [
-    (
-        r'(?:password|secret|api_key|token)\s*=\s*[\'"][^\'"]+[\'"]',
-        "疑似硬编码密钥",
-    ),
-    (r"verify\s*=\s*False", "禁用 SSL 验证"),
-    (r"hashlib\.md5\(", "使用 MD5 - 不安全的哈希"),
-    (r"hashlib\.sha1\(", "使用 SHA1 - 不安全的哈希"),
-    (r'f[\'"].*\bSELECT\b.*\{', "SQL 拼接 (f-string)"),
-    (r'f[\'"].*\bINSERT\b.*\{', "SQL 拼接 (f-string)"),
-    (r'f[\'"].*\bUPDATE\b\s+\w+.*\{', "SQL 拼接 (f-string)"),
-    (r'f[\'"].*\bDELETE\b.*\{', "SQL 拼接 (f-string)"),
+__all__ = [
+    "MAX_FILE_LINES",
+    "_ALL_CHECKS",
+    "_DEFAULT_CHECKS",
+    "_FILE_EXTENSIONS",
+    "_SUPPORTED_SUFFIXES",
+    "_build_file_not_found",
+    "_build_security_patterns",
+    "_collect_files",
+    "_collect_path_files",
+    "_compute_result_counts",
+    "_determine_checks",
+    "_filter_excluded",
+    "_find_function_end",
+    "_is_in_string",
+    "_is_valid_security_match",
+    "_is_valid_type_issue",
+    "_parse_args",
+    "_process_string_char",
+    "_print_json_results",
+    "_print_results",
+    "_print_text_results",
+    "_run_check_dispatch",
+    "_run_checks",
+    "check_annotation",
+    "check_error_patterns",
+    "check_file",
+    "check_security_patterns",
+    "check_structure_patterns",
+    "check_type_patterns",
+    "main",
 ]
-
-
-def _build_security_patterns(ev: str, ex: str) -> list[tuple[str, str]]:
-    """构造完整安全模式列表 (含 eval/exec, 模块级 helper).
-
-    Args:
-        ev: eval 关键字 (避免自我引用误报)
-        ex: exec 关键字 (避免自我引用误报)
-
-    Returns:
-        10 个 (pattern, description) 元组
-    """
-    return [
-        (rf"(?<!literal_){ev}\s*\(", f"使用 {ev}() - 安全风险"),
-        (rf"(?<!literal_){ex}\s*\(", f"使用 {ex}() - 安全风险"),
-        *_SECURITY_LITERAL_PATTERNS,
-    ]
-
-
-def _is_valid_security_match(line: str, pattern: str) -> bool:
-    """检查 pattern 是否有效匹配 (非字符串内, 模块级 helper).
-
-    Args:
-        line: 单行代码
-        pattern: 正则 pattern
-
-    Returns:
-        True if 匹配且不在字符串字面量内
-    """
-    import re
-
-    match = re.search(pattern, line, re.IGNORECASE)
-    return bool(match and not _is_in_string(line, match.start()))
-
-
-def check_type_patterns(filepath: Path) -> list[dict[str, Any]]:
-    """向后兼容: 检查类型安全模式 (保持原始中文消息)
-
-    V2.20 P4-58 拆分: 抽 _is_valid_type_issue 收口 search + import 守卫 + any 守卫,
-    主函数仅嵌套 for + 委托 + issue 构造.
-    """
-    issues: list[dict[str, Any]] = []
-    content = filepath.read_text(encoding="utf-8")
-    lines = content.split("\n")
-
-    for line_num, line in enumerate(lines, 1):
-        for pattern, description in _TYPE_PATTERNS:
-            if _is_valid_type_issue(line, pattern):
-                issues.append(
-                    {
-                        "line": line_num,
-                        "type": "type",
-                        "message": description,
-                        "code": line.strip()[:60],
-                    }
-                )
-
-    return issues
-
-
-def _is_valid_type_issue(line: str, pattern: str) -> bool:
-    """检查 pattern 匹配 + import/any 守卫 (模块级 helper).
-
-    Args:
-        line: 单行代码
-        pattern: 正则 pattern
-
-    Returns:
-        True if 匹配且非 import 行
-    """
-    import re
-
-    if not re.search(pattern, line, re.IGNORECASE):
-        return False
-    return not _is_import_line(line)
-
-
-# 模块级常量: 类型模式列表
-_TYPE_PATTERNS: list[tuple[str, str]] = [
-    (r"#\s*type:\s*ignore(?!\s*\[)", "类型抑制"),
-    (r"@\w+(?:\.\w+)*\.ignore", "使用 @ignore 装饰器"),
-    (r":\s*Any\b", "使用 Any 类型"),
-]
-
-
-def check_error_patterns(filepath: Path) -> list[dict[str, Any]]:
-    """向后兼容: 检查错误处理模式 (保持原始中文消息)"""
-    import re
-
-    issues = []
-    content = filepath.read_text(encoding="utf-8")
-
-    # NOTE: patterns are assembled from parts to avoid false-positive self-matching
-    bare_pass = "pass"
-
-    for pattern, description in [
-        (
-            r"except\s+(?:Exception|BaseException)\s*:\s*" + bare_pass,
-            "空异常处理 (catch w/o logging)",
-        ),
-        (
-            r"except\s*:\s*" + bare_pass,
-            "空异常处理 (bare catch)",
-        ),
-        (
-            r"try\s*:\s*\n\s*.*\n\s*except\s*:\s*\n\s*" + bare_pass,
-            "空 try-except 块",
-        ),
-    ]:
-        for match in re.finditer(pattern, content, re.MULTILINE):
-            line_num = content[: match.start()].count("\n") + 1
-            issues.append(
-                {
-                    "line": line_num,
-                    "type": "error",
-                    "message": description,
-                    "code": match.group()[:60],
-                }
-            )
-
-    return issues
-
-
-def check_file(filepath: Path, checks: list[str]) -> dict[str, Any]:
-    """向后兼容: 检查单个文件.
-
-    V2.20 P4-53 拆分: 抽 _run_check_dispatch 收口 5 类 check → extend 委托,
-    _build_file_not_found 收口文件不存在失败响应,
-    主函数仅 result 初始化 + 委托 + 注解检查.
-    """
-    result: dict[str, Any] = {
-        "file": str(filepath),
-        "issues": [],
-        "passed": True,
-        "has_annotation": False,
-    }
-
-    if not filepath.exists():
-        return _build_file_not_found(filepath, result)
-
-    all_issues = _run_check_dispatch(filepath, checks)
-
-    # Check for AI annotation
-    content = filepath.read_text(encoding="utf-8")
-    import re
-
-    if re.search(r"# \[AI-GEN\]", content):
-        result["has_annotation"] = True
-
-    result["issues"] = all_issues
-    result["passed"] = len(all_issues) == 0
-    return result
-
-
-def _run_check_dispatch(filepath: Path, checks: list[str]) -> list[dict[str, Any]]:
-    """按 checks 列表分派 5 类 check 函数 (模块级 helper).
-
-    Args:
-        filepath: 文件路径
-        checks: 启用的 check 名称列表
-
-    Returns:
-        累积的所有 issues
-    """
-    all_issues: list[dict[str, Any]] = []
-    if "annotation" in checks:
-        all_issues.extend(check_annotation(filepath))
-    if "security" in checks:
-        all_issues.extend(check_security_patterns(filepath))
-    if "type" in checks:
-        all_issues.extend(check_type_patterns(filepath))
-    if "error" in checks:
-        all_issues.extend(check_error_patterns(filepath))
-    if "structure" in checks:
-        all_issues.extend(check_structure_patterns(filepath))
-    return all_issues
-
-
-def _build_file_not_found(filepath: Path, result: dict[str, Any]) -> dict[str, Any]:
-    """构造文件不存在时的失败响应 (模块级 helper).
-
-    Args:
-        filepath: 不存在的文件路径
-        result: 主函数初始化的 result dict
-
-    Returns:
-        包含错误 issue + passed=False 的 result
-    """
-    result["issues"].append(
-        {
-            "line": 0,
-            "type": "error",
-            "message": f"文件不存在: {filepath}",
-            "code": "",
-        }
-    )
-    result["passed"] = False
-    return result
-
-
-def _parse_args() -> argparse.Namespace:
-    """Parse command line arguments."""
-    parser = argparse.ArgumentParser(description="AI 代码质量门禁")
-    parser.add_argument("--path", type=Path, help="检查指定目录")
-    parser.add_argument("--file", type=Path, help="检查单个文件")
-    parser.add_argument("--full", action="store_true", help="运行所有检查")
-    parser.add_argument("--check-annotation", action="store_true", help="检查 AI 标注")
-    parser.add_argument("--check-security", action="store_true", help="检查安全模式")
-    parser.add_argument("--check-type", action="store_true", help="检查类型安全")
-    parser.add_argument("--check-error", action="store_true", help="检查错误处理")
-    parser.add_argument("--check-structure", action="store_true", help="检查代码结构")
-    parser.add_argument("--check-patterns", action="store_true", help="检查所有反模式")
-    parser.add_argument(
-        "--check-language-rules",
-        action="store_true",
-        help="检查语言特定规则 (21种语言)",
-    )
-    parser.add_argument("--lang", help="指定语言 (配合 --check-language-rules)")
-    parser.add_argument("--format", choices=["text", "json"], default="text", help="输出格式")
-    return parser.parse_args()
-
-
-def _determine_checks(args: argparse.Namespace) -> list[str]:
-    """Determine which checks to run based on args.
-
-    V2.20 P4-51 拆分: 抽 _append_if_flag 收口 flag → checks append,
-    主函数仅 full/else 分派 + 默认回退.
-    """
-    if args.full or args.check_patterns:
-        return _ALL_CHECKS
-    checks: list[str] = []
-    _append_if_flag(checks, "annotation", args.check_annotation)
-    _append_if_flag(checks, "security", args.check_security)
-    _append_if_flag(checks, "type", args.check_type)
-    _append_if_flag(checks, "error", args.check_error)
-    _append_if_flag(checks, "structure", args.check_structure)
-    _append_if_flag(checks, "language_rules", args.check_language_rules)
-    return checks or _DEFAULT_CHECKS
-
-
-# 模块级常量: 全套检查 + 默认检查
-_ALL_CHECKS = [
-    "annotation",
-    "security",
-    "type",
-    "error",
-    "structure",
-    "language_rules",
-]
-_DEFAULT_CHECKS = ["annotation", "security", "type", "error"]
-
-
-def _collect_files(args: argparse.Namespace) -> list[Path]:
-    """Collect files to check based on args.
-
-    V2.20 P4-56 拆分: 抽 _collect_path_files 收口 args.path → rglob 扩展名遍历,
-    模块级常量 _FILE_EXTENSIONS 收口 25 扩展名字面量,
-    主函数仅 file/path/default 三路分派 + 过滤.
-    """
-    if args.file:
-        files_to_check = [args.file]
-    elif args.path:
-        files_to_check = _collect_path_files(args.path)
-    else:
-        files_to_check = _collect_path_files(Path("tools/scripts"), {"py"})
-
-    return _filter_excluded(files_to_check)
-
-
-# 模块级常量: 支持的 25 种语言文件扩展名
-_FILE_EXTENSIONS = [
-    "*.py",
-    "*.ts",
-    "*.tsx",
-    "*.js",
-    "*.jsx",
-    "*.rs",
-    "*.go",
-    "*.java",
-    "*.kt",
-    "*.cs",
-    "*.php",
-    "*.rb",
-    "*.cpp",
-    "*.swift",
-    "*.scala",
-    "*.ex",
-    "*.exs",
-    "*.lua",
-    "*.zig",
-    "*.r",
-    "*.R",
-    "*.clj",
-    "*.hs",
-    "*.dart",
-    "*.ps1",
-]
-
-# _FILE_EXTENSIONS 的 suffix 形式（保留 .R/.r 大小写差异，Linux 下是不同文件）
-_SUPPORTED_SUFFIXES = {ext[1:] for ext in _FILE_EXTENSIONS}
-
-
-def _collect_path_files(path: Path, suffixes: set[str] | None = None) -> list[Path]:
-    """从 path 递归收集支持扩展名的文件，遍历时剪枝缓存目录.
-
-    Args:
-        path: 搜索根目录
-        suffixes: 覆盖默认后缀集合（不含点），默认使用 _SUPPORTED_SUFFIXES
-
-    Returns:
-        匹配文件列表
-    """
-    allowed = _SUPPORTED_SUFFIXES if suffixes is None else suffixes
-    return [
-        candidate
-        for candidate in walk_files(path, skip_dir=lambda name: name in {"__pycache__", ".git"})
-        if candidate.suffix in allowed
-    ]
-
-
-def _filter_excluded(files: list[Path]) -> list[Path]:
-    """过滤 __pycache__/.git 目录 (模块级 helper).
-
-    Args:
-        files: 候选文件列表
-
-    Returns:
-        过滤后文件列表
-    """
-    return [f for f in files if "__pycache__" not in str(f) and ".git" not in str(f)]
-
-
-def _run_checks(args: argparse.Namespace, filtered_files: list[Path]) -> list[CheckResult]:
-    """Run quality checks on filtered files."""
-    if args.path:
-        return check_directory(args.path)
-
-    from tools.scripts.rules_engine import check_file
-    from tools.scripts.validate_language_rules import detect_language_from_file
-
-    results: list[CheckResult] = []
-    for filepath in filtered_files:
-        lang = args.lang
-        if not lang:
-            lang = detect_language_from_file(filepath)
-        result = check_file(filepath, language=lang)
-        if not result.skipped:
-            results.append(result)
-    return results
-
-
-def _print_results(results: list[CheckResult], format_type: str) -> int:
-    """Print results and return exit code.
-
-    V2.20 P4-50 拆分: 抽 _compute_result_counts 收口 5 项 sum 统计,
-    _print_text_results 收口 text 格式渲染 (for + 守卫 + 截断),
-    主函数仅 json/text 分派.
-    """
-    counts = _compute_result_counts(results)
-    if format_type == "json":
-        _print_json_results(results, counts)
-    else:
-        _print_text_results(results, counts)
-    return 1 if counts["failed"] > 0 else 0
-
-
-def _compute_result_counts(results: list[CheckResult]) -> dict[str, int]:
-    """统计 5 项 results 汇总 (模块级 helper).
-
-    Args:
-        results: CheckResult 列表
-
-    Returns:
-        {passed, failed, total_issues, total_errors, total_warnings} dict
-    """
-    return {
-        "passed": sum(1 for r in results if r.passed),
-        "failed": sum(1 for r in results if not r.passed),
-        "total_issues": sum(len(r.issues) for r in results),
-        "total_errors": sum(r.error_count for r in results),
-        "total_warnings": sum(r.warning_count for r in results),
-    }
-
-
-def _print_json_results(results: list[CheckResult], counts: dict[str, int]) -> None:
-    """打印 JSON 格式结果 (模块级 helper)."""
-    import json
-
-    output = {
-        "summary": {
-            "passed": counts["passed"],
-            "failed": counts["failed"],
-            "total_files": len(results),
-            "total_issues": counts["total_issues"],
-            "errors": counts["total_errors"],
-            "warnings": counts["total_warnings"],
-        },
-        "results": [r.to_dict() for r in results],
-    }
-    print(json.dumps(output, indent=2, ensure_ascii=False))
-
-
-def _print_text_results(results: list[CheckResult], counts: dict[str, int]) -> None:
-    """打印 text 格式结果 (模块级 helper)."""
-    for result in results:
-        if result.passed:
-            print(f"✅ {result.file}")
-        else:
-            print(f"❌ {result.file} ({len(result.issues)} issues)")
-            for issue in result.issues[:5]:
-                print(f"   Line {issue.line}: [{issue.severity}] {issue.rule_id}: {issue.message}")
-            if len(result.issues) > 5:
-                print(f"   ... and {len(result.issues) - 5} more")
-
-    print("\n" + "=" * 60)
-    print(
-        f"  结果: {counts['passed']} 通过, {counts['failed']} 失败, {counts['total_issues']} 个问题 "
-        f"({counts['total_errors']} errors, {counts['total_warnings']} warnings)"
-    )
-    print("=" * 60)
-
-
-def main() -> None:
-    """主函数"""
-    args = _parse_args()
-    checks = _determine_checks(args)
-
-    print("=" * 60)
-    print("  AI 代码质量门禁 (rules_engine v1.0.0)")
-    print("=" * 60)
-    print(f"  检查项: {', '.join(checks)}")
-    print("=" * 60)
-
-    filtered_files = _collect_files(args)
-    if not filtered_files:
-        print("  未找到可检查的文件")
-        sys.exit(0)
-
-    results = _run_checks(args, filtered_files)
-    exit_code = _print_results(results, args.format)
-    sys.exit(exit_code)
 
 
 if __name__ == "__main__":

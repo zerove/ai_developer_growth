@@ -134,7 +134,22 @@ def copy_tools_scripts(target: Path, minimal: bool) -> int:
     src_dir = PROJECT_ROOT / "tools" / "scripts"
     dst_dir = target / "tools" / "scripts"
     dst_dir.mkdir(parents=True, exist_ok=True)
-    deps = ["_common.py", "language_registry.py", "app_config.py"]
+    deps = [
+        "_common.py",
+        "_common_ast.py",
+        "_common_commands.py",
+        "_common_errors.py",
+        "_common_hashing.py",
+        "_common_languages.py",
+        "_common_output.py",
+        "_common_paths.py",
+        "_common_rules.py",
+        "_common_yaml.py",
+        "_config_loader.py",
+        "_paths.py",
+        "language_registry.py",
+        "app_config.py",
+    ]
     if not minimal:
         deps += ["quality_gate.py", "auto_fix.py"]
     count = 0

@@ -49,14 +49,7 @@ README_STATS_TABLE: dict[str, str] = {
 
 
 def count_docs(root: Path) -> int:
-    """docs/ 下全部 Markdown 文档数。
-
-    口径（ADR-109）：只计已被 git 跟踪（tracked）的 .md 文件。
-    此前用 rglob 计文件系统全部 .md，本地未跟踪/被忽略文件会计入，
-    与 CI 干净检出（无本地杂文件）口径不一致，导致本地绿、CI 红的
-    统计漂移（444 vs 443，差值恰为本地未入库的杂文件）——改为 tracked
-    口径后本地与 CI 同源。git 不可用或无跟踪记录时回退文件系统口径。
-    """
+    """docs/ Markdown 数（ADR-109 tracked 口径，详见 _count_docs_filesystem 回退）。"""
     result = subprocess.run(
         ["git", "ls-files", "-z", "docs"],
         cwd=root,

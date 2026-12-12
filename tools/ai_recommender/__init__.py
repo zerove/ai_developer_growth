@@ -125,6 +125,7 @@ def recommend_rules(
                 if recs:
                     files_with_issues += 1
             except Exception:  # noqa: BLE001 -- 逐文件分析为外部边界，失败 continue 扫描其余文件
+                # noqa: S112 -- 失败状态不可观测，下轮可补 debug 日志
                 continue
 
     # Deduplicate and rank

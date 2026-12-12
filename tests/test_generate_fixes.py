@@ -171,9 +171,8 @@ class TestGenerateFixesMain(unittest.TestCase):
     """Test the main() entry point."""
 
     def test_main_no_args(self) -> None:
-        with patch("sys.argv", ["generate_fixes.py"]):
-            with self.assertRaises(SystemExit):
-                main()
+        with patch("sys.argv", ["generate_fixes.py"]), self.assertRaises(SystemExit):
+            main()
 
     def test_main_with_all(self) -> None:
         with patch("sys.argv", ["generate_fixes.py", "--all", "--dry-run"]):

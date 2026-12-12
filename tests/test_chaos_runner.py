@@ -199,11 +199,13 @@ class TestMonitor:
 class TestScheduledAndCli:
     def test_run_scheduled_handles_failure(self) -> None:
         r = _make_runner(dry_run=True)
-        with patch.object(
-            r, "run_experiment", side_effect=[{"ok": 1}, ValueError("x"), {"ok": 2}, {"ok": 3}, {"ok": 4}]
+        with (
+            patch.object(
+                r, "run_experiment", side_effect=[{"ok": 1}, ValueError("x"), {"ok": 2}, {"ok": 3}, {"ok": 4}]
+            ),
+            patch("tools.scripts.chaos_experiment_runner.time.sleep"),
         ):
-            with patch("tools.scripts.chaos_experiment_runner.time.sleep"):
-                out = r.run_scheduled_experiments(["A", "B", "C", "D", "E"])
+            out = r.run_scheduled_experiments(["A", "B", "C", "D", "E"])
         assert out["experiments"]["A"] == {"ok": 1}
         assert "error" in out["experiments"]["B"]
 

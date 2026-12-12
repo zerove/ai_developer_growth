@@ -16,6 +16,7 @@ import json
 import os
 import subprocess
 import sys
+from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -253,10 +254,8 @@ def create_github_pr(title: str, body: str, base_branch: str = "main") -> dict[s
     except subprocess.CalledProcessError as e:
         return {"success": False, "error": str(e)}
     finally:
-        try:
+        with suppress(Exception):  # noqa: BLE001 - ignore cleanup failures
             os.unlink(body_file)
-        except Exception:  # noqa: BLE001 - ignore cleanup failures
-            pass
 
 
 def format_audit_results_json(json_input: str) -> str:

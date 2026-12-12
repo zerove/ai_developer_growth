@@ -242,49 +242,34 @@ def _run_basic_check_for_languages(
 
 def _run_lint_multi(args: argparse.Namespace) -> tuple[bool, str]:
     """多语言 lint 检查 - 兼容模式：默认只检查 Python"""
-    if args.lang:
-        langs = _parse_languages(args.lang)
-    else:
-        # 兼容模式：默认只检查 Python（向后兼容）
-        langs = [Language.PYTHON]
+    # 兼容模式：默认只检查 Python（向后兼容）
+    langs = _parse_languages(args.lang) if args.lang else [Language.PYTHON]
     return _run_basic_check_for_languages(langs, ToolCategory.LINT, args.path, fix=args.fix)
 
 
 def _run_format_multi(args: argparse.Namespace) -> tuple[bool, str]:
     """多语言格式检查 - 兼容模式：默认只检查 Python"""
-    if args.lang:
-        langs = _parse_languages(args.lang)
-    else:
-        # 兼容模式：默认只检查 Python（向后兼容）
-        langs = [Language.PYTHON]
+    # 兼容模式：默认只检查 Python（向后兼容）
+    langs = _parse_languages(args.lang) if args.lang else [Language.PYTHON]
     return _run_basic_check_for_languages(langs, ToolCategory.FORMAT, args.path, fix=args.fix)
 
 
 def _run_typecheck_multi(args: argparse.Namespace) -> tuple[bool, str]:
     """多语言类型检查 - 兼容模式：默认只检查 Python"""
-    if args.lang:
-        langs = _parse_languages(args.lang)
-    else:
-        # 兼容模式：默认只检查 Python（向后兼容）
-        langs = [Language.PYTHON]
+    # 兼容模式：默认只检查 Python（向后兼容）
+    langs = _parse_languages(args.lang) if args.lang else [Language.PYTHON]
     return _run_basic_check_for_languages(langs, ToolCategory.TYPECHECK, args.path)
 
 
 def _run_test_multi(args: argparse.Namespace) -> tuple[bool, str]:
     """多语言测试 - 兼容模式：默认只检查 Python"""
-    if args.lang:
-        langs = _parse_languages(args.lang)
-    else:
-        # 兼容模式：默认只检查 Python（向后兼容）
-        langs = [Language.PYTHON]
+    # 兼容模式：默认只检查 Python（向后兼容）
+    langs = _parse_languages(args.lang) if args.lang else [Language.PYTHON]
     return _run_basic_check_for_languages(langs, ToolCategory.TEST, args.path)
 
 
 def _run_security_multi(args: argparse.Namespace) -> tuple[bool, str]:
     """多语言安全扫描 - 兼容模式：默认只检查 Python"""
-    if args.lang:
-        langs = _parse_languages(args.lang)
-    else:
-        # 兼容模式：默认只检查 Python（向后兼容）
-        langs = [Language.PYTHON]
+    # 兼容模式：默认只检查 Python（向后兼容）
+    langs = _parse_languages(args.lang) if args.lang else [Language.PYTHON]
     return _run_basic_check_for_languages(langs, ToolCategory.SECURITY, args.path)

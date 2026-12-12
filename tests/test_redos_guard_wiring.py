@@ -85,7 +85,7 @@ class TestNoSilentRegressionOnRealRules:
         for f in root.glob("ai-dev-framework/**/*.yml"):
             try:
                 data = yaml.safe_load(f.read_text(encoding="utf-8"))
-            except Exception:
+            except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 遍历语料 yaml 解析边界，单文件失败 continue
                 continue
 
             def walk(node: Any) -> None:

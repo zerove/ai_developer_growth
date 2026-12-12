@@ -414,10 +414,7 @@ class ASTFixer:
             if func_line_idx + 1 < len(lines):
                 next_line = lines[func_line_idx + 1].strip()
                 if not next_line:
-                    if m := re.match(r"^(\s*)", func_line):
-                        indent = m.group(1)
-                    else:
-                        indent = ""
+                    indent = m.group(1) if (m := re.match(r"^(\s*)", func_line)) else ""
                     fixes.append(
                         FixResult(
                             rule_id="fix-empty-function",

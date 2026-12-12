@@ -22,6 +22,7 @@ from __future__ import annotations
 import os
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -143,15 +144,11 @@ class FileCache:
             lines.append(f"{filepath}|{entry.file_hash}|{entry.timestamp}|{entry.size}")
 
             cache_file = self.cache_dir / f"{entry.file_hash}.cache"
-            try:
+            with suppress(OSError, TypeError):  # write cache failed
                 cache_file.write_text(json.dumps(entry.result))
-            except (OSError, TypeError):
-                pass  # write cache failed
 
-        try:
+        with suppress(OSError):  # cache write failed
             cache_index.write_text("\n".join(lines[: self.max_entries]))
-        except OSError:
-            pass  # cache write failed
 
     def clear(self) -> None:
         """Clear the cache."""

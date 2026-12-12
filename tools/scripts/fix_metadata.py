@@ -127,10 +127,7 @@ def generate_metadata(filepath: str) -> str:
 
     # 生成描述
     desc_match = re.search(r"^#\s+.+\n\n(.+?)(?:\n\n|\n#)", content, re.MULTILINE)
-    if desc_match:
-        description = desc_match.group(1).strip()[:100]
-    else:
-        description = f"{title} - 技术文档"
+    description = desc_match.group(1).strip()[:100] if desc_match else f"{title} - 技术文档"
 
     metadata = f"""---
 title: {title}

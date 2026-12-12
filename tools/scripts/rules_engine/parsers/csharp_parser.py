@@ -41,9 +41,8 @@ class CSharpParser(BaseParser):
             classes.append(self._parse_class(node, lines))
             self._walk_type_body(node, lines, functions)
             # 继续下钻以捕获嵌套类型
-        elif node.type == "method_declaration":
-            if id(node) not in self._handled_methods:
-                functions.append(self._parse_method(node))
+        elif node.type == "method_declaration" and id(node) not in self._handled_methods:
+            functions.append(self._parse_method(node))
         for child in node.children:
             self._walk(child, lines, functions, classes)
 

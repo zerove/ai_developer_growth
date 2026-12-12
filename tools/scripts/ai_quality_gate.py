@@ -274,9 +274,7 @@ def _is_valid_type_issue(line: str, pattern: str) -> bool:
         return False
     if _is_import_line(line):
         return False
-    if _is_any_in_brackets(line):
-        return False
-    return True
+    return not _is_any_in_brackets(line)
 
 
 # 模块级常量: 类型模式列表

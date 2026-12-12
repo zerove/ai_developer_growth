@@ -477,7 +477,7 @@ def run_stdio_server() -> None:
 
         except EOFError:
             break
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- LSP 请求处理为协议顶层边界，失败回 error 响应继续服务
             logger.error(f"Error handling {method}: {e}")
             if msg_id is not None:
                 write_message(

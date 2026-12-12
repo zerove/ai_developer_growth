@@ -126,9 +126,8 @@ def _nested_ambiguous_repeat(seq: Any) -> bool:
     """seq 子树内是否存在会造成歧义的嵌套无界量词。"""
     data = seq.data
     for idx, (op, av) in enumerate(data):
-        if op in _REPEAT_OPS and av[1] == _sre_constants.MAXREPEAT:
-            if not _forces_unique_split(data, idx):
-                return True
+        if op in _REPEAT_OPS and av[1] == _sre_constants.MAXREPEAT and not _forces_unique_split(data, idx):
+            return True
         for sub in _subpatterns(op, av):
             if _nested_ambiguous_repeat(sub):
                 return True
@@ -333,5 +332,5 @@ def is_dangerous(pattern: str) -> bool:
         return False
     try:
         return bool(_is_dangerous(pattern))
-    except Exception:
+    except Exception:  # noqa: BLE001 -- ReDoS 模式判定顶层边界（既有注释：漏判代价为 CI 挂死），失败返 False
         return False

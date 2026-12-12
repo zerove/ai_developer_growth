@@ -72,9 +72,7 @@ def _is_issue_suppressed(issue: Issue, noqa_by_line: dict[int, set[str] | None],
             return True  # 裸 noqa: 全豁免
         if line_noqa and issue.rule_id in line_noqa:
             return True
-    if file_rules and issue.rule_id in file_rules:
-        return True
-    return False
+    return bool(file_rules and issue.rule_id in file_rules)
 
 
 def _load_ignored_rules(filepath: Path) -> set[str]:

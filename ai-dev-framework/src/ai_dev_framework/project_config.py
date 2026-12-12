@@ -128,13 +128,12 @@ class JcodeConfig:
         with open(path) as f:
             for line in f:
                 line = line.strip()
-                if line and not line.startswith("#"):
-                    if ":" in line:
-                        key, _, value = line.partition(":")
-                        key = key.strip()
-                        value = value.strip().strip('"').strip("'")
-                        if value:
-                            data[key] = value
+                if line and not line.startswith("#") and ":" in line:
+                    key, _, value = line.partition(":")
+                    key = key.strip()
+                    value = value.strip().strip('"').strip("'")
+                    if value:
+                        data[key] = value
         return data
 
     def save(self, config_path: str) -> None:

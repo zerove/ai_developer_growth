@@ -51,9 +51,8 @@ def _collect_issues(target: Path, rules: dict[str, Any]) -> list[Issue]:
         return check_file(target, rules)
     all_issues: list[Issue] = []
     for fp in target.rglob("*"):
-        if fp.is_file() and fp.suffix not in SKIP_EXTENSIONS:
-            if _detect_language_from_file(fp):
-                all_issues.extend(check_file(fp, rules))
+        if fp.is_file() and fp.suffix not in SKIP_EXTENSIONS and _detect_language_from_file(fp):
+            all_issues.extend(check_file(fp, rules))
     return all_issues
 
 

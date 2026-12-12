@@ -16,9 +16,7 @@ def _is_rule_excluded(pattern_def: dict[str, Any], filename: str, filepath: str)
     if pattern_def.get("enabled") is False:
         return True
     exclude_files = pattern_def.get("exclude_files", [])
-    if exclude_files and any(filename == ef or Path(filepath).match(ef) for ef in exclude_files):
-        return True
-    return False
+    return bool(exclude_files and any(filename == ef or Path(filepath).match(ef) for ef in exclude_files))
 
 
 def _merge_common_rules(base: dict[str, Any], common: dict[str, Any]) -> dict[str, Any]:

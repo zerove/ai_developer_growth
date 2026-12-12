@@ -294,7 +294,7 @@ def load_documents() -> list[Document]:
                         difficulty=difficulty,
                     )
                     documents.append(doc)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 -- 启动时逐文档加载为外部边界，单文件失败打印后继续
                     print(f"Error loading {filepath}: {e}")
 
     return documents

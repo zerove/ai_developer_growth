@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
-try:
+with contextlib.suppress(ImportError):
     from pygls.lsp.types import CodeAction, CodeActionKind, Diagnostic, Position, Range, TextEdit
-except ImportError:
-    pass
 
 LANG_MAP = {
     "python": "python",

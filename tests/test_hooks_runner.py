@@ -288,13 +288,15 @@ class TestMainCLI(unittest.TestCase):
         """Test language-rules command dispatch."""
         from tools.scripts.hooks_runner import main
 
-        with patch("sys.argv", ["hooks_runner.py", "language-rules", "--path", "."]):
-            with patch(
+        with (
+            patch("sys.argv", ["hooks_runner.py", "language-rules", "--path", "."]),
+            patch(
                 "tools.scripts.hooks_runner.run_language_rules",
                 return_value=(True, "ok"),
-            ):
-                result = main()
-                self.assertEqual(result, 0)
+            ),
+        ):
+            result = main()
+            self.assertEqual(result, 0)
 
     def test_main_quality_gate_command(self) -> None:
         """Test quality-gate command dispatch."""
@@ -309,13 +311,15 @@ class TestMainCLI(unittest.TestCase):
         """Test governance-audit command dispatch."""
         from tools.scripts.hooks_runner import main
 
-        with patch("sys.argv", ["hooks_runner.py", "governance-audit", "--full"]):
-            with patch(
+        with (
+            patch("sys.argv", ["hooks_runner.py", "governance-audit", "--full"]),
+            patch(
                 "tools.scripts.hooks_runner.run_governance_audit",
                 return_value=(True, "ok"),
-            ):
-                result = main()
-                self.assertEqual(result, 0)
+            ),
+        ):
+            result = main()
+            self.assertEqual(result, 0)
 
     def test_main_full_command(self) -> None:
         """Test full command runs all checks."""
@@ -372,38 +376,44 @@ class TestMainCLI(unittest.TestCase):
         """Test diff failure returns exit code 1."""
         from tools.scripts.hooks_runner import main
 
-        with patch("sys.argv", ["hooks_runner.py", "diff"]):
-            with patch(
+        with (
+            patch("sys.argv", ["hooks_runner.py", "diff"]),
+            patch(
                 "tools.scripts.hooks_runner.run_diff_checks",
                 return_value=(False, "errors"),
-            ):
-                result = main()
-                self.assertEqual(result, 1)
+            ),
+        ):
+            result = main()
+            self.assertEqual(result, 1)
 
     def test_main_pre_commit(self) -> None:
         """Test pre-commit command invokes run_pre_commit_checks."""
         from tools.scripts.hooks_runner import main
 
-        with patch("sys.argv", ["hooks_runner.py", "pre-commit"]):
-            with patch(
+        with (
+            patch("sys.argv", ["hooks_runner.py", "pre-commit"]),
+            patch(
                 "tools.scripts.hooks_runner.run_pre_commit_checks",
                 return_value=(True, "ok"),
-            ):
-                result = main()
-                self.assertEqual(result, 0)
+            ),
+        ):
+            result = main()
+            self.assertEqual(result, 0)
 
     def test_main_docs_validate(self) -> None:
         """Test docs-validate unified entry invokes governance-docs-validator."""
         from tools.scripts.hooks_runner import main
 
-        with patch("sys.argv", ["hooks_runner.py", "docs-validate"]):
-            with patch(
+        with (
+            patch("sys.argv", ["hooks_runner.py", "docs-validate"]),
+            patch(
                 "tools.scripts.hooks_runner._handle_docs_validate",
-            ) as mock_handle:
-                mock_handle.return_value = 0
-                result = main()
-                self.assertEqual(result, 0)
-                mock_handle.assert_called_once()
+            ) as mock_handle,
+        ):
+            mock_handle.return_value = 0
+            result = main()
+            self.assertEqual(result, 0)
+            mock_handle.assert_called_once()
 
 
 class TestDiffAndPreCommit(unittest.TestCase):

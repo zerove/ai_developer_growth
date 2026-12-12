@@ -164,7 +164,7 @@ def _load_yaml_rules(path: Path) -> list[dict[str, Any]]:
         if data and isinstance(data, dict):
             return data.get("anti_patterns", [])
         return []
-    except Exception:
+    except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 读取规则文件 yaml 解析边界，失败返空列表
         return []
 
 

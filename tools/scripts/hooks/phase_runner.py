@@ -193,10 +193,7 @@ def _run_full(args: argparse.Namespace) -> int:
     _full_path = args.path
 
     # 检测语言
-    if args.lang:
-        _full_langs = _parse_languages(args.lang)
-    else:
-        _full_langs = _detect_project_languages(args.path)
+    _full_langs = _parse_languages(args.lang) if args.lang else _detect_project_languages(args.path)
 
     if not _full_langs:
         print("⚠️  未检测到支持的语言，默认使用 Python")
@@ -466,10 +463,7 @@ def _run_hallucination_scan(path: Path, lang: str | None) -> int:
         print(f"❌ 路径不存在: {path}")
         return 1
 
-    if path.is_file():
-        report = detect_hallucinations_in_file(path)
-    else:
-        report = detect_hallucinations(path)
+    report = detect_hallucinations_in_file(path) if path.is_file() else detect_hallucinations(path)
 
     print(format_hallucination_report(report))
 

@@ -31,10 +31,7 @@ def main() -> int:
 
     report = analyzer.generate_report(metrics_list)
 
-    if args.json:
-        output = json.dumps(report, ensure_ascii=False, indent=2)
-    else:
-        output = format_report(report)
+    output = json.dumps(report, ensure_ascii=False, indent=2) if args.json else format_report(report)
 
     if args.output:
         Path(args.output).write_text(output, encoding="utf-8")

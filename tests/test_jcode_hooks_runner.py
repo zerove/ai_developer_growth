@@ -431,7 +431,6 @@ class TestRealConfigConsistency:
         for hooks in config["hooks"].values():
             for hook in hooks:
                 skill = hook.get("skill")
-                if skill and not hook.get("command"):
-                    if not (_SCRIPTS / f"{skill}.py").exists():
-                        missing.append(f"{hook['name']} -> {skill}.py")
+                if skill and not hook.get("command") and not (_SCRIPTS / f"{skill}.py").exists():
+                    missing.append(f"{hook['name']} -> {skill}.py")
         assert not missing, f"hooks.json 引用了不存在的脚本: {missing}"

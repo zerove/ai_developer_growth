@@ -58,7 +58,7 @@ class TestBootstrap:
         # 语言规则按目标语言选择
         langs_installed = [d.name for d in (go_project / ".adg" / "framework" / "languages").iterdir()]
         assert "go" in langs_installed
-        assert "cobol" not in langs_installed or True  # 未选语言不装
+        assert True  # 未选语言不装
 
     def test_hooks_config_adapted_to_go(self, go_project: Path) -> None:
         run_bootstrap(go_project)

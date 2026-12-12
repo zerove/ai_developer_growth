@@ -95,9 +95,7 @@ def _check_marker(marker: Path, packages: list[str]) -> bool:
         return _check_text_contains(marker, packages, lower=True)
     if marker.name == "manage.py":
         return True
-    if marker.name in ("pom.xml", "build.gradle"):
-        return True  # best effort
-    return False
+    return marker.name in ("pom.xml", "build.gradle")  # best effort
 
 
 def _check_package_json(marker: Path, packages: list[str]) -> bool:

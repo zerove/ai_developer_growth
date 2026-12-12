@@ -6,6 +6,7 @@ CLI 主函数测试 (in-process 方式，提升覆盖率)
 check_metadata.py 的 main() 函数。
 """
 
+import contextlib
 from pathlib import Path
 from unittest.mock import patch
 
@@ -26,10 +27,8 @@ class TestQualityGateCLI:
         with patch("sys.argv", ["ai_quality_gate"]):
             from tools.scripts.ai_quality_gate import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "AI 代码质量门禁" in out
 
@@ -38,10 +37,8 @@ class TestQualityGateCLI:
         with patch("sys.argv", ["ai_quality_gate", "--full"]):
             from tools.scripts.ai_quality_gate import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "annotation, security, type, error, structure" in out
 
@@ -50,10 +47,8 @@ class TestQualityGateCLI:
         with patch("sys.argv", ["ai_quality_gate", "--check-annotation"]):
             from tools.scripts.ai_quality_gate import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "annotation" in out
 
@@ -62,10 +57,8 @@ class TestQualityGateCLI:
         with patch("sys.argv", ["ai_quality_gate", "--check-security"]):
             from tools.scripts.ai_quality_gate import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "security" in out
 
@@ -74,10 +67,8 @@ class TestQualityGateCLI:
         with patch("sys.argv", ["ai_quality_gate", "--check-type"]):
             from tools.scripts.ai_quality_gate import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "type" in out
 
@@ -86,10 +77,8 @@ class TestQualityGateCLI:
         with patch("sys.argv", ["ai_quality_gate", "--check-error"]):
             from tools.scripts.ai_quality_gate import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "error" in out
 
@@ -98,10 +87,8 @@ class TestQualityGateCLI:
         with patch("sys.argv", ["ai_quality_gate", "--check-structure"]):
             from tools.scripts.ai_quality_gate import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "structure" in out
 
@@ -110,10 +97,8 @@ class TestQualityGateCLI:
         with patch("sys.argv", ["ai_quality_gate", "--check-patterns"]):
             from tools.scripts.ai_quality_gate import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "annotation, security, type, error, structure" in out
 
@@ -124,10 +109,8 @@ class TestQualityGateCLI:
         with patch("sys.argv", ["ai_quality_gate", "--file", str(test_file)]):
             from tools.scripts.ai_quality_gate import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "test.py" in out
 
@@ -137,10 +120,8 @@ class TestQualityGateCLI:
         with patch("sys.argv", ["ai_quality_gate", "--path", str(tmp_path)]):
             from tools.scripts.ai_quality_gate import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "a.py" in out
 
@@ -158,10 +139,8 @@ class TestAnnotationCLI:
         with patch("sys.argv", ["check_ai_annotation"]):
             from tools.scripts.check_ai_annotation import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "AI 代码标注检查" in out
 
@@ -172,10 +151,8 @@ class TestAnnotationCLI:
         with patch("sys.argv", ["check_ai_annotation", "--file", str(test_file)]):
             from tools.scripts.check_ai_annotation import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "✅" in out
 
@@ -186,10 +163,8 @@ class TestAnnotationCLI:
         with patch("sys.argv", ["check_ai_annotation", "--file", str(test_file)]):
             from tools.scripts.check_ai_annotation import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "❌" in out
 
@@ -200,10 +175,8 @@ class TestAnnotationCLI:
         with patch("sys.argv", ["check_ai_annotation", "--file", str(test_file), "--strict"]):
             from tools.scripts.check_ai_annotation import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "⚠️" in out
 
@@ -225,10 +198,8 @@ class TestAnnotationCLI:
         ):
             from tools.scripts.check_ai_annotation import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
 
         # Explicitly capture stdout
         out = capsys.readouterr().out
@@ -244,10 +215,8 @@ class TestAnnotationCLI:
         with patch("sys.argv", ["check_ai_annotation", "--file", str(test_file), "--fix"]):
             from tools.scripts.check_ai_annotation import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "🔧" not in out
 
@@ -257,10 +226,8 @@ class TestAnnotationCLI:
         with patch("sys.argv", ["check_ai_annotation", "--path", str(tmp_path)]):
             from tools.scripts.check_ai_annotation import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "ok.py" in out
 
@@ -278,10 +245,8 @@ class TestValidateAgentCLI:
         with patch("sys.argv", ["validate_agent_definition"]):
             from tools.scripts.validate_agent_definition import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "Agent 定义验证" in out
 
@@ -292,10 +257,8 @@ class TestValidateAgentCLI:
             with patch("sys.argv", ["validate_agent_definition", "--file", str(agent_file)]):
                 from tools.scripts.validate_agent_definition import main
 
-                try:
+                with contextlib.suppress(SystemExit):
                     main()
-                except SystemExit:
-                    pass
             out = capsys.readouterr().out
             assert "✅" in out or "❌" in out
 
@@ -315,10 +278,8 @@ class TestValidateAgentCLI:
         with patch("sys.argv", ["validate_agent_definition", "--path", str(agent_dir)]):
             from tools.scripts.validate_agent_definition import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "Agent 定义验证" in out
 
@@ -329,10 +290,8 @@ class TestValidateAgentCLI:
         with patch("sys.argv", ["validate_agent_definition", "--file", str(bad_file)]):
             from tools.scripts.validate_agent_definition import main
 
-            try:
+            with contextlib.suppress(SystemExit):
                 main()
-            except SystemExit:
-                pass
         out = capsys.readouterr().out
         assert "❌" in out
 

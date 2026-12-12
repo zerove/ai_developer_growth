@@ -141,12 +141,12 @@ def _drop_dangerous_patterns(rules: dict[str, Any]) -> dict[str, Any]:
                 continue
             exclude_pattern = item.get("exclude_pattern")
             normalized_item = item
-            if isinstance(exclude_pattern, str):
-                if _pattern_is_dangerous(exclude_pattern, f"anti_patterns#{rule_id}#exclude") or _pattern_is_invalid(
-                    exclude_pattern, f"anti_patterns#{rule_id}#exclude"
-                ):
-                    normalized_item = {**item}
-                    normalized_item.pop("exclude_pattern", None)
+            if isinstance(exclude_pattern, str) and (
+                _pattern_is_dangerous(exclude_pattern, f"anti_patterns#{rule_id}#exclude")
+                or _pattern_is_invalid(exclude_pattern, f"anti_patterns#{rule_id}#exclude")
+            ):
+                normalized_item = {**item}
+                normalized_item.pop("exclude_pattern", None)
             kept.append(normalized_item)
         rules["anti_patterns"] = kept
 

@@ -37,9 +37,8 @@ class KotlinParser(BaseParser):
             self._walk_class_body(node, functions)
         elif node.type == "interface_declaration":  # kotlin: interface 也走 class_declaration? 兜底
             classes.append(self._parse_class(node, lines))
-        elif node.type == "function_declaration":
-            if id(node) not in self._handled_functions:
-                functions.append(self._parse_function(node))
+        elif node.type == "function_declaration" and id(node) not in self._handled_functions:
+            functions.append(self._parse_function(node))
         for child in node.children:
             self._walk(child, lines, functions, classes)
 

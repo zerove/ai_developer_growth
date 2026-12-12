@@ -25,7 +25,7 @@ class IOManager:
                         oldest_keys = list(self.file_cache.keys())[: self.preload_size]
                         for key in oldest_keys:
                             del self.file_cache[key]
-                except Exception as e:
+                except (OSError, UnicodeDecodeError) as e:  # noqa: BLE001 -- 归档 IO 脚本：预读取文件边界，失败打印警告
                     print(f"⚠️ 预读取文件失败 {filepath}: {e}")
 
             return self.file_cache.get(str(filepath), "")
@@ -37,7 +37,7 @@ class IOManager:
         else:
             try:
                 return filepath.read_text(encoding="utf-8")
-            except Exception as e:
+            except (OSError, UnicodeDecodeError) as e:  # noqa: BLE001 -- 归档 IO 脚本：直接读取文件边界，失败返空串
                 print(f"⚠️ 读取文件失败 {filepath}: {e}")
                 return ""
 

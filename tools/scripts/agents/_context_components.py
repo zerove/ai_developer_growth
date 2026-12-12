@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import sys
@@ -254,10 +255,8 @@ class TestRunner:
             )
             return TestResult(success=code == 0, output=output)
         finally:
-            try:
+            with contextlib.suppress(OSError):
                 os.unlink(test_file)
-            except OSError:
-                pass
 
 
 @dataclass

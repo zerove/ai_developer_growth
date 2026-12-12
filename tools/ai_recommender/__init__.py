@@ -45,7 +45,7 @@ def analyze_code_patterns(
     if content is None:
         try:
             content = file_path.read_text(encoding="utf-8", errors="ignore")
-        except Exception:
+        except (OSError, UnicodeDecodeError):  # noqa: BLE001 -- 读取目标文件文本边界，失败返空推荐
             return []
 
     if language is None:
@@ -124,7 +124,7 @@ def recommend_rules(
                 files_scanned += 1
                 if recs:
                     files_with_issues += 1
-            except Exception:
+            except Exception:  # noqa: BLE001 -- 逐文件分析为外部边界，失败 continue 扫描其余文件
                 continue
 
     # Deduplicate and rank

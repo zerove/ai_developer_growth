@@ -122,7 +122,7 @@ class TestInstallGlobal:
     def test_nothing_written_to_real_home(self, ig) -> None:
         """隔离自检：真实主目录不应被创建。"""
         ig.install_global()
-        assert ig.JCODE_GOVERNANCE != Path.home() / ".jcode" / "governance"
+        assert Path.home() / ".jcode" / "governance" != ig.JCODE_GOVERNANCE
 
 
 # ── init_project ────────────────────────────────────────────────────

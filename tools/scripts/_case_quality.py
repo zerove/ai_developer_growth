@@ -391,9 +391,7 @@ class CaseStudyQualityAnalyzer:
         if re.search(r"(函数|类|模块|API|pattern|模式|工具|技术|方法)", insight):
             return True
         # Mentions specific tools/tech
-        if re.search(r"(Claude|GPT|Cursor|Copilot|ruff|mypy|pytest|ADG|AST|MCP)", insight):
-            return True
-        return False
+        return bool(re.search(r"(Claude|GPT|Cursor|Copilot|ruff|mypy|pytest|ADG|AST|MCP)", insight))
 
     def _analyze_completeness(self, content: str) -> float:
         """Score completeness of required sections."""

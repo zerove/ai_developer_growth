@@ -24,6 +24,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -106,10 +107,8 @@ class FileCheckCache:
 
     def close(self) -> None:
         """关闭存储连接（失败不影响检查结论）。"""
-        try:
+        with suppress(Exception):  # noqa: BLE001 - 关闭失败属可忽略故障
             self.store.close()
-        except Exception:  # noqa: BLE001 - 关闭失败属可忽略故障
-            pass
 
     def check_file(
         self,

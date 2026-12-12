@@ -50,9 +50,7 @@ def _is_skippable_target(target_path: str, placeholder_pattern: re.Pattern[str])
     """
     if target_path.startswith(("http://", "https://", "#")):
         return True
-    if placeholder_pattern.match(target_path):
-        return True
-    return False
+    return bool(placeholder_pattern.match(target_path))
 
 
 def _strip_code_blocks(content: str) -> str:

@@ -141,13 +141,12 @@ class TestMain:
     """Tests for main() function."""
 
     def test_default_port(self) -> None:
-        with patch("sys.argv", ["prog"]):
-            with patch("tools.scripts.rule_visualize.run_server") as mock_run:
-                ret = main()
-                assert ret == 0
-                mock_run.assert_called_once()
-                _, kwargs = mock_run.call_args
-                assert kwargs["port"] == 8080
+        with patch("sys.argv", ["prog"]), patch("tools.scripts.rule_visualize.run_server") as mock_run:
+            ret = main()
+            assert ret == 0
+            mock_run.assert_called_once()
+            _, kwargs = mock_run.call_args
+            assert kwargs["port"] == 8080
 
     def test_custom_port(self) -> None:
         with patch("sys.argv", ["prog", "--port", "9090"]):
@@ -158,7 +157,6 @@ class TestMain:
                 assert kwargs["port"] == 9090
 
     def test_lang_arg(self) -> None:
-        with patch("sys.argv", ["prog", "--lang", "python"]):
-            with patch("tools.scripts.rule_visualize.run_server"):
-                ret = main()
-                assert ret == 0
+        with patch("sys.argv", ["prog", "--lang", "python"]), patch("tools.scripts.rule_visualize.run_server"):
+            ret = main()
+            assert ret == 0

@@ -251,7 +251,7 @@ class HookExecutor:
                             "result": result,
                         }
                     )
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 -- hook executor 为插件边界，单 hook 失败记 success=False 继续
                     results.append(
                         {
                             "hook": hook.name,
@@ -278,10 +278,7 @@ class HookExecutor:
             pattern = condition[start:end].strip("'\"")
 
             if context and "changed_files" in context:
-                for file in context["changed_files"]:
-                    if pattern.replace("*", "") in file:
-                        return True
-                return False
+                return any(pattern.replace("*", "") in file for file in context["changed_files"])
             return True
 
         return True

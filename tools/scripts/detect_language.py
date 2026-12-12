@@ -130,12 +130,8 @@ def detect_language(project_dir: Path) -> dict[str, Any]:
     if language == "unknown" and file_count == 0:
         return {"language": "unknown", "confidence": 0.0, "framework": None}
 
-    # Confidence: higher with more files and config files
-    if file_count > 0:
-        confidence = min(1.0, file_count / 50.0)
-    else:
-        # For config-only detection (e.g., pyproject.toml only) - high confidence
-        confidence = 0.9
+    # Confidence: higher with more files and config files（config-only 时高置信 0.9）
+    confidence = min(1.0, file_count / 50.0) if file_count > 0 else 0.9
 
     # Boost confidence if we have config markers
     if result.get("extension_breakdown"):

@@ -85,7 +85,7 @@ class MetricsCollector:
                 code_metrics["total_lines"] += lines
                 code_metrics["total_size_kb"] += size_kb
                 code_metrics["largest_file_kb"] = max(code_metrics["largest_file_kb"], size_kb)
-            except Exception as e:
+            except (OSError, UnicodeDecodeError) as e:  # noqa: BLE001 -- 归档监控脚本：逐文件读指标边界，失败打印警告
                 print(f"⚠️ 读取文件失败 {py_file}: {e}")
 
         return code_metrics
@@ -123,7 +123,7 @@ class MetricsCollector:
                 file_date = datetime.fromtimestamp(file.stat().st_mtime)
                 if file_date < cutoff_date:
                     file.unlink()
-            except Exception as e:
+            except (OSError, UnicodeDecodeError) as e:  # noqa: BLE001 -- 归档监控脚本：删过期文件边界，失败打印警告
                 print(f"⚠️ 删除旧文件失败 {file}: {e}")
 
 
@@ -177,7 +177,7 @@ class RuntimeMonitor:
 
                 time.sleep(self.monitor_interval)
 
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- 归档监控脚本：监控主循环为顶层边界，失败打印后 sleep 重试
                 print(f"⚠️ 监控循环出错: {e}")
                 time.sleep(10)
 
@@ -191,7 +191,7 @@ class RuntimeMonitor:
                 timestamp = datetime.fromisoformat(data_point["timestamp"])
                 if timestamp >= cutoff_time:
                     recent_data.append(data_point)
-            except Exception:
+            except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 归档监控脚本：读配置 json 边界，失败打印用默认配置
                 continue
 
         return recent_data
@@ -412,7 +412,7 @@ class MonitoringSystem:
                 with open(self.config_file, encoding="utf-8") as f:
                     config = json.load(f)
                 default_config.update(config)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- 归档监控脚本：启动流程为顶层边界，失败打印并继续初始化
                 print(f"⚠️ 加载配置失败: {e}")
 
         return default_config

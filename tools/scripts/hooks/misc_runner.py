@@ -11,6 +11,7 @@ import json
 import logging
 import subprocess
 import sys
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -362,10 +363,7 @@ def _dep_graph_impact(graph: DependencyGraph, args: argparse.Namespace) -> int:
 def _dep_graph_export(graph: DependencyGraph, args: argparse.Namespace) -> int:
     """处理 dep-graph export 子命令 (mermaid / graphviz)。"""
 
-    if args.format == "graphviz":
-        output = graph.export_graphviz(args.output)
-    else:
-        output = graph.export_mermaid(args.output)
+    output = graph.export_graphviz(args.output) if args.format == "graphviz" else graph.export_mermaid(args.output)
     _emit_or_write(output, args.output, "Dependency graph")
     return 0
 
@@ -458,10 +456,8 @@ def _close_store_quietly(store: object) -> None:
     """静默关闭 CheckStore 连接（维护命令收尾用）。"""
     close = getattr(store, "close", None)
     if callable(close):
-        try:
+        with suppress(Exception):  # noqa: BLE001 - 关闭连接失败属收尾清理，不得掩盖主流程返回值
             close()
-        except Exception:  # noqa: BLE001 - 关闭连接失败属收尾清理，不得掩盖主流程返回值
-            pass
 
 
 def _handle_dashboard(args: argparse.Namespace) -> int:

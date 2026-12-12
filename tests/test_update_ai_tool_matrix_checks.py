@@ -163,21 +163,23 @@ class TestMainExtended:
     def test_main_report_to_file(self, tmp_path):
         """Test --report with --output."""
         out_file = tmp_path / "report.md"
-        with patch(
-            "sys.argv",
-            ["update_ai_tool_matrix.py", "--report", "--output", str(out_file)],
+        with (
+            patch(
+                "sys.argv",
+                ["update_ai_tool_matrix.py", "--report", "--output", str(out_file)],
+            ),
+            patch.object(ToolMatrixUpdater, "load_matrix"),
         ):
-            with patch.object(ToolMatrixUpdater, "load_matrix"):
-                with patch.object(ToolMatrixUpdater, "check_model_updates", return_value=[]):
-                    with patch.object(ToolMatrixUpdater, "_check_cli_versions"):
-                        with patch.object(
-                            ToolMatrixUpdater,
-                            "generate_report",
-                            return_value="Report content",
-                        ):
-                            result = asyncio.run(main())
-                            assert result == 0
-                            assert out_file.read_text() == "Report content"
+            with patch.object(ToolMatrixUpdater, "check_model_updates", return_value=[]):
+                with patch.object(ToolMatrixUpdater, "_check_cli_versions"):
+                    with patch.object(
+                        ToolMatrixUpdater,
+                        "generate_report",
+                        return_value="Report content",
+                    ):
+                        result = asyncio.run(main())
+                        assert result == 0
+                        assert out_file.read_text() == "Report content"
 
     def test_main_update_with_changes(self):
         """Test --update when changes are made."""

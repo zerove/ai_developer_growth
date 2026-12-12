@@ -157,7 +157,7 @@ def example_file_processor(filepath: Path) -> dict:
             "is_large_file": chars > 10000,
             "word_count": len(content.split()),
         }
-    except Exception as e:
+    except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError) as e:  # noqa: BLE001 -- 归档优化脚本：逐文件分析边界，失败转 error dict
         return {"file": str(filepath), "error": str(e)}
 
 

@@ -93,7 +93,7 @@ def install_pack(
                     # 会把 severity_overrides 等本工具不管理的键一并抹掉。
                     existing_config = data
                     existing_rules = data.get("custom_rules", [])
-        except Exception:
+        except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 读取规则配置的 yaml 解析边界，损坏时从零构建
             # 规则配置损坏时忽略，从零构建
             pass
 
@@ -155,7 +155,7 @@ def uninstall_pack(
 
         config_file.write_text(yaml.dump(config, default_flow_style=False))
         return {"success": True, "removed": len(custom_rules) - len(new_rules)}
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- 卸载规则包含文件写与配置回写，失败转 success=False
         return {"success": False, "error": str(e)}
 
 

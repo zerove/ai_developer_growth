@@ -422,10 +422,9 @@ class CaseStudyValidator:
         """Check markdown formatting."""
         for i, line in enumerate(lines, 1):
             # Check for table alignment
-            if "|" in line and "---" in line:
-                # Header separator row
-                if not re.match(r"^\|[\s\-\:|]+\|$", line):
-                    self._add_warning(f"Table separator misaligned at line {i}", "README.md", i)
+            if "|" in line and "---" in line and not re.match(r"^\|[\s\-\:|]+\|$", line):
+                # Header separator row misaligned
+                self._add_warning(f"Table separator misaligned at line {i}", "README.md", i)
 
             # Check for unescaped pipes in code blocks
             if "```" in line:
@@ -441,17 +440,16 @@ class CaseStudyValidator:
         wikilinks = re.findall(r"\[\[([^\]]+)\]\]", content)
         for link in wikilinks:
             # Check if target exists
-            if "|" in link:
-                target = link.split("|")[0].strip()
-            else:
-                target = link.strip()
+            target = link.split("|")[0].strip() if "|" in link else link.strip()
 
-            if target.startswith("docs/") or target.startswith("case-studies/") or target.startswith("examples/"):
-                target_path = resolve_repo_path(target)
-                if not target_path.exists():
-                    # Try with .md extension
-                    if not (target_path.with_suffix(".md")).exists():
-                        self._add_warning(f"Broken wikilink: [[{link}]] -> {target_path}", "README.md")
+            target_path = resolve_repo_path(target)
+            if (
+                (target.startswith("docs/") or target.startswith("case-studies/") or target.startswith("examples/"))
+                and not target_path.exists()
+                and not (target_path.with_suffix(".md")).exists()
+            ):
+                # Try with .md extension also failed
+                self._add_warning(f"Broken wikilink: [[{link}]] -> {target_path}", "README.md")
 
     def _add_error(self, msg: str, file: str = "", line: int = 0) -> None:
         self.results.append(ValidationResult(Severity.ERROR, msg, file, line))

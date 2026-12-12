@@ -172,10 +172,7 @@ def _make_language_check(
     def run(lang: str | None = None) -> bool:
         _sec(section)
         root = _root()
-        if lang:
-            languages = _parse_languages(lang)
-        else:
-            languages = _detect_project_languages(root)
+        languages = _parse_languages(lang) if lang else _detect_project_languages(root)
         if not languages:
             _out("⚠️  未检测到支持的语言，默认使用 Python")
             languages = [Language.PYTHON]

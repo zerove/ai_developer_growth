@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import suppress
 from pathlib import Path
 
 from tools.scripts.rules_engine.models import CheckResult, Issue
@@ -110,10 +111,8 @@ class TestContextStreamer:
                 ]
                 if not required:
                     called.append(name)
-                    try:
+                    with suppress(Exception):  # noqa: BLE001 - 冒烟允许失败
                         obj()
-                    except Exception:  # noqa: BLE001 - 冒烟允许失败
-                        pass
         # 原先循环体内有 break，只尝试第一个函数就退出；且吞掉异常后无任何断言。
         assert called, "未找到可直接冒烟调用的公开函数"
         assert len(set(called)) == len(called)

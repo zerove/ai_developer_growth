@@ -377,9 +377,8 @@ def _load_review_allowlist(path: Path | None) -> list[dict[str, object]]:
 def _review_item_matches_allow(entry: dict[str, object], item: dict[str, object]) -> bool:
     """豁免项匹配: 仅比较 allowlist 中显式声明的键。"""
     for key in ("ecosystem", "name", "version", "cause", "license"):
-        if key in entry and entry.get(key) is not None:
-            if str(entry.get(key)) != str(item.get(key)):
-                return False
+        if key in entry and entry.get(key) is not None and str(entry.get(key)) != str(item.get(key)):
+            return False
     return bool(entry)
 
 

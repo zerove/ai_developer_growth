@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 from pathlib import Path
 from typing import Any
@@ -64,10 +65,8 @@ def load_cache(cache_file: Path) -> dict[str, str]:
 
 def save_cache(cache_file: Path, cache: dict[str, str]) -> None:
     """Persist a JSON dict cache to disk."""
-    try:
+    with contextlib.suppress(OSError):
         cache_file.write_text(json.dumps(cache))
-    except OSError:
-        pass
 
 
 class SeverityCountsMixin:

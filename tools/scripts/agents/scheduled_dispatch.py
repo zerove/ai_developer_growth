@@ -105,9 +105,8 @@ def is_due(hook: dict[str, Any], now: struct_time | None = None, state: dict[str
     elif day_restricted:
         if now.tm_mday not in days:
             return False
-    elif week_restricted:
-        if _py_weekday_to_cron(now.tm_wday) not in weekdays:
-            return False
+    elif week_restricted and _py_weekday_to_cron(now.tm_wday) not in weekdays:
+        return False
 
     name = hook["name"]
     last = state.get(name, 0)

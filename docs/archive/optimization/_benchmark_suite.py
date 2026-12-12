@@ -23,7 +23,7 @@ def _process_benchmark_file(filepath: Path) -> dict:
     try:
         content = filepath.read_text()
         return {"lines": len(content.splitlines()), "chars": len(content)}
-    except Exception as e:
+    except (OSError, UnicodeDecodeError) as e:  # noqa: BLE001 -- 归档基准脚本：读取测试文件边界，失败转 error dict
         return {"error": str(e)}
 
 
@@ -139,7 +139,7 @@ class BenchmarkSuite:
             try:
                 content = filepath.read_text()
                 return {"result": len(content)}
-            except Exception as e:
+            except (OSError, UnicodeDecodeError) as e:  # noqa: BLE001 -- 归档基准脚本：读取并行任务文件边界，失败转 error dict
                 return {"error": str(e)}
 
         times = []

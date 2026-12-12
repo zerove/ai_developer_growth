@@ -77,9 +77,34 @@ class TestDetectLanguage:
 
 STANDARDIZED_PREFIXES = {
     language: rule_id_prefix(language)
-    for language in (
-        "assembly clojure cpp csharp dart elixir fortran go graphql haskell java javascript kotlin lua matlab perl php powershell python r ruby rust scala swift typescript zig"
-    ).split()
+    for language in [
+        "assembly",
+        "clojure",
+        "cpp",
+        "csharp",
+        "dart",
+        "elixir",
+        "fortran",
+        "go",
+        "graphql",
+        "haskell",
+        "java",
+        "javascript",
+        "kotlin",
+        "lua",
+        "matlab",
+        "perl",
+        "php",
+        "powershell",
+        "python",
+        "r",
+        "ruby",
+        "rust",
+        "scala",
+        "swift",
+        "typescript",
+        "zig",
+    ]
 }
 
 

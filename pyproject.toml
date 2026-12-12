@@ -146,11 +146,17 @@ show_missing = true
 skip_covered = true
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "N", "UP"]
+select = ["E", "F", "W", "I", "N", "UP", "BLE001", "SIM"]
 # UP042: 迁移到 StrEnum 会破坏 279 处类型契约 —— str+Enum 的成员可参与
 # str 推断，项目大量调用方直接传裸 str；改用 StrEnum 后 mypy 全面报错。
 # 属刻意的类型设计，不是待修的缺陷。
+# ADR-097: BLE001/SIM 入禁（宽捕获收窄 + 样式清零）；S110/S112 因与
+#   BLE001/SIM105 同面冗余未单独加入，S 全族（S101/S603/S607）另案评估。
 ignore = ["E501", "N999", "UP017", "UP042"]
+
+[tool.ruff.lint.per-file-ignores]
+# tests 中嵌套 with 为 mock 上下文展开的可读写法，SIM117 豁免（ADR-097）。
+"tests/**" = ["SIM117"]
 
 [tool.ruff.format]
 quote-style = "double"

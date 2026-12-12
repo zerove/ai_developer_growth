@@ -76,10 +76,7 @@ def _check_target(target: str, index: dict[str, str], directory: str, file_dir: 
 
     # Directory wikilink: [[dirname]] → dirname.md or dirname/README.md
     dir_readme = os.path.join(target, "README.md")
-    if dir_readme in index:
-        return True
-
-    return False
+    return dir_readme in index
 
 
 def find_broken_links(directory: str) -> list[tuple[str, str]]:
@@ -278,9 +275,7 @@ if __name__ == "__main__":
         print("Usage: python link_auditor.py <directory> [--check-all] [--fail-on-broken]")
         sys.exit(1)
 
-    if args.fail_on_broken and not success:
-        sys.exit(1)
-    elif not success:
+    if not success:
         sys.exit(1)
     else:
         sys.exit(0)

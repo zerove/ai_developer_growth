@@ -240,9 +240,8 @@ class TestMainFunction(unittest.TestCase):
 
     def test_main_no_args(self):
         """Test main with no arguments shows help."""
-        with patch("sys.argv", ["audit_to_pr.py"]):
-            with patch("argparse.ArgumentParser.print_help") as mock_help:
-                result = main()
+        with patch("sys.argv", ["audit_to_pr.py"]), patch("argparse.ArgumentParser.print_help") as mock_help:
+            result = main()
 
         self.assertEqual(result, 1)
         mock_help.assert_called_once()

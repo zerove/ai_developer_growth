@@ -10,6 +10,7 @@ Usage:
 from __future__ import annotations
 
 import json
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -226,11 +227,8 @@ def sync_rules_across_projects(
 
         existing: dict[str, Any] = {}
         if target_config.exists():
-            try:
+            with suppress(OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 读取目标配置 yaml 边界，不可解析时用空配置后续重建
                 existing = yaml.safe_load(target_config.read_text()) or {}
-            except Exception:
-                # 目标配置不可解析时使用空配置，后续合并会重建
-                pass
 
         # Merge rules
         source_custom = source_rules.get("custom_rules", [])

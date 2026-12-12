@@ -157,7 +157,7 @@ def main() -> int:
             else:
                 failed += 1
                 print(f"  ✗ {test.__name__} FAILED")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- 语言规则测试执行器为测试顶层边界，失败计 failed 继续
             failed += 1
             print(f"  ✗ {test.__name__}: {e}")
 

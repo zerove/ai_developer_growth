@@ -62,9 +62,10 @@ class CppParser(BaseParser):
         if node.type == "function_definition":
             self._parse_function_definition(node, functions, class_name)
             return
-        if node.type == "field_declaration" or node.type == "declaration":
-            if self._parse_declaration_method(node, functions, class_name):
-                return
+        if (node.type == "field_declaration" or node.type == "declaration") and self._parse_declaration_method(
+            node, functions, class_name
+        ):
+            return
         for child in node.children:
             if child is not None:
                 self._walk_members(child, functions, class_name)

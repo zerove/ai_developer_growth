@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,7 @@ def load_custom_fixes(project_dir: str | Path) -> dict[str, dict[str, Any]]:
         data = yaml.safe_load(config_file.read_text()) or {}
         fixes = data.get("fixes", {})
         return {k: v for k, v in fixes.items()} if isinstance(fixes, dict) else {}
-    except Exception:
+    except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 读取 .adg/fixes.yml 的 yaml 解析边界，失败返空 dict
         return {}
 
 
@@ -37,11 +38,8 @@ def save_custom_fix(
 
     existing: dict[str, Any] = {}
     if config_file.exists():
-        try:
+        with suppress(OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 读取既有 fixes.yml 的 yaml 解析边界，损坏时从空字典重建
             existing = yaml.safe_load(config_file.read_text()) or {}
-        except Exception:
-            # 配置损坏时从空字典重建
-            pass
 
     if "fixes" not in existing:
         existing["fixes"] = {}

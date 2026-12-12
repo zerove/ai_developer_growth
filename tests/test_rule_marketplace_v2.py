@@ -301,9 +301,8 @@ class TestMain:
                 assert ret == 0
 
     def test_unknown_command(self) -> None:
-        with patch("sys.argv", ["prog", "unknown"]):
-            with pytest.raises(SystemExit):
-                main()
+        with patch("sys.argv", ["prog", "unknown"]), pytest.raises(SystemExit):
+            main()
 
     def test_exception_handling(self) -> None:
         with patch("sys.argv", ["prog", "search", "test"]):

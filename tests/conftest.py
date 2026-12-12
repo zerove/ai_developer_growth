@@ -19,6 +19,7 @@ import sys
 import tempfile
 import warnings
 from collections.abc import Iterator
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -39,11 +40,8 @@ warnings.filterwarnings("ignore", category=FutureWarning, module="tree_sitter")
 # (ADR-078 的 check_error 留痕 / worker-None 可观测) mock 失效: worker 拿到
 # 未被 patch 的真实 check_file, 并行/串行结果不再等价。显式固定为 fork,
 # 与 CI (Python 3.11) 的默认行为保持一致。
-try:
+with suppress(RuntimeError):  # conftest 导入早于任何进程创建, 兜底防 "context already set"
     multiprocessing.set_start_method("fork", force=True)
-except RuntimeError:
-    # conftest 导入早于任何进程创建, 兜底防 "context already set"
-    pass
 
 
 @pytest.fixture(autouse=True)
@@ -314,7 +312,7 @@ def shared_search_index():
     if cache_path.exists():
         try:
             return _restore_shared_index(json.loads(cache_path.read_text(encoding="utf-8")))
-        except Exception:
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError, TypeError, AttributeError, ValueError):  # noqa: BLE001 -- 恢复共享搜索索引缓存 json 边界，损坏/不可用则重建
             pass  # 缓存损坏/不可用 → 重建
     index = create_enhanced_index(documents)
     tmp_path = cache_path.with_name(f"{cache_path.name}.{os.getpid()}.tmp")

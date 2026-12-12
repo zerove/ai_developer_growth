@@ -45,7 +45,7 @@ class BaseNotifier:
             )
             with urlopen(req, timeout=10) as resp:
                 return bool(resp.status == 200)
-        except Exception:
+        except Exception:  # noqa: BLE001 -- Webhook 网络发送边界，失败返 False 不中断主流程
             return False
 
     def send_report(

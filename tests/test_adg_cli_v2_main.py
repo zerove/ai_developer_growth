@@ -63,13 +63,15 @@ class TestMainCLI:
     def test_check_severity_flag(self, tmp_path: Path) -> None:
         f = tmp_path / "test.py"
         f.write_text("try:\n    pass\nexcept:\n    pass\n")
-        with patch(
-            "sys.argv",
-            ["adg", "check", str(f), "--lang", "python", "--severity", "error"],
+        with (
+            patch(
+                "sys.argv",
+                ["adg", "check", str(f), "--lang", "python", "--severity", "error"],
+            ),
+            patch("tools.scripts.adg_cli.commands.cmd.cmd_check.load_rules_for_language") as mock,
         ):
-            with patch("tools.scripts.adg_cli.commands.cmd.cmd_check.load_rules_for_language") as mock:
-                mock.return_value = load_rules_for_language("python")
-                result = main()
+            mock.return_value = load_rules_for_language("python")
+            result = main()
         assert result == 1
 
     def test_report_clean_code(self, tmp_path: Path) -> None:
@@ -106,13 +108,15 @@ class TestMainCLI:
         """Test report with error threshold."""
         f = tmp_path / "test.py"
         f.write_text("try:\n    pass\nexcept:\n    pass\n")
-        with patch(
-            "sys.argv",
-            ["adg", "report", str(f), "--lang", "python", "--error-threshold", "10"],
+        with (
+            patch(
+                "sys.argv",
+                ["adg", "report", str(f), "--lang", "python", "--error-threshold", "10"],
+            ),
+            patch("tools.scripts.adg_cli.commands.cmd.cmd_report.load_rules_for_language") as mock,
         ):
-            with patch("tools.scripts.adg_cli.commands.cmd.cmd_report.load_rules_for_language") as mock:
-                mock.return_value = load_rules_for_language("python")
-                result = main()
+            mock.return_value = load_rules_for_language("python")
+            result = main()
         assert result == 0  # Should pass with high threshold
 
     def test_report_nonexistent_path(self, tmp_path: Path) -> None:

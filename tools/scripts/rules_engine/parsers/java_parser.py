@@ -36,9 +36,8 @@ class JavaParser(BaseParser):
             return
         elif node.type in ("interface_declaration", "enum_declaration"):
             classes.append(self._parse_type_decl(node, lines))
-        elif node.type == "method_declaration":
-            if id(node) not in self._handled_methods:
-                functions.append(self._parse_method(node, lines))
+        elif node.type == "method_declaration" and id(node) not in self._handled_methods:
+            functions.append(self._parse_method(node, lines))
         for child in node.children:
             self._walk(child, lines, functions, classes)
 

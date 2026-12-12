@@ -38,12 +38,11 @@ class TestMain:
     """Tests for main() function."""
 
     def test_default_port(self) -> None:
-        with patch("sys.argv", ["prog"]):
-            with patch("tools.scripts.rule_editor.run_server") as mock_run:
-                ret = main()
-                assert ret == 0
-                _, kwargs = mock_run.call_args
-                assert kwargs["port"] == 8081
+        with patch("sys.argv", ["prog"]), patch("tools.scripts.rule_editor.run_server") as mock_run:
+            ret = main()
+            assert ret == 0
+            _, kwargs = mock_run.call_args
+            assert kwargs["port"] == 8081
 
     def test_custom_port(self) -> None:
         with patch("sys.argv", ["prog", "--port", "9090"]):

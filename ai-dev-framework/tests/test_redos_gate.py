@@ -74,7 +74,7 @@ class TestDetector:
             pytest.skip("解析器不可用 (本机 re 结构差异)")
         assert redos._REPEAT_OPS, "_REPEAT_OPS 被重置为空 —— ReDoS 分析器已失明 (fail-open)"
         expected = frozenset({redos._sre_constants.MAX_REPEAT, redos._sre_constants.MIN_REPEAT})
-        assert redos._REPEAT_OPS == expected
+        assert expected == redos._REPEAT_OPS
 
     def test_matches_parent_repo_analyzer(self) -> None:
         """提取无损: 两份实现对真实规则语料的判定必须完全一致。
@@ -107,7 +107,7 @@ class TestDetector:
                 continue
             try:
                 walk(yaml.safe_load(yml.read_text(encoding="utf-8")))
-            except Exception:
+            except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 遍历语料 yaml 解析边界，单文件失败 continue 采样其余
                 continue
 
         assert len(patterns) > 100, "语料采样异常, 本用例失去意义"

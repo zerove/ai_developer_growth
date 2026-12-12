@@ -22,10 +22,7 @@ def create_case_study_structure(name: str, base_dir: Path = Path("docs/case-stud
 
     # 从模板生成 README.md
     template_path = Path("templates/case-study-template.md")
-    if template_path.exists():
-        template = template_path.read_text(encoding="utf-8")
-    else:
-        template = get_default_template()
+    template = template_path.read_text(encoding="utf-8") if template_path.exists() else get_default_template()
 
     # 替换占位符
     title = name

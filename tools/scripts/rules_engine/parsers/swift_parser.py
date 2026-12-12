@@ -40,9 +40,8 @@ class SwiftParser(BaseParser):
         if node.type in self._TYPE_DECLARATIONS:
             classes.append(self._parse_class(node, lines))
             self._walk_type_body(node, functions)
-        elif node.type == "function_declaration":
-            if id(node) not in self._handled_functions:
-                functions.append(self._parse_function(node))
+        elif node.type == "function_declaration" and id(node) not in self._handled_functions:
+            functions.append(self._parse_function(node))
         for child in node.children:
             self._walk(child, lines, functions, classes)
 

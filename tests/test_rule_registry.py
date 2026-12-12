@@ -289,11 +289,13 @@ class TestMain:
 
     @patch("tools.scripts.rule_registry.handle_error")
     def test_main_exception(self, mock_handle: MagicMock, fake_registry: Path) -> None:
-        with patch("sys.argv", ["registry", "init"]):
-            with patch(
+        with (
+            patch("sys.argv", ["registry", "init"]),
+            patch(
                 "tools.scripts.rule_registry.init_registry",
                 side_effect=RuntimeError("fail"),
-            ):
-                ret = main()
+            ),
+        ):
+            ret = main()
         assert ret == 1
         mock_handle.assert_called_once()

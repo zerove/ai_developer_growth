@@ -164,6 +164,5 @@ class TestMain:
     @patch("tools.scripts.git_diff_incremental.get_incremental_files")
     def test_error_handling(self, mock_get: MagicMock) -> None:
         mock_get.side_effect = RuntimeError("git error")
-        with patch("sys.argv", ["git_diff_incremental"]):
-            with pytest.raises(SystemExit):
-                main()
+        with patch("sys.argv", ["git_diff_incremental"]), pytest.raises(SystemExit):
+            main()

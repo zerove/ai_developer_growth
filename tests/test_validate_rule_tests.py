@@ -238,9 +238,8 @@ class TestMain:
     """Tests for main() function."""
 
     def test_no_args_error(self) -> None:
-        with patch("sys.argv", ["prog"]):
-            with pytest.raises(SystemExit):
-                main()
+        with patch("sys.argv", ["prog"]), pytest.raises(SystemExit):
+            main()
 
     def test_json_output(self, tmp_path: Path) -> None:
         with patch("sys.argv", ["prog", "--lang", "python", "--json"]):

@@ -101,9 +101,12 @@ def _count_guard_calls(path: Path) -> int:
             continue
         func = node.func
         # guard_pattern 既可能以裸名调用 (直接 import), 也可能是 re.guard_pattern
-        if isinstance(func, ast.Name) and func.id == "guard_pattern":
-            count += 1
-        elif isinstance(func, ast.Attribute) and func.attr == "guard_pattern":
+        if (
+            isinstance(func, ast.Name)
+            and func.id == "guard_pattern"
+            or isinstance(func, ast.Attribute)
+            and func.attr == "guard_pattern"
+        ):
             count += 1
     return count
 
@@ -177,7 +180,7 @@ class TestNoFalsePositiveOnRealCorpus:
         for yml in REPO_ROOT.glob("ai-dev-framework/**/*.yml"):
             try:
                 data = yaml.safe_load(yml.read_text(encoding="utf-8"))
-            except Exception:
+            except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 遍历语料 yaml 解析边界，单文件失败 continue
                 continue
 
             def walk(node: object) -> None:

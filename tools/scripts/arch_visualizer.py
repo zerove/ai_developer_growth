@@ -24,9 +24,8 @@ def scan_python_imports(root_dir: Path) -> dict[str, set[str]]:
                 if isinstance(node, ast.Import):
                     for alias in node.names:
                         graph[rel_path].add(alias.name.split(".")[0])
-                elif isinstance(node, ast.ImportFrom):
-                    if node.module:
-                        graph[rel_path].add(node.module.split(".")[0])
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    graph[rel_path].add(node.module.split(".")[0])
         except (SyntaxError, OSError):
             continue
     return graph

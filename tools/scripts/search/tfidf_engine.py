@@ -277,7 +277,7 @@ class EnhancedTFIDF:
             建议集合
         """
         suggestions: set[str] = set()
-        for term in self.doc_freqs.keys():
+        for term in self.doc_freqs:
             if term.startswith(prefix) and len(term) > 1:
                 suggestions.add(term)
         return suggestions

@@ -31,6 +31,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import re
 import sys
@@ -134,10 +135,8 @@ def scan_docs(docs: list[Path], allowlist: dict[str, str], root: Path = REPO_ROO
         except OSError:
             continue
         doc_key = str(doc)
-        try:
+        with contextlib.suppress(ValueError):
             doc_key = str(doc.relative_to(root))
-        except ValueError:
-            pass
         for lineno, line in enumerate(text.splitlines(), 1):
             for match in _CODE_PATH_RE.finditer(line):
                 ref = match.group(1)

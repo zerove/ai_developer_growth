@@ -28,9 +28,9 @@ class TestGetRulesPath:
             patch("tools.scripts.adg_cli.core._RULES_PATH", tmp_path / "nope"),
             patch.dict("os.environ", {}, clear=True),
             patch("pathlib.Path.cwd", return_value=tmp_path / "cwd"),
+            pytest.raises(SystemExit),
         ):
-            with pytest.raises(SystemExit):
-                _get_rules_path()
+            _get_rules_path()
 
     def test_returns_config_path(self, tmp_path: Path) -> None:
         rules = tmp_path / "rules"

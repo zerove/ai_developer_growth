@@ -155,9 +155,8 @@ def check_ci_health(repo: str, token: str, workflow: str, stale_hours: int) -> H
     # 配额耗尽的另一形态：job 被创建但 steps 全空（run 在分配 runner 前被拒绝）。
     # 只看 job 数量会把这种"全绿假象"判成 CI 正常 —— 必须看 job 是否真的跑过步骤。
     job_items = jobs.get("jobs")
-    if isinstance(job_items, list) and job_items:
-        if all(not (job.get("steps") or []) for job in job_items):
-            return _no_steps_verdict(run_id, status, conclusion, len(job_items), created)
+    if isinstance(job_items, list) and job_items and all(not (job.get("steps") or []) for job in job_items):
+        return _no_steps_verdict(run_id, status, conclusion, len(job_items), created)
 
     # 有 job 但长时间没有新 run，视为停滞
     newest = _parse_ts(latest.get("created_at", ""))

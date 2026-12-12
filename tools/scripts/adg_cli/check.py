@@ -549,9 +549,7 @@ def _passes_skip_filters(fp: Path, target: Path, skip_patterns: list[str]) -> bo
         rel = fp.relative_to(target)
     except ValueError:
         rel = fp
-    if any(_match_pattern(rel, pat) for pat in skip_patterns):
-        return False
-    return True
+    return not any(_match_pattern(rel, pat) for pat in skip_patterns)
 
 
 def _is_checkable_language_file(fp: Path) -> bool:

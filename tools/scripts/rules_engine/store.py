@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sqlite3
 from datetime import datetime, timedelta
@@ -357,10 +358,8 @@ def close_connection(db_path: str | Path | None = None) -> None:
     key = str(db_path) if db_path is not None else _default_db_path()
     conn = _connections.pop(key, None)
     if conn is not None:
-        try:
+        with contextlib.suppress(sqlite3.Error):
             conn.close()
-        except sqlite3.Error:
-            pass
 
 
 def _record_run(

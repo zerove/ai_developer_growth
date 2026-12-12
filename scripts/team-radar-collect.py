@@ -46,7 +46,7 @@ def load_radar_file(file_path: Path) -> dict[str, Any] | None:
     try:
         with open(file_path, encoding="utf-8") as f:
             return json.load(f)
-    except Exception as e:
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError) as e:  # noqa: BLE001 -- 加载雷达数据 json 边界，失败打印后返 None
         print(f"⚠️  无法读取 {file_path}: {e}")
         return None
 
@@ -125,7 +125,7 @@ def generate_team_report(team_radar: dict[str, Any], team_name: str, output_dir:
     lines = [
         f"# {team_name} 团队能力雷达报告",
         f"\n**生成时间**: {datetime.now().strftime('%Y-%m-%d %H:%M')}",
-        f"**参与人数**: {len([k for k in team_radar.keys() if k != 'individual'])}",
+        f"**参与人数**: {len([k for k in team_radar if k != 'individual'])}",
         "\n## 📊 团队雷达概览\n",
     ]
 

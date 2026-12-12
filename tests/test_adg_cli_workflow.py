@@ -38,16 +38,14 @@ def test_adg_cli_main_no_args():
 
 def test_adg_cli_help():
     """CLI with --help shows help and exits with SystemExit(0)."""
-    with patch.object(sys, "argv", ["adg_cli", "--help"]):
-        with pytest.raises(SystemExit):
-            adg_cli.main()
+    with patch.object(sys, "argv", ["adg_cli", "--help"]), pytest.raises(SystemExit):
+        adg_cli.main()
 
 
 def test_adg_cli_check_requires_path():
     """check command requires path argument."""
-    with patch.object(sys, "argv", ["adg_cli", "check"]):
-        with pytest.raises(SystemExit):
-            adg_cli.main()
+    with patch.object(sys, "argv", ["adg_cli", "check"]), pytest.raises(SystemExit):
+        adg_cli.main()
 
 
 def test_adg_cli_detect():
@@ -62,9 +60,8 @@ def test_adg_cli_detect():
 
 def test_adg_cli_invalid_command():
     """Invalid command shows error."""
-    with patch.object(sys, "argv", ["adg_cli", "invalid-cmd"]):
-        with pytest.raises(SystemExit):
-            adg_cli.main()
+    with patch.object(sys, "argv", ["adg_cli", "invalid-cmd"]), pytest.raises(SystemExit):
+        adg_cli.main()
 
 
 def test_adg_cli_main_entry_import():

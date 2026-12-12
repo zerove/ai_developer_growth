@@ -227,7 +227,7 @@ def sync_rules_across_projects(
 
         existing: dict[str, Any] = {}
         if target_config.exists():
-            with suppress(OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 读取目标配置 yaml 边界，不可解析时用空配置后续重建
+            with suppress(OSError, UnicodeDecodeError, ValueError, yaml.YAMLError, TypeError, AttributeError):  # noqa: BLE001 -- 读取目标配置 yaml 边界，不可解析时用空配置后续重建（含 yaml.YAMLError：PyYAML 解析错误非 ValueError 子类）
                 existing = yaml.safe_load(target_config.read_text()) or {}
 
         # Merge rules

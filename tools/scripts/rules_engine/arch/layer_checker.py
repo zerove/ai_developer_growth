@@ -50,7 +50,7 @@ class LayerConfig:
                     if name:
                         layers[name] = deps
                 return cls(layers=layers)
-        except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError) as exc:  # noqa: BLE001 -- 解析架构配置 yaml 边界，失败记 debug 用默认分层
+        except (OSError, UnicodeDecodeError, ValueError, yaml.YAMLError, TypeError, AttributeError) as exc:  # noqa: BLE001 -- 解析架构配置 yaml 边界，失败记 debug 用默认分层（含 yaml.YAMLError：PyYAML 解析错误非 ValueError 子类）
             logger.debug(f"架构配置解析失败，使用默认: {exc}")
         return cls()
 

@@ -677,7 +677,7 @@ def _find_active_domains(project_path: Path) -> list[str]:
                 data = yaml.safe_load(config_path.read_text())
                 domains = data.get("domains", []) if isinstance(data, dict) else []
                 return list(domains) if isinstance(domains, list) else []
-            except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError) as exc:  # noqa: BLE001 -- 解析域配置 yaml 边界，失败记 debug 跳过
+            except (OSError, UnicodeDecodeError, ValueError, yaml.YAMLError, TypeError, AttributeError) as exc:  # noqa: BLE001 -- 解析域配置 yaml 边界，失败记 debug 跳过（含 yaml.YAMLError：PyYAML 解析错误非 ValueError 子类）
                 logger.debug(f"Skipped unreadable domain config {config_path}: {exc}")
     return []
 

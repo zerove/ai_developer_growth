@@ -93,7 +93,7 @@ def install_pack(
                     # 会把 severity_overrides 等本工具不管理的键一并抹掉。
                     existing_config = data
                     existing_rules = data.get("custom_rules", [])
-        except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 读取规则配置的 yaml 解析边界，损坏时从零构建
+        except (OSError, UnicodeDecodeError, ValueError, yaml.YAMLError, TypeError, AttributeError):  # noqa: BLE001 -- 读取规则配置的 yaml 解析边界，损坏时从零构建（含 yaml.YAMLError：PyYAML 解析错误非 ValueError 子类）
             # 规则配置损坏时忽略，从零构建
             pass
 

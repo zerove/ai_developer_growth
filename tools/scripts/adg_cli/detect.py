@@ -278,7 +278,7 @@ def _load_yaml(path: Path) -> dict[str, Any]:
         return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except ImportError:
         return _simple_yaml_parse(path)
-    except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- yaml 解析回退边界，失败返空 dict（ImportError 已单独处理）
+    except (OSError, UnicodeDecodeError, ValueError, yaml.YAMLError, TypeError, AttributeError):  # noqa: BLE001 -- yaml 解析回退边界，失败返空 dict（ImportError 已单独处理）（含 yaml.YAMLError：PyYAML 解析错误非 ValueError 子类）
         return {}
 
 

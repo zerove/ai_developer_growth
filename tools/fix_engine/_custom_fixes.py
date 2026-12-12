@@ -19,7 +19,7 @@ def load_custom_fixes(project_dir: str | Path) -> dict[str, dict[str, Any]]:
         data = yaml.safe_load(config_file.read_text()) or {}
         fixes = data.get("fixes", {})
         return {k: v for k, v in fixes.items()} if isinstance(fixes, dict) else {}
-    except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 读取 .adg/fixes.yml 的 yaml 解析边界，失败返空 dict
+    except (OSError, UnicodeDecodeError, ValueError, yaml.YAMLError, TypeError, AttributeError):  # noqa: BLE001 -- 读取 .adg/fixes.yml 的 yaml 解析边界，失败返空 dict（含 yaml.YAMLError：PyYAML 解析错误非 ValueError 子类）
         return {}
 
 

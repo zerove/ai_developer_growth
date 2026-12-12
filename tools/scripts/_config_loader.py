@@ -79,7 +79,7 @@ def load_project_config(dirpath: Path | None = None) -> dict[str, Any]:
     try:
         import yaml
 
-        yaml_error: type[Exception] = yaml.YAMLError  # type: ignore[attr-defined]
+        yaml_error: type[Exception] = yaml.YAMLError
     except ImportError:
         yaml_error = ValueError
 

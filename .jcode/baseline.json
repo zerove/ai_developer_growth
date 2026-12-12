@@ -71,9 +71,6 @@
     "tools/scripts/secret_scanner.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/_common.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/rule_author.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },

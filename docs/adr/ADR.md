@@ -24,6 +24,7 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-099-exception-manager-split|ADR-099]] | exception_manager 按类拆分（四真源模块 + 门面保留） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-098-python-error-handling-spec|ADR-098]] | Python 错误处理规范（宽捕获收窄、失败留痕与降级可见） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-097-broad-except-narrowing|ADR-097]] | 宽捕获收窄与 `BLE001`/`SIM`/`S110`/`S112` 分批入禁 | ✅ 已接受 | 2026-12-12 |
 | [[ADR-096-common-split|ADR-096]] | `_common.py` 按区段拆分，七个真源模块 + 转发壳 | ✅ 已接受 | 2026-12-11 |

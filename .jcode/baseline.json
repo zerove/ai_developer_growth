@@ -44,9 +44,6 @@
     "tools/scripts/dependency_graph.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/exception_manager.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/docker_build.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },

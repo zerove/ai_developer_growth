@@ -200,13 +200,17 @@ class TestValidatorsCliFixFlagIsDead:
         """
         import ast as _ast
 
-        cli_path = Path(__file__).resolve().parent.parent / "tools/scripts/rules_engine/validators/cli.py"
-        tree = _ast.parse(cli_path.read_text(encoding="utf-8"))
-
+        # ADR-115 拆分后 args.fix 的读取点在 _cli_entry.py（门面 cli.py 仅再导出）；
+        # 旧实现只扫门面文件，拆分后会误报 0 引用，故扫描面随真源迁移（口径不变）。
+        validators_dir = (
+            Path(__file__).resolve().parent.parent / "tools/scripts/rules_engine/validators"
+        )
         refs = 0
-        for node in _ast.walk(tree):
-            if isinstance(node, _ast.Attribute) and node.attr == "fix":
-                refs += 1
+        for cli_path in (validators_dir / "cli.py", validators_dir / "_cli_entry.py"):
+            tree = _ast.parse(cli_path.read_text(encoding="utf-8"))
+            for node in _ast.walk(tree):
+                if isinstance(node, _ast.Attribute) and node.attr == "fix":
+                    refs += 1
 
         assert refs >= 1, (
             "args.fix 又变成 0 处引用 —— --fix 死参数回归。"

@@ -41,7 +41,7 @@
 ## 验证
 
 - 整合复验通过。命令：`python -m pytest tests/test_validators_cli.py tests/test_write_path_fallback_contracts2.py tests/test_rule_engine_facade.py -q`；三文件 60 passed（车道工报告，主会话集成批复跑一致），`main` 驱动冒烟（存在路径 rc 0、缺失路径 rc 1）。
-- 引用形态关闭（原决策 3）：全仓无 `patch("...validators.cli.*")` 替身面，门面侧仅 `test_rule_engine_facade` 替 `validators.pipeline.validate_file/validate_directory`；原 `from .pipeline import detect_language_from_file/validate_directory/validate_file` 绑定形态在 `_cli_validate.py` 逐字保留、不经门面解析（与「绑定不达门面」实测一致，而非改形态绕行）。`build_parser` 与 HEAD 的 `ast.dump` 全等（整函数独占一文件、不拆函数体，沿优化计划模板长函数不拆口径）。
+- 引用形态关闭（原决策 3）：全仓无 `patch("...validators.cli.*")` 替身面，门面侧仅 `test_rule_engine_facade` 替 `validators.pipeline.validate_file/validate_directory`；原 `from .pipeline import detect_language_from_file/validate_directory/validate_file` 绑定形态在 `_cli_validate.py` 逐字保留、不经门面解析（与「绑定不达门面」实测一致，而非改形态绕行）。`build_parser` 与 HEAD 的 `ast.dump` 全等（整函数独占一文件、不拆函数体，沿优化计划模板长函数不拆口径）。补遗：`tests/test_write_path_fallback_contracts.py::test_args_fix_is_actually_read` 旧口径只扫门面文件数 `args.fix` 引用，拆分后读取点在 `_cli_entry`（132 行 `args.dry_run or not args.fix`）恒为 0，远程主 CI 三版本一致红；扫描面随真源迁至门面+`_cli_entry` 双文件（口径与断言不变，测试内留 ADR-115 注释）后转绿。
 - 符号集合核对：原 19 函数按域归属（parser/validate/fix/entry），门面 `__all__` 34 符号与子模块逐一 `is` 同一，无缺失。既有子模块 `_cli_output.py`（62 行）为先前拆分遗留文件，本波未动、继续被门面与 `_cli_entry` 共引。
 - `ruff check` + `ruff format --check` + `mypy` 五文件全绿（主会话独立复核）。
 - `ai_quality_gate.check_file` 五检查五文件全过、0 issues；行数实测：门面 88、`_cli_parser` 132、`_cli_validate` 189、`_cli_fix` 72、`_cli_entry` 148（全 ≤300）。

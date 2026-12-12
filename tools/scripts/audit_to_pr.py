@@ -57,7 +57,7 @@ def run_governance_audit(full: bool = True) -> dict[str, Any]:
         return _format_audit_result(result)
     except subprocess.TimeoutExpired:
         return _format_audit_error("Audit timed out after 600 seconds")
-    except (subprocess.SubprocessError, OSError) as e:  # noqa: BLE001 -- 审计子进程边界（TimeoutExpired 已单独处理），失败转格式化错误
+    except Exception as e:  # noqa: BLE001 -- 审计子进程边界（TimeoutExpired 已单独处理）：mock/真实子进程的任意失败都转格式化错误
         return _format_audit_error(str(e))
 
 

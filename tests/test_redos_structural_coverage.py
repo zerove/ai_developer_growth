@@ -60,7 +60,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # 次数写具体值而非 >=1: 若某模块新增了第二个 config 驱动的正则点却忘了接线,
 # 断言会因"次数不足"而失败, 从而把"新增即需评估"变成机械不变量。
 GUARDED_MODULES: dict[str, int] = {
-    "tools/scripts/adg_cli/check.py": 4,
+    # ADR-111 拆分后守卫真源迁至 _check_per_file.py 与 _check_line_scan.py
+    # （门面 check.py 仅再导出、无调用点）；清单随真源迁移，合计仍为 4。
+    "tools/scripts/adg_cli/_check_per_file.py": 2,
+    "tools/scripts/adg_cli/_check_line_scan.py": 2,
     "tools/scripts/rules_engine/anti_pattern_checker.py": 4,
     "tools/scripts/rules_engine/lsp_server.py": 3,
     "tools/scripts/naming_analyzer.py": 2,

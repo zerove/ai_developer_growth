@@ -76,7 +76,8 @@ GUARDED_MODULES: dict[str, int] = {
     # 门面 auto_fix.py 仅经 __getattr__ 转发属性, 无调用点）；清单随真源迁移。
     "tools/scripts/_auto_fix_regex.py": 2,
     # 载入点闸门: 一次拦截, 下游 60+ 处 config-regex 调用点自动免疫
-    "tools/scripts/rules_engine/rule_loader.py": 1,
+    # ADR-106 拆分后守卫真源迁至 _rule_loader_guard.py（门面 rule_loader.py 仅显式绑定再导出, 无调用点）; 清单随真源迁移。
+    "tools/scripts/rules_engine/_rule_loader_guard.py": 1,
 }
 
 # 读配置 + 执行正则, 但 pattern 为源码字面量 -> 不要求守卫。必须写明理由。

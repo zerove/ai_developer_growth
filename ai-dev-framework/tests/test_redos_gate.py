@@ -107,7 +107,7 @@ class TestDetector:
                 continue
             try:
                 walk(yaml.safe_load(yml.read_text(encoding="utf-8")))
-            except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError):  # noqa: BLE001 -- 遍历语料 yaml 解析边界，单文件失败 continue 采样其余
+            except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError, yaml.YAMLError):  # noqa: BLE001 -- 遍历语料 yaml 解析边界（ComposerError 属 YAMLError 非 ValueError），单文件失败 continue 采样其余
                 continue
 
         assert len(patterns) > 100, "语料采样异常, 本用例失去意义"

@@ -28,13 +28,16 @@ from tools.scripts.update_stats import (
 
 
 @pytest.fixture
-def fake_root(tmp_path: Path) -> Path:
+def fake_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / "docs" / "adr").mkdir(parents=True)
     (tmp_path / "docs" / "guide.md").write_text("# g\n", encoding="utf-8")
     (tmp_path / "docs" / "adr").mkdir(exist_ok=True)
     (tmp_path / "case-studies").mkdir()
     for i in range(3):
         (tmp_path / "case-studies" / f"c{i}.md").write_text("x\n", encoding="utf-8")
+    # ADR-109: count_docs 改 tracked 口径后，tmp_path 非 git 仓库走
+    # 文件系统回退——patch 回退函数使沙箱计数确定、不依赖真 git 状态
+    monkeypatch.setattr("tools.scripts.update_stats._count_docs_filesystem", lambda root: 1)
     return tmp_path
 
 
@@ -167,7 +170,16 @@ class TestRecordTrendAndMain:
     def test_collect_all_merges_counters(self, fake_root: Path) -> None:
         proc = MagicMock(returncode=0)
         proc.stdout = "12 tests collected"
-        with patch("subprocess.run", return_value=proc):
+
+        # ADR-109: 子进程 mock 只服务 count_tests（其回包为 tests 行文本）；
+        # count_docs 的 git 调用须走 side_effect——回包 "" 使之回退文件系统计数
+        # （fake_root fixture 已 patch 回退函数为 1），不与 count_tests 共用同一回包
+        def _fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+            if "ls-files" in cmd:
+                return MagicMock(returncode=1, stdout="", stderr="")
+            return proc
+
+        with patch("subprocess.run", side_effect=_fake_run):
             stats = collect_all(fake_root)
         assert stats["core_docs"] == 1 and stats["cases"] == 3 and stats["tests"] == 12
 

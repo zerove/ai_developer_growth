@@ -24,6 +24,7 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-109-update-stats-tracked-count|ADR-109]] | update_stats 文档计数改 tracked 口径（消除本地/CI 统计漂移假绿） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-108-quality-gate-split|ADR-108]] | quality_gate 巨型拆分（按类分域子模块、门面 __all__ 保全、Engine 贴限与 patch 面复核留痕） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-107-case-quality-split|ADR-107]] | _case_quality 巨型拆分（CaseStudyQualityAnalyzer 按域切混入、组合类留门面保 __module__） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-106-rule-loader-split|ADR-106]] | rule_loader 巨型拆分（危险模式校验/缓存/加载/合并四分、门面保 patch 面与可变状态单真源） | ✅ 已接受 | 2026-12-12 |

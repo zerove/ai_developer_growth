@@ -47,9 +47,6 @@
     "tools/scripts/docker_build.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/ai_quality_gate.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/fix_applier.py": {
       "structure:函数超过 N 行 (实际 N 行)": 1
     },
@@ -114,9 +111,6 @@
     "tools/scripts/rules_engine/ast_fixer.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1,
       "structure:函数超过 N 行 (实际 N 行)": 2
-    },
-    "tools/scripts/rules_engine/_ast_walkers.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
     },
     "tools/scripts/rules_engine/performance.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1

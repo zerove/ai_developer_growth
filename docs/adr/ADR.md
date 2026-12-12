@@ -24,6 +24,8 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-105-ai-quality-gate-split|ADR-105]] | ai_quality_gate 巨型拆分（五检查/收集/输出/核心四分、门面保留 main 与 MAX_FILE_LINES 转发） | ✅ 已接受 | 2026-12-12 |
+| [[ADR-104-ast-walkers-split|ADR-104]] | _ast_walkers 巨型拆分（三类 walkers 按域迁入子模块、门面再导出保 ast_parser 导入面） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-103-supply-runner-split|ADR-103]] | supply_runner 巨型拆分（1442 行九域切分、门面保全 patch 面、基线条目删除） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-102-auto-fix-split-addendum|ADR-102]] | auto_fix 二级拆分补遗（核心混入拆至 300 行内、Any 守卫死代码清理，基线条目保持删除） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-101-auto-fix-split-step2|ADR-101]] | auto_fix 二级拆分（编排器 core/strategies 混入 + 门面收缩至 127 行，删基线条目） | ✅ 已接受 | 2026-12-12 |

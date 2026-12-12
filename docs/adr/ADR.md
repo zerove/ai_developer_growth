@@ -24,6 +24,7 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-097-broad-except-narrowing|ADR-097]] | 宽捕获收窄与 `BLE001`/`SIM`/`S110`/`S112` 分批入禁 | ✅ 已接受 | 2026-12-12 |
 | [[ADR-096-common-split|ADR-096]] | `_common.py` 按区段拆分，七个真源模块 + 转发壳 | ✅ 已接受 | 2026-12-11 |
 | [[ADR-095-config-loader-single-source|ADR-095]] | 配置加载单源，`_config_loader` 联合合并为真源 | ✅ 已接受 | 2026-12-11 |
 | [[ADR-094-path-root-single-source|ADR-094]] | 路径锚定唯一实现，`_paths` 为真源、旧名保留转发 | ✅ 已接受 | 2026-12-11 |

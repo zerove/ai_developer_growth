@@ -32,9 +32,6 @@
     "tools/scripts/audit_to_pr.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/sync_issues.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/fix_applier.py": {
       "structure:函数超过 N 行 (实际 N 行)": 1
     },
@@ -60,13 +57,7 @@
     "tools/scripts/rules_engine/checker.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/rules_engine/semantic_checker.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/rules_engine/regex_cache.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/rules_engine/performance.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
     "tools/scripts/rules_engine/store.py": {
@@ -85,9 +76,6 @@
     "tools/scripts/hooks/basic_checks.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/hooks/misc_runner.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/hooks/phase_runner.py": {
       "type:使用 Any 类型": 1,
       "structure:文件超过 N 行 (实际 N 行)": 1,
@@ -97,6 +85,21 @@
       "type:使用 Any 类型": 1
     },
     "tools/scripts/rules_engine/_ast_fixer_resolver.py": {
+      "type:使用 Any 类型": 2
+    },
+    "tools/scripts/_sync_issues_bulk.py": {
+      "type:使用 Any 类型": 2
+    },
+    "tools/scripts/_sync_issues_core.py": {
+      "type:使用 Any 类型": 2
+    },
+    "tools/scripts/_sync_issues_from_project.py": {
+      "type:使用 Any 类型": 1
+    },
+    "tools/scripts/_sync_issues_project.py": {
+      "type:使用 Any 类型": 2
+    },
+    "tools/scripts/rules_engine/_semantic_checker_resolver.py": {
       "type:使用 Any 类型": 2
     }
   }

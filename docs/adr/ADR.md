@@ -24,6 +24,10 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-135-cmd-check-split|ADR-135]] | cmd_check 拆分（16 函数按域分居含入口 cmd_check、字符串 patch 11 处打门面两加载函数） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-134-runner-parsers-split|ADR-134]] | runner_parsers 拆分（13 个 parser 组装函数按域分居、转发惰性映射消费面保全、契约测试直引 _add_dep_graph_parsers） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-133-adg-bootstrap-split|ADR-133]] | adg_bootstrap 拆分（15 函数按域分居含 main 双路入口、脚本直跑与模块导入双路保全、无 patch 面） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-132-store-split|ADR-132]] | store 拆分（CheckStore 类 16 方法按域分居、8 顶层函数保全、patch 面打门面 CheckStore） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-131-auto-fix-split|ADR-131]] | auto_fix 拆分（FIX_PATTERNS 字面量整段迁出、门面同一字典对象与三函数保全、`_auto_fix_*` 再导出面零触碰） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-130-basic-checks-split|ADR-130]] | basic_checks 拆分（静态/测试/安全三域按域切分、字符串 patch 73 处门面解析面保全） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-129-regex-cache-split|ADR-129]] | regex_cache 拆分（危险模式三簇按域切分、仅 logger 一处 monkeypatch 面、`_resolve_guard` 按 ADR-100 读门面属性） | ✅ 已接受 | 2026-12-13 |

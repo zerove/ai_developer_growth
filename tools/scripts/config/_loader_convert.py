@@ -122,6 +122,66 @@ def _convert_parallel_config(d: dict[str, Any]) -> ParallelConfig:
     return ParallelConfig(**_known_kwargs(ParallelConfig, {**d, "per_category": per_cat}))
 
 
+def _safe(cls: type, raw: object) -> object:
+    """单节构造容错: 非 dict/缺字段/未知值错误 -> 该节默认实例。"""
+    try:
+        return cls(**_known_kwargs(cls, _as_dict(raw)))
+    except (TypeError, ValueError):
+        return cls()
+
+
+def _tool_map(raw: object) -> dict[ToolCategory, ToolConfig]:
+    out: dict[ToolCategory, ToolConfig] = {}
+    for k, v in _as_dict(raw).items():
+        if isinstance(k, str):
+            try:
+                cat = ToolCategory(k)
+            except ValueError:
+                continue
+        else:
+            cat = k
+        try:
+            out[cat] = _resolve_attr("_convert_tool_config")(v)
+        except (TypeError, ValueError):
+            continue  # 缺 command 等必填字段: 跳过该工具条目
+    return out
+
+
+def _language_map(raw: object) -> dict[str, LanguageConfig]:
+    out: dict[str, LanguageConfig] = {}
+    for k, v in _as_dict(raw).items():
+        try:
+            out[str(k)] = _resolve_attr("_convert_language_config")(v)
+        except (TypeError, ValueError):
+            continue  # 非 dict 条目跳过
+    return out
+
+
+def _exception_list(raw: object) -> list[ExceptionRule]:
+    out: list[ExceptionRule] = []
+    for e in raw if isinstance(raw, list) else []:
+        try:
+            out.append(_resolve_attr("_convert_exception_rule")(e))
+        except (TypeError, ValueError):
+            continue  # 缺 id/rule 等必填字段: 跳过该例外条目
+    return out
+
+
+def _gate_map(raw: object) -> dict[str, QualityGateConfig]:
+    out: dict[str, QualityGateConfig] = {}
+    for k, v in _as_dict(raw).items():
+        gate = _safe(QualityGateConfig, v)
+        out[str(k)] = gate if isinstance(gate, QualityGateConfig) else QualityGateConfig()
+    return out
+
+
+def _parallel(raw: object) -> ParallelConfig:
+    try:
+        return _resolve_attr("_convert_parallel_config")(_as_dict(raw))
+    except (TypeError, ValueError):
+        return ParallelConfig()
+
+
 def _dict_to_config(data: dict[str, Any]) -> GovernanceConfig:
     """将字典转换为 GovernanceConfig (处理嵌套 dataclass)
 
@@ -132,60 +192,6 @@ def _dict_to_config(data: dict[str, Any]) -> GovernanceConfig:
     from .models import GovernanceConfig
 
     data = _as_dict(data)
-
-    def _safe(cls: type, raw: object) -> object:
-        """单节构造容错: 非 dict/缺字段/未知值错误 -> 该节默认实例。"""
-        try:
-            return cls(**_known_kwargs(cls, _as_dict(raw)))
-        except (TypeError, ValueError):
-            return cls()
-
-    def _tool_map(raw: object) -> dict[ToolCategory, ToolConfig]:
-        out: dict[ToolCategory, ToolConfig] = {}
-        for k, v in _as_dict(raw).items():
-            if isinstance(k, str):
-                try:
-                    cat = ToolCategory(k)
-                except ValueError:
-                    continue
-            else:
-                cat = k
-            try:
-                out[cat] = _resolve_attr("_convert_tool_config")(v)
-            except (TypeError, ValueError):
-                continue  # 缺 command 等必填字段: 跳过该工具条目
-        return out
-
-    def _language_map(raw: object) -> dict[str, LanguageConfig]:
-        out: dict[str, LanguageConfig] = {}
-        for k, v in _as_dict(raw).items():
-            try:
-                out[str(k)] = _resolve_attr("_convert_language_config")(v)
-            except (TypeError, ValueError):
-                continue  # 非 dict 条目跳过
-        return out
-
-    def _exception_list(raw: object) -> list[ExceptionRule]:
-        out: list[ExceptionRule] = []
-        for e in raw if isinstance(raw, list) else []:
-            try:
-                out.append(_resolve_attr("_convert_exception_rule")(e))
-            except (TypeError, ValueError):
-                continue  # 缺 id/rule 等必填字段: 跳过该例外条目
-        return out
-
-    def _gate_map(raw: object) -> dict[str, QualityGateConfig]:
-        out: dict[str, QualityGateConfig] = {}
-        for k, v in _as_dict(raw).items():
-            gate = _safe(QualityGateConfig, v)
-            out[str(k)] = gate if isinstance(gate, QualityGateConfig) else QualityGateConfig()
-        return out
-
-    def _parallel(raw: object) -> ParallelConfig:
-        try:
-            return _resolve_attr("_convert_parallel_config")(_as_dict(raw))
-        except (TypeError, ValueError):
-            return ParallelConfig()
 
     # 转换嵌套结构
     converted = {

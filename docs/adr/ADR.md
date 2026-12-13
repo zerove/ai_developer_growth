@@ -24,6 +24,10 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-131-auto-fix-split|ADR-131]] | auto_fix 拆分（FIX_PATTERNS 字面量整段迁出、门面同一字典对象与三函数保全、`_auto_fix_*` 再导出面零触碰） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-130-basic-checks-split|ADR-130]] | basic_checks 拆分（静态/测试/安全三域按域切分、字符串 patch 73 处门面解析面保全） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-129-regex-cache-split|ADR-129]] | regex_cache 拆分（危险模式三簇按域切分、仅 logger 一处 monkeypatch 面、`_resolve_guard` 按 ADR-100 读门面属性） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-128-phase-runner-split|ADR-128]] | phase_runner 拆分（别名解析与阶段表按域切分、无字符串 patch 面、钩子门面消费面保全） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-127-semantic-checker-split|ADR-127]] | semantic_checker 拆分（四类按图/结果/检查器切分、既有 import_checks 零触碰、public_api 消费面保全） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-126-performance-split|ADR-126]] | performance 拆分（四类按模型/缓存/优化器切分、FileCache 类属性替换面待核、perf_benchmark 仅注释提及） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-125-sync-issues-split|ADR-125]] | sync_issues 拆分（三类二十余方法含 main 按域切分、既有三子模块零触碰、TYPE_CHECKING 回引保全） | ✅ 已接受 | 2026-12-13 |

@@ -24,6 +24,12 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-141-checker-split|ADR-141]] | checker 拆分（仅 4 函数、`check_directory` 102 行为最长、既有八子模块零触碰、rules_engine 再导出消费面保全） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-140-rule-author-split|ADR-140]] | rule_author 拆分（8 函数含 main 按命令/规则详情/入口切分、字符串 patch 29 处以 _rules_dir 为主） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-139-rule-registry-split|ADR-139]] | rule_registry 拆分（16 函数含 main 按注册表存储/磁盘缓存/命令切分、替身面 3 处、附带基线函数级 1 条） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-138-audit-to-pr-split|ADR-138]] | audit_to_pr 拆分（21 函数按审计执行/行解析/报告格式化/GitHub PR/工作流编排切分、字符串 patch 20 处精确打门面） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-137-release-split|ADR-137]] | release 拆分（17 函数含 main 按版本/提交解析/变更日志/命令/入口切分、cmd_version 替身面经门面保全） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-136-arch-dependency-graph-split|ADR-136]] | arch/dependency_graph 拆分（3 类 17 定义按模型/图构建/导入解析/分析切分、无字符串 patch 面、经 .arch 导入保全） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-135-cmd-check-split|ADR-135]] | cmd_check 拆分（16 函数按域分居含入口 cmd_check、字符串 patch 11 处打门面两加载函数） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-134-runner-parsers-split|ADR-134]] | runner_parsers 拆分（13 个 parser 组装函数按域分居、转发惰性映射消费面保全、契约测试直引 _add_dep_graph_parsers） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-133-adg-bootstrap-split|ADR-133]] | adg_bootstrap 拆分（15 函数按域分居含 main 双路入口、脚本直跑与模块导入双路保全、无 patch 面） | ✅ 已接受 | 2026-12-13 |

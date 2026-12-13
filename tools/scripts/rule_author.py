@@ -1,28 +1,18 @@
 #!/usr/bin/env python3
 """Rule Authoring CLI (#6): interactive rule creation with validation.
 
-Creates properly structured YAML rule files with validation.
-
-Usage:
-    python -m tools.scripts.rule_author init --lang mylang
-    python -m tools.scripts.rule_author add-rule --lang python --category anti_patterns
-    python -m tools.scripts.rule_author validate --file my-rules.yml
-    python -m tools.scripts.rule_author scaffold --lang python
-    python -m tools.scripts.rule_author template --category anti_patterns
+门面（ADR-140）：实现逐字拆至 _rule_author_templates/_rule_author_scaffold/
+_rule_author_details，本模块仅保留原模块路径、活属性 _rules_dir、再导出面与 main。
+内部命令经门面解析 _get_rule_details/_prompt_required_pair/TEMPLATES 等保替身面。
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
-from pathlib import Path
+from pathlib import Path  # noqa: F401
 
-import yaml
-
-from tools.scripts._rule_author_validate import (
-    _check_duplicate_id,
-    _validate_pattern,
-)
+import yaml  # noqa: F401
 
 # ADR-079: 统一路径引导 —— `python -m tools.scripts.X`（包上下文）与
 # `python tools/scripts/X.py`（path[0]=tools/scripts）均由 _bootstrap 幂等补齐仓库根。
@@ -31,9 +21,9 @@ try:  # python -m tools.scripts.X (根已在 path)
 except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
     import _bootstrap  # type: ignore[no-redef]  # noqa: F401
 
-
 from tools.scripts._common import handle_error  # noqa: E402
 from tools.scripts._common import rules_dir as _rules_dir  # noqa: E402
+from tools.scripts._rule_author_details import _get_rule_details as _get_rule_details
 from tools.scripts._rule_author_helpers import _build_rule as _build_rule
 from tools.scripts._rule_author_helpers import _load_rule_file as _load_rule_file
 from tools.scripts._rule_author_helpers import _prompt_or_value as _prompt_or_value
@@ -41,260 +31,41 @@ from tools.scripts._rule_author_helpers import _prompt_required as _prompt_requi
 from tools.scripts._rule_author_helpers import _save_rule_file as _save_rule_file
 from tools.scripts._rule_author_helpers import _summarize_validation as _summarize_validation
 from tools.scripts._rule_author_helpers import _validate_single_rule as _validate_single_rule
+from tools.scripts._rule_author_scaffold import _prompt_required_pair as _prompt_required_pair
+from tools.scripts._rule_author_scaffold import cmd_add_rule as cmd_add_rule
+from tools.scripts._rule_author_scaffold import cmd_init as cmd_init
+from tools.scripts._rule_author_scaffold import cmd_scaffold as cmd_scaffold
+from tools.scripts._rule_author_scaffold import cmd_template as cmd_template
+from tools.scripts._rule_author_scaffold import cmd_validate as cmd_validate
+from tools.scripts._rule_author_templates import CATEGORY_TYPES as CATEGORY_TYPES
+from tools.scripts._rule_author_templates import SEVERITY_LEVELS as SEVERITY_LEVELS
+from tools.scripts._rule_author_templates import TEMPLATES as TEMPLATES
+from tools.scripts._rule_author_validate import _check_duplicate_id as _check_duplicate_id
+from tools.scripts._rule_author_validate import _validate_pattern as _validate_pattern
 
-# Rule templates for each category
-TEMPLATES = {
-    "anti_patterns": {
-        "description": "Code patterns that should be avoided",
-        "fields": [
-            "id",
-            "name",
-            "severity",
-            "category",
-            "pattern",
-            "message",
-            "fix_hint",
-        ],
-        "example": {
-            "id": "py-bare-except",
-            "name": "Bare except clause",
-            "severity": "error",
-            "category": "error_handling",
-            "pattern": "except\\s*:",
-            "message": "Avoid bare except: use specific exception types",
-            "fix_hint": "Replace 'except:' with 'except SpecificException:'",
-        },
-    },
-    "naming_conventions": {
-        "description": "Naming rules for functions, classes, variables",
-        "fields": ["id", "name", "severity", "pattern", "message", "applies_to"],
-        "example": {
-            "id": "py-function-name",
-            "name": "Function naming convention",
-            "severity": "warning",
-            "pattern": "^def [a-z][a-z0-9_]*\\(",
-            "message": "Functions should use snake_case",
-            "applies_to": "function",
-        },
-    },
-    "complexity": {
-        "description": "Code complexity limits",
-        "fields": ["id", "name", "severity", "metric", "max_value", "message"],
-        "example": {
-            "id": "py-function-length",
-            "name": "Function too long",
-            "severity": "warning",
-            "metric": "function_length",
-            "max_value": 50,
-            "message": "Functions should be under 50 lines",
-        },
-    },
-}
-
-
-SEVERITY_LEVELS = ["error", "warning", "info"]
-CATEGORY_TYPES = [
-    "security",
-    "error_handling",
-    "type_safety",
-    "code_quality",
-    "naming",
-    "performance",
-    "style",
+__all__ = [
+    "CATEGORY_TYPES",
+    "SEVERITY_LEVELS",
+    "TEMPLATES",
+    "_build_rule",
+    "_check_duplicate_id",
+    "_get_rule_details",
+    "_load_rule_file",
+    "_prompt_or_value",
+    "_prompt_required",
+    "_prompt_required_pair",
+    "_rules_dir",
+    "_save_rule_file",
+    "_summarize_validation",
+    "_validate_pattern",
+    "_validate_single_rule",
+    "cmd_add_rule",
+    "cmd_init",
+    "cmd_scaffold",
+    "cmd_template",
+    "cmd_validate",
+    "main",
 ]
-
-
-def cmd_init(args: argparse.Namespace) -> None:
-    """Initialize a new language rule directory."""
-    lang = args.lang
-    lang_dir = _rules_dir() / "languages" / lang
-    rules_dir = lang_dir / "rules.d"
-
-    if rules_dir.exists() and not args.force:
-        print(f"Rules already exist for '{lang}' at {rules_dir}")
-        print("Use --force to overwrite")
-        return
-
-    rules_dir.mkdir(parents=True, exist_ok=True)
-
-    # Create base anti_patterns.yml
-    base = {
-        "language": lang,
-        "version": ">=1.0",
-        "config_version": "1.0",
-        "anti_patterns": [],
-        "naming_conventions": [],
-        "complexity": [],
-    }
-
-    with open(rules_dir / "anti_patterns.yml", "w") as f:
-        yaml.dump(base, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
-
-    print(f"Initialized rule directory for '{lang}' at {rules_dir}")
-    print(f"Created: {rules_dir / 'anti_patterns.yml'}")
-
-
-def _get_rule_details(args: argparse.Namespace, lang: str) -> dict[str, str] | None:
-    """Get rule details from args or interactive input.
-
-    V2.21 P5-4 拆分: 抽 _prompt_or_value 收口 args.X or input(prompt) 模式,
-    _prompt_required 收口必填字段 + None 返回 (rule_id/name/message),
-    主函数仅 3 段委托.
-    """
-    rule_id = _prompt_required(args.id, f"Rule ID (e.g., {lang}-my-rule): ", "Rule ID is required")
-    if rule_id is None:
-        return None
-
-    name, message = _prompt_required_pair(args.name, args.message, "Name and message are required")
-    if name is None or message is None:
-        return None
-
-    severity = _prompt_or_value(args.severity, f"Severity ({'/'.join(SEVERITY_LEVELS)}): ") or "warning"
-    pattern = _prompt_or_value(args.pattern, "Regex pattern (leave empty for non-pattern rules): ")
-    fix_hint = _prompt_or_value(args.fix_hint, "Fix hint (optional): ")
-
-    return {
-        "id": rule_id,
-        "name": name,
-        "severity": severity,
-        "message": message,
-        "pattern": pattern,
-        "fix_hint": fix_hint,
-    }
-
-
-def _prompt_required_pair(
-    name_arg: str | None, message_arg: str | None, error_msg: str
-) -> tuple[str | None, str | None]:
-    """批量获取 name + message 两个必填字段 (模块级 helper).
-
-    Args:
-        name_arg: name 命令行参数
-        message_arg: message 命令行参数
-        error_msg: 任一为空时的错误消息
-
-    Returns:
-        (name, message) 元组, 任一为空则都返回 None
-    """
-    name = _prompt_or_value(name_arg, "Rule name: ")
-    message = _prompt_or_value(message_arg, "Message: ")
-    if not name or not message:
-        print(error_msg)
-        return None, None
-    return name, message
-
-
-def cmd_add_rule(args: argparse.Namespace) -> None:
-    """Add a new rule to a language's rule file (V2.21 P5-11 拆分: 抽 _save_rule_file)."""
-    lang = args.lang
-    category = args.category
-
-    if category not in TEMPLATES:
-        print(f"Unknown category: {category}")
-        print(f"Available: {', '.join(TEMPLATES.keys())}")
-        return
-
-    rules_file = _rules_dir() / "languages" / lang / "rules.d" / "anti_patterns.yml"
-
-    if not rules_file.exists():
-        print(f"Rule file not found: {rules_file}")
-        print(f"Run: python rule_author.py init --lang {lang}")
-        return
-
-    with open(rules_file) as f:
-        data = yaml.safe_load(f) or {}
-
-    # Get rule details
-    rule_details = _get_rule_details(args, lang)
-    if not rule_details:
-        return
-
-    # Validate pattern
-    if not _validate_pattern(rule_details["pattern"]):
-        return
-
-    # Check for duplicate ID
-    if _check_duplicate_id(data, rule_details["id"]):
-        return
-
-    # Build and add rule
-    new_rule = _build_rule(rule_details)
-    if category not in data:
-        data[category] = []
-    data[category].append(new_rule)
-
-    _save_rule_file(rules_file, data, rule_details, category)
-
-
-def cmd_validate(args: argparse.Namespace) -> None:
-    """Validate a rule YAML file (V2.21 P5-10 拆分: 抽 _load_rule_file + _summarize_validation)."""
-    filepath = Path(args.file)
-    data = _load_rule_file(filepath)
-    if data is None:
-        return
-
-    errors = 0
-    warnings = 0
-    if "language" not in data:
-        print("  ✗ Missing 'language' field")
-        errors += 1
-
-    for category in ["anti_patterns", "naming_conventions", "complexity"]:
-        for rule in data.get(category, []):
-            if not isinstance(rule, dict):
-                print(f"  ✗ Rule in {category} is not a dictionary: {rule}")
-                errors += 1
-                continue
-            rule_errors, rule_warnings = _validate_single_rule(category, rule, rule.get("id", "?"))
-            errors += rule_errors
-            warnings += rule_warnings
-
-    _summarize_validation(data, errors, warnings)
-
-
-def cmd_scaffold(args: argparse.Namespace) -> None:
-    """Scaffold a complete rule set for a language."""
-    lang = args.lang
-    lang_dir = _rules_dir() / "languages" / lang
-    rules_dir = lang_dir / "rules.d"
-    rules_dir.mkdir(parents=True, exist_ok=True)
-
-    for category, template in TEMPLATES.items():
-        data = {
-            "language": lang,
-            "version": ">=1.0",
-            "config_version": "1.0",
-            category: [template["example"]],
-        }
-
-        filepath = rules_dir / "anti_patterns.yml"
-        if filepath.exists():
-            with open(filepath) as f:
-                existing = yaml.safe_load(f) or {}
-            existing.setdefault(category, []).append(template["example"])
-            data = existing
-
-        with open(filepath, "w") as f:
-            yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
-
-    print(f"Scaffolded rule set for '{lang}' at {rules_dir}")
-    print("  Created: anti_patterns.yml (with 1 example rule per category)")
-
-
-def cmd_template(args: argparse.Namespace) -> None:
-    """Show template for a category."""
-    category = args.category
-    if category not in TEMPLATES:
-        print(f"Unknown category: {category}")
-        print(f"Available: {', '.join(TEMPLATES.keys())}")
-        return
-
-    template = TEMPLATES[category]
-    print(f"Category: {category}")
-    print(f"Description: {template['description']}")
-    print(f"Fields: {', '.join(template['fields'])}")
-    print("\nExample:")
-    print(yaml.dump(template["example"], default_flow_style=False))
 
 
 def main() -> int:

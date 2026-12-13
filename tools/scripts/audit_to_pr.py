@@ -1,29 +1,31 @@
 #!/usr/bin/env python3
-"""
-治理审计到 PR 报告生成器
+"""治理审计到 PR 报告生成器（门面，ADR-138）。
 
-用法:
-    python -m tools.scripts.audit_to_pr --run-audit           # 运行审计并生成报告
-    python -m tools.scripts.audit_to_pr --create-pr           # 创建 PR (需配合 --run-audit)
-    python -m tools.scripts.audit_to_pr --output report.md    # 输出到文件
-    echo '{"violations":[]}' | python -m tools.scripts.audit_to_pr --stdin  # 从 stdin 读取
+用法见 _audit_to_pr_main / _audit_to_pr_core / _audit_to_pr_pr 子模块真源。
 """
 
 from __future__ import annotations
 
-import argparse
-import json
-import os
-import subprocess
+import argparse as argparse
+import json as json
+import os as os
+import subprocess as subprocess
 import sys
-from contextlib import suppress
-from datetime import datetime
-from pathlib import Path
-from typing import Any
+from contextlib import suppress as suppress
+from datetime import datetime as datetime
+from pathlib import Path as Path
+from typing import Any as Any
 
 from tools.scripts._audit_to_pr_cli import _build_audit_cmd as _build_audit_cmd
 from tools.scripts._audit_to_pr_cli import _build_audit_to_pr_parser as _build_audit_to_pr_parser
-from tools.scripts._audit_to_pr_counts import _count_violations_by_severity
+from tools.scripts._audit_to_pr_core import _AUDIT_SEPARATOR as _AUDIT_SEPARATOR
+from tools.scripts._audit_to_pr_core import _process_audit_line as _process_audit_line
+from tools.scripts._audit_to_pr_core import format_audit_results as format_audit_results
+from tools.scripts._audit_to_pr_core import format_audit_results_json as format_audit_results_json
+from tools.scripts._audit_to_pr_core import format_pr_report as format_pr_report
+from tools.scripts._audit_to_pr_core import parse_audit_output as parse_audit_output
+from tools.scripts._audit_to_pr_core import run_governance_audit as run_governance_audit
+from tools.scripts._audit_to_pr_counts import _count_violations_by_severity as _count_violations_by_severity
 from tools.scripts._audit_to_pr_counts import _severity_icon as _severity_icon
 from tools.scripts._audit_to_pr_format import _build_failed_checks_section as _build_failed_checks_section
 from tools.scripts._audit_to_pr_format import _build_footer as _build_footer
@@ -35,347 +37,66 @@ from tools.scripts._audit_to_pr_format import _build_summary_lines as _build_sum
 from tools.scripts._audit_to_pr_format import _build_violations_table as _build_violations_table
 from tools.scripts._audit_to_pr_format import _format_audit_error as _format_audit_error
 from tools.scripts._audit_to_pr_format import _format_audit_result as _format_audit_result
+from tools.scripts._audit_to_pr_main import _handle_create_pr as _handle_create_pr
+from tools.scripts._audit_to_pr_main import _handle_output as _handle_output
+from tools.scripts._audit_to_pr_main import _handle_stdin_mode as _handle_stdin_mode
+from tools.scripts._audit_to_pr_main import _handle_stdout_output as _handle_stdout_output
+from tools.scripts._audit_to_pr_main import _run_audit_and_generate_report as _run_audit_and_generate_report
+from tools.scripts._audit_to_pr_main import _run_audit_workflow as _run_audit_workflow
+from tools.scripts._audit_to_pr_main import main as main
 from tools.scripts._audit_to_pr_parse import _parse_check_line as _parse_check_line
 from tools.scripts._audit_to_pr_parse import _parse_failed_summary_line as _parse_failed_summary_line
-
-
-def run_governance_audit(full: bool = True) -> dict[str, Any]:
-    """运行治理审计并返回结构化结果 (orchestrator).
-
-    V2.19 P3-37 拆分: 从 B=6 / 40 行函数拆出 3 个 helper.
-    主函数仅负责: 构造命令 → 委托 subprocess + 2 个 formatter → 收集.
-    """
-    cmd = _build_audit_cmd(full)
-    try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=600,
-            cwd=Path(__file__).resolve().parent.parent.parent,
-        )
-        return _format_audit_result(result)
-    except subprocess.TimeoutExpired:
-        return _format_audit_error("Audit timed out after 600 seconds")
-    except Exception as e:  # noqa: BLE001 -- 审计子进程边界（TimeoutExpired 已单独处理）：mock/真实子进程的任意失败都转格式化错误
-        return _format_audit_error(str(e))
-
-
-_AUDIT_SEPARATOR = "————————————————————————————————————————"
-
-
-def _process_audit_line(
-    line: str,
-    checks: list[dict[str, Any]],
-    failed_checks: list[str],
-    passed_checks: list[str],
-) -> None:
-    """处理单行 audit 输出, 累加到 3 个 list.
-
-    V2.19 P3-38 拆分: 从 parse_audit_output (B=6) 抽出.
-    跳过分隔行; 处理 check 行 + failed summary 行.
-    """
-    if _AUDIT_SEPARATOR in line:
-        return
-    check = _parse_check_line(line.strip())
-    if check is not None:
-        name, passed = check
-        if passed:
-            passed_checks.append(name)
-        else:
-            failed_checks.append(name)
-        checks.append({"name": name, "passed": passed})
-
-    failed_summary = _parse_failed_summary_line(line)
-    if failed_summary is not None:
-        failed_checks.clear()
-        failed_checks.extend(failed_summary)
-
-
-def parse_audit_output(output: str) -> dict[str, Any]:
-    """解析审计输出, 提取关键信息 (orchestrator).
-
-    V2.19 P3-38 拆分: 从 B=6 / 35 行主函数拆出 _process_audit_line + 提升常量.
-    主函数仅负责: 初始化 3 list → 委托 _process_audit_line → 汇总.
-    """
-    checks: list[dict[str, Any]] = []
-    failed_checks: list[str] = []
-    passed_checks: list[str] = []
-
-    for line in output.split("\n"):
-        _process_audit_line(line, checks, failed_checks, passed_checks)
-
-    return {
-        "total_checks": len(checks),
-        "passed": len(passed_checks),
-        "failed": len(failed_checks),
-        "checks": checks,
-        "failed_check_names": failed_checks,
-        "passed_check_names": passed_checks,
-    }
-
-
-def format_pr_report(audit_result: dict[str, Any], parsed: dict[str, Any]) -> str:
-    """格式化为 GitHub PR 报告。"""
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    success = audit_result["success"]
-
-    report = []
-    report.extend(_build_report_header(timestamp, success))
-    report.extend(_build_summary_lines(parsed))
-    report.extend(_build_failed_checks_section(parsed))
-    report.extend(_build_passed_checks_section(parsed))
-    report.extend(_build_raw_output_section(audit_result, success))
-    report.extend(_build_footer())
-
-    return "\n".join(report)
-
-
-def _check_git_repo() -> dict[str, Any] | None:
-    """检查是否在 git 仓库中。返回 None 表示通过，否则返回错误字典。"""
-    try:
-        subprocess.run(
-            ["git", "rev-parse", "--git-dir"],
-            check=True,
-            capture_output=True,
-            timeout=300,
-        )
-    except subprocess.CalledProcessError:
-        return {"success": False, "error": "Not a git repository"}
-    return None
-
-
-def _check_gh_cli() -> dict[str, Any] | None:
-    """检查 gh CLI 是否可用。返回 None 表示通过，否则返回错误字典。"""
-    try:
-        subprocess.run(["gh", "--version"], check=True, capture_output=True, timeout=10)
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return {
-            "success": False,
-            "error": "GitHub CLI (gh) not found or not authenticated",
-        }
-    return None
-
-
-def _get_current_branch() -> str:
-    """获取当前分支名称。"""
-    result = subprocess.run(
-        ["git", "branch", "--show-current"],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=10,
-    )
-    return result.stdout.strip()
-
-
-def _create_temp_branch() -> str:
-    """创建临时分支并返回分支名。"""
-    import uuid
-
-    head_branch = f"audit-report-{uuid.uuid4().hex[:8]}"
-    subprocess.run(["git", "checkout", "-b", head_branch], check=True, capture_output=True, timeout=10)
-    return head_branch
-
-
-def _push_branch(head_branch: str) -> None:
-    """推送分支到远程。"""
-    subprocess.run(["git", "push", "-u", "origin", head_branch], check=True, capture_output=True, timeout=60)
-
-
-def _create_pr_with_body(title: str, body_file: str, base_branch: str, head_branch: str) -> dict[str, Any]:
-    """使用 body 文件创建 PR。"""
-    cmd = [
-        "gh",
-        "pr",
-        "create",
-        "--title",
-        title,
-        "--body-file",
-        body_file,
-        "--base",
-        base_branch,
-        "--head",
-        head_branch,
-    ]
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-    if result.returncode == 0:
-        return {"success": True, "pr_url": result.stdout.strip()}
-    error = result.stderr.strip()
-    if "not permitted to create or approve pull requests" in error:
-        error = (
-            "GitHub Actions 无权创建 PR (createPullRequest 被禁止). "
-            "修复: 1) 在仓库 Settings → Actions → General → Workflow permissions 勾选 "
-            "'Allow GitHub Actions to create and approve pull requests'; "
-            "2) 或在仓库配置 GH_PAT secret (需 repo 权限的 PAT), 并在 workflow 中传入."
-        )
-    return {"success": False, "error": error}
-
-
-def _write_body_to_tempfile(body: str) -> str:
-    """将 PR body 写入临时文件, 返回文件路径.
-
-    V2.19 P3-36 拆分: 从 create_github_pr (B=6) 抽出.
-    """
-    import tempfile
-
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False) as f:
-        f.write(body)
-        return f.name
-
-
-def _resolve_head_branch() -> str:
-    """解析要推送的分支: 当前分支 (非 main/master) 或新建临时分支.
-
-    V2.19 P3-36 拆分: 从 create_github_pr (B=6) 抽出.
-    """
-    head_branch = _get_current_branch()
-    if head_branch in ["main", "master"]:
-        head_branch = _create_temp_branch()
-    return head_branch
-
-
-def create_github_pr(title: str, body: str, base_branch: str = "main") -> dict[str, Any]:
-    """使用 GitHub CLI 创建 PR (orchestrator).
-
-    V2.19 P3-36 拆分: 从 B=6 / 36 行函数拆出 2 个 helper.
-    主函数仅负责: 前置检查 → 委托 2 helper + 推送 + 创建 → 清理.
-    """
-    if error := _check_git_repo():
-        return error
-    if error := _check_gh_cli():
-        return error
-
-    body_file = _write_body_to_tempfile(body)
-    try:
-        head_branch = _resolve_head_branch()
-        _push_branch(head_branch)
-        return _create_pr_with_body(title, body_file, base_branch, head_branch)
-    except subprocess.CalledProcessError as e:
-        return {"success": False, "error": str(e)}
-    finally:
-        with suppress(Exception):  # noqa: BLE001 - ignore cleanup failures
-            os.unlink(body_file)
-
-
-def format_audit_results_json(json_input: str) -> str:
-    """兼容旧版本: 将 JSON 违规数据格式化为 PR 评论 (orchestrator).
-
-    V2.18 P3-8 拆分: 从 C=12 / 50 行主函数拆出 4 个 helper.
-    主函数仅负责: 解析 → 头部 → 表格 → 尾部.
-    """
-    try:
-        violations = json.loads(json_input)
-    except json.JSONDecodeError:
-        return "❌ Error: Invalid JSON input provided to audit-to-pr."
-
-    if not violations:
-        return "✨ **治理审计**: 未发现规范违规。做得好！"
-
-    counts = _count_violations_by_severity(violations)
-    report = [
-        "## ⚖️ 治理审计报告 (JSON 输入模式)",
-        f"自动审计发现 **{len(violations)}** 个规范违规。",
-        f"- 🔴 **Critical**: {counts['Critical']}",
-        f"- 🟡 **Warning**: {counts['Warning']}",
-        f"- 🔵 **Info**: {counts['Info']}",
-        "",
-    ]
-    report.extend(_build_violations_table(violations))
-    report.extend(_build_report_footer())
-
-    return "\n".join(report)
-
-
-def _handle_stdin_mode() -> int:
-    """处理 stdin 模式（兼容旧版本）。"""
-    input_data = sys.stdin.read()
-    if not input_data:
-        print("❌ Error: No input provided to audit-to-pr.")
-        return 1
-    print(format_audit_results_json(input_data))
-    return 0
-
-
-def _run_audit_and_generate_report(full: bool) -> tuple[dict[str, Any], str]:
-    """运行审计并生成报告。"""
-    print("🔍 运行治理审计...", file=sys.stderr)
-    audit_result = run_governance_audit(full=full)
-    parsed = parse_audit_output(audit_result.get("stdout", ""))
-    report = format_pr_report(audit_result, parsed)
-    return audit_result, report
-
-
-def _handle_output(report: str, output: Path | None) -> None:
-    """处理输出到文件。"""
-    if output:
-        output.write_text(report, encoding="utf-8")
-        print(f"📝 报告已写入: {output}", file=sys.stderr)
-
-
-def _handle_create_pr(report: str, title: str, base: str) -> int:
-    """处理创建 PR。"""
-    print("📤 创建 GitHub PR...", file=sys.stderr)
-    pr_result = create_github_pr(title, report, base)
-    if pr_result["success"]:
-        print(f"✅ PR 创建成功: {pr_result['pr_url']}", file=sys.stderr)
-        return 0
-    else:
-        print(f"❌ PR 创建失败: {pr_result['error']}", file=sys.stderr)
-        return 1
-
-
-def _handle_stdout_output(report: str, output: Path | None, create_pr: bool) -> None:
-    """处理标准输出。"""
-    if not output and not create_pr:
-        print(report)
-
-
-def _run_audit_workflow(args: argparse.Namespace) -> int:
-    """执行审计主流程: 跑审计 + 输出 + (可选) 创建 PR.
-
-    V2.19 P3-47 拆分: 从 main (B=6) 抽出.
-    返回 exit code.
-    """
-    audit_result, report = _run_audit_and_generate_report(full=not args.no_full)
-
-    # 输出到文件
-    _handle_output(report, args.output)
-
-    # 创建 PR
-    if args.create_pr:
-        return _handle_create_pr(report, args.title, args.base)
-
-    # 如果没有指定输出文件，打印到 stdout
-    _handle_stdout_output(report, args.output, args.create_pr)
-
-    return 0 if audit_result["success"] else 1
-
-
-def main() -> int:
-    """CLI 入口 (orchestrator).
-
-    V2.19 P3-47 拆分: 从 B=6 main 拆出 _run_audit_workflow.
-    主函数仅负责: 解析参数 → 委托 stdin / 审计流程 / help 路径.
-    """
-    parser = _build_audit_to_pr_parser()
-    args = parser.parse_args()
-
-    # 兼容旧版本：从 stdin 读取 JSON
-    if args.stdin:
-        return _handle_stdin_mode()
-
-    # 运行审计
-    if args.run_audit or args.create_pr:
-        return _run_audit_workflow(args)
-
-    # 无参数时显示帮助
-    parser.print_help()
-    return 1
-
-
-# 向后兼容别名
-format_audit_results = format_audit_results_json
+from tools.scripts._audit_to_pr_pr import _check_gh_cli as _check_gh_cli
+from tools.scripts._audit_to_pr_pr import _check_git_repo as _check_git_repo
+from tools.scripts._audit_to_pr_pr import _create_pr_with_body as _create_pr_with_body
+from tools.scripts._audit_to_pr_pr import _create_temp_branch as _create_temp_branch
+from tools.scripts._audit_to_pr_pr import _get_current_branch as _get_current_branch
+from tools.scripts._audit_to_pr_pr import _push_branch as _push_branch
+from tools.scripts._audit_to_pr_pr import _resolve_head_branch as _resolve_head_branch
+from tools.scripts._audit_to_pr_pr import _write_body_to_tempfile as _write_body_to_tempfile
+from tools.scripts._audit_to_pr_pr import create_github_pr as create_github_pr
+
+__all__ = [
+    "_AUDIT_SEPARATOR",
+    "_build_audit_cmd",
+    "_build_audit_to_pr_parser",
+    "_build_failed_checks_section",
+    "_build_footer",
+    "_build_passed_checks_section",
+    "_build_raw_output_section",
+    "_build_report_footer",
+    "_build_report_header",
+    "_build_summary_lines",
+    "_build_violations_table",
+    "_check_gh_cli",
+    "_check_git_repo",
+    "_count_violations_by_severity",
+    "_create_pr_with_body",
+    "_create_temp_branch",
+    "_format_audit_error",
+    "_format_audit_result",
+    "_get_current_branch",
+    "_handle_create_pr",
+    "_handle_output",
+    "_handle_stdin_mode",
+    "_handle_stdout_output",
+    "_parse_check_line",
+    "_parse_failed_summary_line",
+    "_process_audit_line",
+    "_push_branch",
+    "_resolve_head_branch",
+    "_run_audit_and_generate_report",
+    "_run_audit_workflow",
+    "_severity_icon",
+    "_write_body_to_tempfile",
+    "create_github_pr",
+    "format_audit_results",
+    "format_audit_results_json",
+    "format_pr_report",
+    "main",
+    "parse_audit_output",
+    "run_governance_audit",
+]
 
 
 if __name__ == "__main__":

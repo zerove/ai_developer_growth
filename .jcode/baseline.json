@@ -1,64 +1,33 @@
 {
   "version": 1,
   "files": {
-    "extensions/vscode-adg/src/extension.ts": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "extensions/vscode-adg/extension.js": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "scripts/team-radar-collect.py": {
-      "structure:函数超过 N 行 (实际 N 行)": 2
-    },
-    "scripts/search-server.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "docs/archive/optimization/code_quality_fixes.py": {
-      "structure:函数超过 N 行 (实际 N 行)": 1
-    },
-    "docs/archive/optimization/performance_optimizer.py": {
       "structure:函数超过 N 行 (实际 N 行)": 1
     },
     "docs/archive/optimization/monitoring_system.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/multiproject/__init__.py": {
+    "docs/archive/optimization/performance_optimizer.py": {
       "structure:函数超过 N 行 (实际 N 行)": 1
+    },
+    "extensions/vscode-adg/extension.js": {
+      "structure:文件超过 N 行 (实际 N 行)": 1
+    },
+    "extensions/vscode-adg/src/extension.ts": {
+      "structure:文件超过 N 行 (实际 N 行)": 1
+    },
+    "scripts/search-server.py": {
+      "structure:文件超过 N 行 (实际 N 行)": 1
+    },
+    "scripts/team-radar-collect.py": {
+      "structure:函数超过 N 行 (实际 N 行)": 2
     },
     "tools/lsp/server.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1,
+      "structure:函数超过 N 行 (实际 N 行)": 1,
+      "structure:文件超过 N 行 (实际 N 行)": 1
+    },
+    "tools/multiproject/__init__.py": {
       "structure:函数超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/audit_to_pr.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/fix_applier.py": {
-      "structure:函数超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/smart_commit.py": {
-      "type:使用 Any 类型": 4
-    },
-    "tools/scripts/release.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/rule_author.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/rule_registry.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1,
-      "structure:函数超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/rules_engine/checker.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/rules_engine/arch/dependency_graph.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/config/_loader_resolver.py": {
-      "type:使用 Any 类型": 1
-    },
-    "tools/scripts/rules_engine/_ast_fixer_resolver.py": {
-      "type:使用 Any 类型": 2
     },
     "tools/scripts/_sync_issues_bulk.py": {
       "type:使用 Any 类型": 2
@@ -72,12 +41,43 @@
     "tools/scripts/_sync_issues_project.py": {
       "type:使用 Any 类型": 2
     },
+    "tools/scripts/audit_to_pr.py": {
+      "structure:文件超过 N 行 (实际 N 行)": 1
+    },
+    "tools/scripts/config/_loader_resolver.py": {
+      "type:使用 Any 类型": 1
+    },
+    "tools/scripts/fix_applier.py": {
+      "structure:函数超过 N 行 (实际 N 行)": 1
+    },
+    "tools/scripts/hooks/_phase_runner_commands.py": {
+      "structure:函数超过 N 行 (实际 N 行)": 1,
+      "type:使用 Any 类型": 1
+    },
+    "tools/scripts/release.py": {
+      "structure:文件超过 N 行 (实际 N 行)": 1
+    },
+    "tools/scripts/rule_author.py": {
+      "structure:文件超过 N 行 (实际 N 行)": 1
+    },
+    "tools/scripts/rule_registry.py": {
+      "structure:函数超过 N 行 (实际 N 行)": 1,
+      "structure:文件超过 N 行 (实际 N 行)": 1
+    },
+    "tools/scripts/rules_engine/_ast_fixer_resolver.py": {
+      "type:使用 Any 类型": 2
+    },
     "tools/scripts/rules_engine/_semantic_checker_resolver.py": {
       "type:使用 Any 类型": 2
     },
-    "tools/scripts/hooks/_phase_runner_commands.py": {
-      "type:使用 Any 类型": 1,
-      "structure:函数超过 N 行 (实际 N 行)": 1
+    "tools/scripts/rules_engine/arch/dependency_graph.py": {
+      "structure:文件超过 N 行 (实际 N 行)": 1
+    },
+    "tools/scripts/rules_engine/checker.py": {
+      "structure:文件超过 N 行 (实际 N 行)": 1
+    },
+    "tools/scripts/smart_commit.py": {
+      "type:使用 Any 类型": 4
     }
   }
 }

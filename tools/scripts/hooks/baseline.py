@@ -93,6 +93,21 @@ def _load_issue_baseline(baseline_path: Path) -> dict[str, dict[str, int]] | Non
     return result
 
 
+def _dump_baseline(baseline_path: Path, files: dict[str, dict[str, int]]) -> None:
+    """稳定落盘基线：files 按路径排序、内层按 issue key 排序后序列化。
+
+    排序保证同一语义基线在本地刷新与 CI 校验下逐字节一致，避免
+    pre-commit 因文件重排误判为 modified（假失败）。
+    """
+    ordered = {
+        fpath: {key: counts[key] for key in sorted(counts)}
+        for fpath, counts in sorted(files.items())
+    }
+    payload = {"version": 1, "files": ordered}
+    baseline_path.parent.mkdir(parents=True, exist_ok=True)
+    baseline_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def _save_issue_baseline(baseline_path: Path, all_results: list[tuple[Path, dict[str, Any]]]) -> None:
     """将当前全部问题写入基线（含存量，保证棘轮只减不增）。"""
     files: dict[str, dict[str, int]] = {}
@@ -100,9 +115,7 @@ def _save_issue_baseline(baseline_path: Path, all_results: list[tuple[Path, dict
         counts = _count_issues(r["issues"])
         if counts:
             files[str(filepath)] = counts
-    payload = {"version": 1, "files": files}
-    baseline_path.parent.mkdir(parents=True, exist_ok=True)
-    baseline_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _dump_baseline(baseline_path, files)
 
 
 def _merge_issue_baseline(
@@ -124,9 +137,7 @@ def _merge_issue_baseline(
         counts = _count_issues(r["issues"])
         if counts:
             files[str(filepath)] = counts
-    payload = {"version": 1, "files": files}
-    baseline_path.parent.mkdir(parents=True, exist_ok=True)
-    baseline_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _dump_baseline(baseline_path, files)
 
 
 def validate_baseline_structure(baseline_path: Path) -> tuple[bool, str]:
@@ -226,7 +237,7 @@ def prune_stale_baseline_entries(baseline_path: Path) -> int:
     for f in stale:
         del files[f]
     data["files"] = files
-    baseline_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _dump_baseline(baseline_path, files)
     return len(stale)
 
 

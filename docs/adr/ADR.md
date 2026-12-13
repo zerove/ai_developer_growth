@@ -24,6 +24,10 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-119-validate-case-study-split|ADR-119]] | validate_case_study 拆分（单类按校验域切混入、双形态导入回退保全、_validate_case_study_scan 既有依赖零触碰） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-118-adg-cli-detect-split|ADR-118]] | adg_cli/detect 拆分（20 函数按检测域切分、_load_yaml 硬契约门面保全、detect_language 替身经门面解析） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-117-update-ai-tool-matrix-split|ADR-117]] | update_ai_tool_matrix 拆分（ToolMatrixUpdater 按域切混入、路径常量替身经门面解析、_tool_matrix_cli 既有依赖保全） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-116-chaos-runner-split|ADR-116]] | chaos_experiment_runner 拆分（单类按实验域切混入、config/client/time 整模块替身经门面解析） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-115-validators-cli-split|ADR-115]] | validators/cli 拆分（build_parser 整函数迁子模块、引用形态不变、main 输出语义保全） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-114-dashboard-split|ADR-114]] | dashboard 拆分（路由注册域迁子模块、门面留 create_app/main 与 patch 到达面） | ✅ 已接受 | 2026-12-12 |
 | [[ADR-113-sc-sbom-split|ADR-113]] | _sc_sbom 拆分（SBOMGenerator 按方法域切混入、组合类留门面保 __module__ 与类调用形态） | ✅ 已接受 | 2026-12-12 |

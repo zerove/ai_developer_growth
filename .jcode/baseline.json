@@ -57,22 +57,10 @@
       "structure:文件超过 N 行 (实际 N 行)": 1,
       "structure:函数超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/chaos_experiment_runner.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/validate_case_study.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/adg_bootstrap.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/update_ai_tool_matrix.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/config/loader.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/adg_cli/detect.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
     "tools/scripts/adg_cli/commands/cmd/cmd_check.py": {

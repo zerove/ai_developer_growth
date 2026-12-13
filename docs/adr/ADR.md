@@ -24,6 +24,10 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-123-secret-scanner-split|ADR-123]] | secret_scanner 拆分（三类加 scan_secrets 按模型/适配器/入口切分、既有 helpers 回引保全） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-122-docker-build-split|ADR-122]] | docker_build 拆分（19 函数按配置/执行/流程三域切分、run_cmd 字符串 patch 经门面解析） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-121-config-loader-split|ADR-121]] | config loader 拆分（21 函数无类按解析/转换/装载三域切分、既有合并子模块零触碰、patch 面待枚举） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-120-ast-fixer-split|ADR-120]] | ast_fixer 拆分（FixResult/FixReport 与 ASTFixer 留门面、策略域迁子模块、类属性替换面保全） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-119-validate-case-study-split|ADR-119]] | validate_case_study 拆分（单类按校验域切混入、双形态导入回退保全、_validate_case_study_scan 既有依赖零触碰） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-118-adg-cli-detect-split|ADR-118]] | adg_cli/detect 拆分（20 函数按检测域切分、_load_yaml 硬契约门面保全、detect_language 替身经门面解析） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-117-update-ai-tool-matrix-split|ADR-117]] | update_ai_tool_matrix 拆分（ToolMatrixUpdater 按域切混入、路径常量替身经门面解析、_tool_matrix_cli 既有依赖保全） | ✅ 已接受 | 2026-12-13 |

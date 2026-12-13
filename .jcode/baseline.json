@@ -57,29 +57,14 @@
     "tools/scripts/rules_engine/checker.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
-    "tools/scripts/rules_engine/regex_cache.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "tools/scripts/rules_engine/store.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/rules_engine/auto_fix.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1,
-      "structure:函数超过 N 行 (实际 N 行)": 1
     },
     "tools/scripts/rules_engine/arch/dependency_graph.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
     },
     "tools/scripts/hooks/runner_parsers.py": {
       "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/hooks/basic_checks.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "tools/scripts/hooks/phase_runner.py": {
-      "type:使用 Any 类型": 1,
-      "structure:文件超过 N 行 (实际 N 行)": 1,
-      "structure:函数超过 N 行 (实际 N 行)": 1
     },
     "tools/scripts/config/_loader_resolver.py": {
       "type:使用 Any 类型": 1
@@ -101,6 +86,10 @@
     },
     "tools/scripts/rules_engine/_semantic_checker_resolver.py": {
       "type:使用 Any 类型": 2
+    },
+    "tools/scripts/hooks/_phase_runner_commands.py": {
+      "type:使用 Any 类型": 1,
+      "structure:函数超过 N 行 (实际 N 行)": 1
     }
   }
 }

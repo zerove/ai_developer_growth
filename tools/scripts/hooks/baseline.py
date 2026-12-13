@@ -99,10 +99,7 @@ def _dump_baseline(baseline_path: Path, files: dict[str, dict[str, int]]) -> Non
     排序保证同一语义基线在本地刷新与 CI 校验下逐字节一致，避免
     pre-commit 因文件重排误判为 modified（假失败）。
     """
-    ordered = {
-        fpath: {key: counts[key] for key in sorted(counts)}
-        for fpath, counts in sorted(files.items())
-    }
+    ordered = {fpath: {key: counts[key] for key in sorted(counts)} for fpath, counts in sorted(files.items())}
     payload = {"version": 1, "files": ordered}
     baseline_path.parent.mkdir(parents=True, exist_ok=True)
     baseline_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

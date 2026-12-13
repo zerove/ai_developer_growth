@@ -9,21 +9,16 @@ Usage:
     python validate_case_study.py --path case-studies/my-case/
     python validate_case_study.py --path case-studies/my-case/ --strict
     python validate_case_study.py --all  # Validate all cases
+
+拆分说明：CaseStudyValidator 按域混入各 _validate_case_study_* 子模块
+（结构 _structure / 效率 _efficiency / 内容 _content / 格式 _format /
+状态与报告 _base），组合类在此定义以保 __module__ 与原导出面。
+直接导入子模块混入将缺其他域方法，消费须从本门面导入。
 """
 
 import argparse
-import re
 import sys
 from pathlib import Path
-
-from tools.scripts._case_study_results import (
-    Severity,
-    ValidationResult,
-    _discover_case_studies,
-)
-from tools.scripts._case_study_results import (
-    print_results as print_results,
-)
 
 try:  # python -m tools.scripts.validate_case_study (根已在 path)
     from tools.scripts import _bootstrap
@@ -31,14 +26,37 @@ except ModuleNotFoundError:  # python tools/scripts/validate_case_study.py (path
     import _bootstrap  # type: ignore[no-redef]  # noqa: F401
 
 from tools.scripts._case_study_common import (  # noqa: E402
-    extract_insights_section,
-    extract_numbered_insights,
-    extract_table_rows,
-    has_efficiency_table,
-    parse_efficiency_values,
+    extract_insights_section as extract_insights_section,
 )
-from tools.scripts._paths import resolve_repo_path  # noqa: E402
-from tools.scripts._validate_case_study_scan import (
+from tools.scripts._case_study_common import (
+    extract_numbered_insights as extract_numbered_insights,
+)
+from tools.scripts._case_study_common import (
+    extract_table_rows as extract_table_rows,
+)
+from tools.scripts._case_study_common import (
+    has_efficiency_table as has_efficiency_table,
+)
+from tools.scripts._case_study_common import (
+    parse_efficiency_values as parse_efficiency_values,
+)
+from tools.scripts._case_study_results import (  # noqa: E402
+    Severity as Severity,
+)
+from tools.scripts._case_study_results import (
+    ValidationResult as ValidationResult,
+)
+from tools.scripts._case_study_results import (
+    _discover_case_studies as _discover_case_studies,
+)
+from tools.scripts._case_study_results import (
+    print_results as print_results,
+)
+from tools.scripts._paths import resolve_repo_path as resolve_repo_path  # noqa: E402
+from tools.scripts._validate_case_study_content import _ValidatorContentMixin  # noqa: E402
+from tools.scripts._validate_case_study_efficiency import _ValidatorEfficiencyMixin  # noqa: E402
+from tools.scripts._validate_case_study_format import _ValidatorFormatMixin  # noqa: E402
+from tools.scripts._validate_case_study_scan import (  # noqa: E402
     _adg_scan as _adg_scan,
 )
 from tools.scripts._validate_case_study_scan import (
@@ -50,426 +68,35 @@ from tools.scripts._validate_case_study_scan import (
 from tools.scripts._validate_case_study_scan import (
     _validate_single_case as _validate_single_case,
 )
+from tools.scripts._validate_case_study_structure import _ValidatorStructureMixin  # noqa: E402
+
+__all__ = [
+    "CaseStudyValidator",
+    "Severity",
+    "ValidationResult",
+    "main",
+    "print_results",
+    "resolve_repo_path",
+    "_adg_scan",
+    "_auth_check",
+    "_discover_case_studies",
+    "_validate_all_cases",
+    "_validate_single_case",
+    "extract_insights_section",
+    "extract_numbered_insights",
+    "extract_table_rows",
+    "has_efficiency_table",
+    "parse_efficiency_values",
+]
 
 
-class CaseStudyValidator:
+class CaseStudyValidator(
+    _ValidatorStructureMixin,
+    _ValidatorEfficiencyMixin,
+    _ValidatorContentMixin,
+    _ValidatorFormatMixin,
+):
     """Validates case study structure and content quality."""
-
-    # Support both old and new section headers - more flexible matching
-    REQUIRED_SECTIONS_ALT = {
-        "背景与挑战": [
-            "## 背景与挑战",
-            "## 项目背景",
-            "## 项目背景与挑战",
-            "## 背景",
-            "## 📋 场景背景",
-            "## 场景背景",
-            "## 📋 场景背景",
-        ],
-        "AI 协作过程": [
-            "## AI 协作过程",
-            "## 1. 需求阶段",
-            "## 需求阶段",
-            "## 1. 需求阶段",
-            "## 1. 需求阶段",
-            "## ⚡ AI 协作过程",
-            "## 过程",
-            "## AI 协作流程",
-        ],
-        "效率对比数据": [
-            "## 效率对比数据",
-            "## 效率提升分析",
-            "## 效率对比",
-            "## 效率对比表",
-            "## 📈 效率提升",
-            "## 效率提升",
-            "## 对比",
-            "## 📈 效率提升",
-        ],
-        "关键洞察": [
-            "## 关键洞察",
-            "## 关键洞察与反思",
-            "## 关键洞察与总结",
-            "## 💡 关键洞察",
-            "## 关键技术决策",
-            "## 洞察",
-            "## 💡 关键洞察",
-        ],
-        "适用场景": [
-            "## 适用场景",
-            "## 适用场景与建议",
-            "## 🎯 适用场景",
-            "## 适用场景",
-        ],
-        "交付物清单": ["## 交付物清单", "## 交付物", "## 交付清单"],
-        "提交前检查": ["## 提交前检查", "## 提交清单", "## ✅ 提交前检查"],
-    }
-
-    # Legacy sections (old format - warn only, don't error)
-    LEGACY_SECTIONS = {
-        "项目背景": ["## 项目背景", "## 背景"],
-        "需求阶段": ["## 1. 需求阶段", "## 需求阶段"],
-        "设计阶段": ["## 2. 设计阶段", "## 设计阶段"],
-        "实现阶段": ["## 3. 实现阶段", "## 编码阶段", "## 实现阶段"],
-        "优化交付": ["## 4. 优化阶段", "## 优化阶段", "## 交付阶段"],
-    }
-
-    REQUIRED_TABLES = [
-        "效率对比数据",
-        "交付物清单",
-    ]
-
-    PHASE_KEYWORDS = [
-        "阶段 1",
-        "阶段 2",
-        "阶段 3",
-        "阶段 4",
-        "需求",
-        "架构",
-        "编码",
-        "优化",
-        "1. 需求",
-        "2. 设计",
-        "3. 实现",
-        "4. 优化",
-        "Phase 1",
-        "Phase 2",
-        "Phase 3",
-        "Phase 4",
-        "AI 协作",
-        "人",
-        "AI",
-    ]
-
-    def __init__(self, strict: bool = False, legacy_mode: bool = False) -> None:
-        self.strict = strict
-        self.legacy_mode = legacy_mode
-        self.results: list[ValidationResult] = []
-
-    def validate(self, case_path: Path) -> list[ValidationResult]:
-        """Run all validation checks on a case study."""
-        self.results = []
-
-        # Support both flat .md and directory with README.md
-        readme_path = case_path
-        if case_path.is_dir():
-            readme_path = case_path / "README.md"
-
-        if not readme_path.exists():
-            self._add_error("Missing README.md or case study file", str(case_path))
-            return self.results
-
-        content = readme_path.read_text(encoding="utf-8")
-        lines = content.split("\n")
-
-        self._check_sections(content)
-        self._check_tables(content)
-        self._check_phases(content)
-        self._check_efficiency_table(content)
-        self._check_insights(content)
-        self._check_applicability(content)
-        self._check_deliverables(content)
-        self._check_submission_checklist(content)
-        self._check_format(lines)
-        self._check_links(case_path, content)
-
-        return self.results
-
-    def _check_sections(self, content: str) -> None:
-        """Verify all required sections exist (V2.21 P5-18 拆分: 抽 _has_legacy_section + _report_legacy_or_missing)."""
-        for section_name, alt_headers in self.REQUIRED_SECTIONS_ALT.items():
-            found = any(alt in content for alt in alt_headers)
-            if found:
-                continue
-            self._report_legacy_or_missing(content, section_name, alt_headers)
-
-    def _has_legacy_section(self, content: str) -> bool:
-        """检查 LEGACY_SECTIONS 中是否任一 alt 在 content 中 (模块级 helper).
-
-        Args:
-            content: 文档内容
-
-        Returns:
-            是否存在 legacy section
-        """
-        for legacy_headers in self.LEGACY_SECTIONS.values():
-            for legacy_alt in legacy_headers:
-                if legacy_alt in content:
-                    return True
-        return False
-
-    def _report_legacy_or_missing(self, content: str, section_name: str, alt_headers: list[str]) -> None:
-        """根据 legacy 检测结果报告 error/warning (模块级 helper).
-
-        Args:
-            content: 文档内容
-            section_name: 当前必填 section 名
-            alt_headers: 候选 alt headers
-        """
-        if self._has_legacy_section(content):
-            msg = f"Using legacy section format: {section_name} (consider updating to new format)"
-            if self.strict:
-                self._add_error(msg)
-            else:
-                self._add_warning(msg)
-        else:
-            self._add_error(f"Missing required section: {section_name} (tried: {', '.join(alt_headers)})")
-
-    def _check_tables(self, content: str) -> None:
-        """Verify required tables exist."""
-        for table in self.REQUIRED_TABLES:
-            if table not in content:
-                self._add_new_submission_warning(
-                    f"Missing recommended table: {table} (required for new submissions)",
-                    "README.md",
-                )
-
-    def _check_phases(self, content: str) -> None:
-        """Verify AI collaboration phases are documented."""
-        found_phases = 0
-        for kw in self.PHASE_KEYWORDS:
-            if kw in content:
-                found_phases += 1
-
-        if found_phases < 3:
-            self._add_warning(
-                f"Only {found_phases}/8 phase keywords found. Consider documenting all 4 phases explicitly.",
-                "README.md",
-            )
-
-        # Check for AI/Person role separation - more flexible
-        role_indicators = [
-            "人",
-            "AI",
-            "Human",
-            "human",
-            "人工",
-            "人类",
-            "协作",
-            "角色",
-            "Role",
-            "role",
-        ]
-        has_role_separation = any(indicator in content for indicator in role_indicators)
-
-        if not has_role_separation:
-            self._add_warning(
-                "No clear role separation in collaboration process. Consider documenting what human did vs what AI did.",
-                "README.md",
-            )
-
-    def _check_efficiency_table(self, content: str) -> None:
-        """Validate efficiency comparison table."""
-        if not self._has_efficiency_table(content):
-            self._add_new_submission_warning(
-                "Missing efficiency comparison table with required columns (required for new submissions)",
-                "README.md",
-            )
-            return
-
-        data_rows = self._extract_table_rows(content)
-        if not data_rows:
-            self._add_error("Efficiency table found but no data rows")
-            return
-
-        self._validate_table_rows(data_rows)
-
-    def _has_efficiency_table(self, content: str) -> bool:
-        """Check if content has an efficiency table."""
-        return has_efficiency_table(content)
-
-    def _extract_table_rows(self, content: str) -> list[str]:
-        """Extract table data rows from content."""
-        return extract_table_rows(content)
-
-    def _validate_table_rows(self, data_rows: list[str]) -> None:
-        """Validate table data rows."""
-        for row in data_rows:
-            if row.strip() in ["|---|", "| --- |", "|:---|"]:
-                continue
-            cols = [c.strip() for c in row.split("|")[1:-1]]
-            if len(cols) >= 4:
-                stage, traditional, ai, boost = cols[:4]
-                if stage in ["总计", "总计 "] or "总计" in stage:
-                    self._validate_boost_calculation(traditional, ai, boost)
-
-    def _validate_boost_calculation(self, traditional: str, ai: str, boost: str) -> None:
-        """Validate that boost = traditional / ai (in hours)."""
-        try:
-            parsed = self._parse_efficiency_values(traditional, ai, boost)
-            if parsed:
-                t_hours, a_hours, boost_val = parsed
-                self._check_boost_accuracy(traditional, ai, t_hours, a_hours, boost_val)
-        except (ValueError, AttributeError):
-            self._add_warning(
-                f"Could not parse efficiency values: {traditional} / {ai} → {boost}",
-                "README.md",
-            )
-
-    def _parse_efficiency_values(self, traditional: str, ai: str, boost: str) -> tuple[float, float, float] | None:
-        """Parse efficiency values from table cells."""
-        return parse_efficiency_values(traditional, ai, boost)
-
-    def _check_boost_accuracy(
-        self,
-        traditional: str,
-        ai: str,
-        t_hours: float,
-        a_hours: float,
-        boost_val: float,
-    ) -> None:
-        """Check if calculated boost matches claimed boost."""
-        expected = t_hours / a_hours
-        if abs(expected - boost_val) > 0.5:
-            self._add_warning(
-                f"Boost calculation may be off: {traditional} / {ai} = {expected:.1f}x, claimed {boost_val}x",
-                "README.md",
-            )
-
-    def _check_insights(self, content: str) -> None:
-        """Validate key insights quality."""
-        insights_text = self._extract_insights_section(content)
-        if not insights_text:
-            self._add_new_submission_warning("Missing insights section (required for new submissions)", "README.md")
-            return
-
-        numbered = self._extract_numbered_insights(insights_text)
-        if len(numbered) < 3:
-            self._add_warning(
-                f"Only {len(numbered)} numbered insights found. Recommend 3-5.",
-                "README.md",
-            )
-
-        self._check_insights_specificity(insights_text)
-
-    def _extract_insights_section(self, content: str) -> str:
-        """Extract insights section from content."""
-        return extract_insights_section(content)
-
-    def _extract_numbered_insights(self, insights_text: str) -> list[str]:
-        """Extract numbered insights from text."""
-        return extract_numbered_insights(insights_text)
-
-    def _check_insights_specificity(self, insights_text: str) -> None:
-        """Check insights for specificity."""
-        vague_terms = ["很快", "很高", "很大", "很多", "很强", "很方便", "很高效"]
-        for term in vague_terms:
-            if term in insights_text.lower() and "具体" not in insights_text.lower():
-                self._add_warning(
-                    f"Insights may be vague (contains '{term}'). Use specific numbers/patterns.",
-                    "README.md",
-                )
-                break
-
-    def _check_applicability(self, content: str) -> None:
-        """Check applicability scenarios are marked."""
-        if "适用场景" not in content:
-            self._add_new_submission_warning("Missing 适用场景 section (required for new submissions)", "README.md")
-            return
-
-        # Check for checkboxes
-        if "- [ ]" not in content and "- [x]" not in content:
-            self._add_warning(
-                "Applicability scenarios should use checkbox format (- [ ] / - [x])",
-                "README.md",
-            )
-
-    def _check_deliverables(self, content: str) -> None:
-        """Check deliverables checklist."""
-        if "交付物清单" not in content:
-            self._add_new_submission_warning("Missing 交付物清单 section (required for new submissions)", "README.md")
-            return
-
-        required_deliverables = [
-            "PRD",
-            "DESIGN",
-            "代码",
-            "测试",
-            "数据",
-            "洞察",
-            "场景",
-        ]
-        missing = []
-        for d in required_deliverables:
-            if d not in content:
-                missing.append(d)
-
-        if missing:
-            self._add_new_submission_warning(f"Missing deliverable checkboxes: {', '.join(missing)}", "README.md")
-
-    def _check_submission_checklist(self, content: str) -> None:
-        """Check submission checklist."""
-        if "提交前检查" not in content:
-            self._add_new_submission_warning("Missing 提交前检查 section", "README.md")
-
-        required_checks = [
-            "标题格式",
-            "Label",
-            "必填章节",
-            "效率数据",
-            "关键洞察",
-            "代码/文档链接",
-        ]
-        missing = []
-        for c in required_checks:
-            if c not in content:
-                missing.append(c)
-
-        if missing:
-            self._add_new_submission_warning(f"Submission checklist incomplete: {', '.join(missing)}", "README.md")
-
-    def _check_format(self, lines: list[str]) -> None:
-        """Check markdown formatting."""
-        for i, line in enumerate(lines, 1):
-            # Check for table alignment
-            if "|" in line and "---" in line and not re.match(r"^\|[\s\-\:|]+\|$", line):
-                # Header separator row misaligned
-                self._add_warning(f"Table separator misaligned at line {i}", "README.md", i)
-
-            # Check for unescaped pipes in code blocks
-            if "```" in line:
-                pass  # Skip inside code blocks
-
-            # Check for trailing whitespace
-            if line.endswith("  ") or line.endswith("\t"):
-                self._add_warning(f"Trailing whitespace at line {i}", "README.md", i)
-
-    def _check_links(self, case_path: Path, content: str) -> None:
-        """Check wikilinks and external links."""
-        # Check wikilinks
-        wikilinks = re.findall(r"\[\[([^\]]+)\]\]", content)
-        for link in wikilinks:
-            # Check if target exists
-            target = link.split("|")[0].strip() if "|" in link else link.strip()
-
-            target_path = resolve_repo_path(target)
-            if (
-                (target.startswith("docs/") or target.startswith("case-studies/") or target.startswith("examples/"))
-                and not target_path.exists()
-                and not (target_path.with_suffix(".md")).exists()
-            ):
-                # Try with .md extension also failed
-                self._add_warning(f"Broken wikilink: [[{link}]] -> {target_path}", "README.md")
-
-    def _add_error(self, msg: str, file: str = "", line: int = 0) -> None:
-        self.results.append(ValidationResult(Severity.ERROR, msg, file, line))
-
-    def _add_warning(self, msg: str, file: str = "", line: int = 0) -> None:
-        if self.strict:
-            self._add_error(msg, file, line)
-        else:
-            self.results.append(ValidationResult(Severity.WARNING, msg, file, line))
-
-    def _add_new_submission_warning(self, msg: str, file: str = "", line: int = 0) -> None:
-        """报告"新提交要求"类问题。
-
-        这类要求只针对新提交的案例。存量案例早于该要求出台，批量校验不应
-        因为缺少新格式而失败，因此 legacy_mode 下不因 --strict 升级为 error。
-        """
-        if self.strict and not self.legacy_mode:
-            self._add_error(msg, file, line)
-        else:
-            self.results.append(ValidationResult(Severity.WARNING, msg, file, line))
 
 
 def main() -> int:

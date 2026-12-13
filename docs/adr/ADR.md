@@ -24,6 +24,10 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-127-semantic-checker-split|ADR-127]] | semantic_checker 拆分（四类按图/结果/检查器切分、既有 import_checks 零触碰、public_api 消费面保全） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-126-performance-split|ADR-126]] | performance 拆分（四类按模型/缓存/优化器切分、FileCache 类属性替换面待核、perf_benchmark 仅注释提及） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-125-sync-issues-split|ADR-125]] | sync_issues 拆分（三类二十余方法含 main 按域切分、既有三子模块零触碰、TYPE_CHECKING 回引保全） | ✅ 已接受 | 2026-12-13 |
+| [[ADR-124-misc-runner-split|ADR-124]] | misc_runner 拆分（24 函数无类按 exception/dep-graph 两簇加独立 handler 切分、forwarded 映射键保全） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-123-secret-scanner-split|ADR-123]] | secret_scanner 拆分（三类加 scan_secrets 按模型/适配器/入口切分、既有 helpers 回引保全） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-122-docker-build-split|ADR-122]] | docker_build 拆分（19 函数按配置/执行/流程三域切分、run_cmd 字符串 patch 经门面解析） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-121-config-loader-split|ADR-121]] | config loader 拆分（21 函数无类按解析/转换/装载三域切分、既有合并子模块零触碰、patch 面待枚举） | ✅ 已接受 | 2026-12-13 |

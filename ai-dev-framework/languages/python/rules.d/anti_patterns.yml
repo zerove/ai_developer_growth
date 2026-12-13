@@ -17,6 +17,7 @@ anti_patterns:
   - ai_rules_generator.py
   - ai_quality_gate.py
   - rule_author.py
+  - _rule_author_templates.py
   - validate_rule_tests.py
   message: 'Avoid bare except: use specific exception types'
   fix_hint: Replace 'except:' with 'except SpecificException:'

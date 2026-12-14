@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from tools.scripts.hooks.baseline import (
+    _apply_file_line_exclusion,
     _issue_key,
     _load_issue_baseline,
     _merge_issue_baseline,
@@ -71,11 +72,12 @@ def _apply_baseline_ratchet(
         return filtered_results, baseline_exempt, baseline_note
     if not existing_baseline:
         return filtered_results, baseline_exempt, baseline_note
-    for filepath, r in all_results:
+    for idx, (filepath, r) in enumerate(all_results):
+        r = _apply_file_line_exclusion(filepath, r)
         base_counts = existing_baseline.get(str(filepath), {})
         new_r, exempt = _filter_file_against_baseline(r, base_counts)
         baseline_exempt += exempt
-        filtered_results[filtered_results.index((filepath, r))] = (filepath, new_r)
+        filtered_results[idx] = (filepath, new_r)
     if baseline_exempt:
         baseline_note = f"基线豁免存量问题 {baseline_exempt} 个"
     return filtered_results, baseline_exempt, baseline_note

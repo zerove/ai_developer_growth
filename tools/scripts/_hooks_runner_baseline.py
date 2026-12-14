@@ -34,6 +34,7 @@ def _count_current_issues(project_root: Path) -> dict[str, dict[str, int]]:
     """用与 run_quality_gate(full=True) 相同的规则重算当前问题计数（不写基线）。"""
     from tools.scripts.ai_quality_gate import check_file
     from tools.scripts.hooks import domain_checks as dc
+    from tools.scripts.hooks.baseline import _filter_file_line_issues
     from tools.scripts.validate_language_rules import detect_language_from_file
 
     # 与 run_quality_gate(full=True) 的 checks 列表严格一致，否则重算会误报
@@ -45,7 +46,7 @@ def _count_current_issues(project_root: Path) -> dict[str, dict[str, int]]:
         # 与 run_quality_gate 一致: 测试文件只做标注检查
         effective = ["annotation"] if "tests" in filepath.parts else file_checks
         result = check_file(filepath, effective)
-        issue_counts = dc._count_issues(result["issues"])  # noqa: SLF001 - 同包内复用
+        issue_counts = dc._count_issues(_filter_file_line_issues(filepath, result["issues"]))  # noqa: SLF001 - 同包内复用
         if issue_counts:
             counts[str(filepath)] = issue_counts
     return counts

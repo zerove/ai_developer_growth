@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import re
@@ -13,6 +14,38 @@ from tools.scripts._common import get_project_root
 
 _DIGITS_RE = re.compile(r"\d+")
 _WS_RE = re.compile(r"\s+")
+
+# 文件行数排除（单源）：search-server 独立入口、vscode-adg 独立产物、examples/ 示例。
+# 口径：仅跳过文件行数类，函数行数/安全/类型照常（函数超限是真实复杂度信号，不放行）。
+_BASELINE_EXCLUDED_PATHS = ("scripts/search-server.py", "extensions/vscode-adg/**", "examples/**")
+_FILE_LINE_KEY_PREFIXES = ("structure:文件超过", "complexity:File has")
+
+
+def _is_file_line_excluded(filepath: Path | str) -> bool:
+    """路径是否命中排除模式（相对直配、绝对按后缀匹配）。"""
+    posix = str(filepath).replace("\\", "/")
+    return any(fnmatch.fnmatch(posix, p) or fnmatch.fnmatch(posix, f"*/{p}") for p in _BASELINE_EXCLUDED_PATHS)
+
+
+def _is_file_line_issue(issue: dict[str, Any]) -> bool:
+    """问题是否为文件行数类（归一化键前缀匹配）。"""
+    return _issue_key(issue).startswith(_FILE_LINE_KEY_PREFIXES)
+
+
+def _filter_file_line_issues(filepath: Path | str, issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """排除路径仅删文件行数类问题，其余原样保留。"""
+    return [i for i in issues if not _is_file_line_issue(i)] if _is_file_line_excluded(filepath) else issues
+
+
+def _apply_file_line_exclusion(filepath: Path | str, result: dict[str, Any]) -> dict[str, Any]:
+    """单文件结果应用排除（剔空恢复 passed）。"""
+    issues = _filter_file_line_issues(filepath, result["issues"])
+    if len(issues) == len(result["issues"]):
+        return result
+    new_r = {**result, "issues": issues}
+    if not issues:
+        new_r["passed"] = True
+    return new_r
 
 
 def _issue_key(issue: dict[str, Any]) -> str:
@@ -90,6 +123,12 @@ def _load_issue_baseline(baseline_path: Path) -> dict[str, dict[str, int]] | Non
             # int(v) 遇 dict 会 TypeError 崩掉棘轮入口 (:359); 非 int/dict 以外的
             # 兼容旧格式仍走 int(v), dict 值一律跳过, 视为无基线。
             result[fpath] = {str(k): int(v) for k, v in issues.items() if not isinstance(v, dict)}
+    # 排除路径的存量文件行数条目加载即剔除（主会话重算基线时正式删除），剔空整条删除
+    for fpath in list(result):
+        if _is_file_line_excluded(fpath):
+            result[fpath] = {k: v for k, v in result[fpath].items() if not k.startswith(_FILE_LINE_KEY_PREFIXES)}
+            if not result[fpath]:
+                del result[fpath]
     return result
 
 
@@ -109,7 +148,7 @@ def _save_issue_baseline(baseline_path: Path, all_results: list[tuple[Path, dict
     """将当前全部问题写入基线（含存量，保证棘轮只减不增）。"""
     files: dict[str, dict[str, int]] = {}
     for filepath, r in all_results:
-        counts = _count_issues(r["issues"])
+        counts = _count_issues(_filter_file_line_issues(filepath, r["issues"]))
         if counts:
             files[str(filepath)] = counts
     _dump_baseline(baseline_path, files)
@@ -131,7 +170,7 @@ def _merge_issue_baseline(
         if fpath not in checked:
             files[fpath] = dict(counts)
     for filepath, r in all_results:
-        counts = _count_issues(r["issues"])
+        counts = _count_issues(_filter_file_line_issues(filepath, r["issues"]))
         if counts:
             files[str(filepath)] = counts
     _dump_baseline(baseline_path, files)
@@ -228,7 +267,18 @@ def prune_stale_baseline_entries(baseline_path: Path) -> int:
     except (OSError, json.JSONDecodeError):
         return 0
     files = data.get("files", {})
-    stale = [f for f in files if not Path(f).exists()]
+    # 已不存在的条目、以及排除路径上仅含文件行数键的条目一并清理
+    stale = [
+        f
+        for f, counts in files.items()
+        if not Path(f).exists()
+        or (
+            _is_file_line_excluded(f)
+            and isinstance(counts, dict)
+            and counts
+            and all(k.startswith(_FILE_LINE_KEY_PREFIXES) for k in counts)
+        )
+    ]
     if not stale:
         return 0
     for f in stale:

@@ -16,6 +16,7 @@ from typing import Any
 
 from tools.scripts.ai_quality_gate import check_file
 from tools.scripts.hooks.baseline import (
+    _apply_file_line_exclusion,
     _count_issues,
     _issue_key,
     _load_issue_baseline,
@@ -63,6 +64,7 @@ __all__ = [
     "run_quality_gate",
     "_SKIP_DIR_PARTS",
     "_apply_baseline_ratchet",
+    "_apply_file_line_exclusion",
     "_build_governance_checks",
     "_check_index_subprocess",
     "_collect_checkable_files",

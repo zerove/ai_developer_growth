@@ -10,15 +10,6 @@
     "docs/archive/optimization/performance_optimizer.py": {
       "structure:函数超过 N 行 (实际 N 行)": 1
     },
-    "extensions/vscode-adg/extension.js": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "extensions/vscode-adg/src/extension.ts": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
-    "scripts/search-server.py": {
-      "structure:文件超过 N 行 (实际 N 行)": 1
-    },
     "scripts/team-radar-collect.py": {
       "structure:函数超过 N 行 (实际 N 行)": 2
     },

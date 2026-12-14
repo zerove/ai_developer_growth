@@ -47,9 +47,6 @@ HOLD_SECONDS = 1.5
 _HOLD = textwrap.dedent(
     f"""
     import os, sys, time
-import pytest
-
-
     sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})
     import conftest
 

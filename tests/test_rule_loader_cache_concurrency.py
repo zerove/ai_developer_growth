@@ -47,9 +47,6 @@ _WRITER = textwrap.dedent(
     """
     import sys
     from pathlib import Path
-import pytest
-
-
     sys.path.insert(0, sys.argv[2])
     from tools.scripts.rules_engine import rule_loader as rl
 

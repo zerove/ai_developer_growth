@@ -11,6 +11,9 @@ from tools.scripts.rules_engine.store import (
     init_db,
 )
 
+# 整文件标 slow：真实建库（SQLite）并含并行缓存集成路径，串行实测总时长 171.60 秒。
+pytestmark = pytest.mark.slow
+
 
 @pytest.fixture
 def db_path(tmp_path):

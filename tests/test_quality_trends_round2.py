@@ -16,6 +16,9 @@ from tools.scripts.rules_engine.quality_trends import (
     TrendReport,
 )
 
+# 整文件标 slow：真实建库（SQLite）与快照持久化反复执行，串行实测总时长 104.83 秒。
+pytestmark = pytest.mark.slow
+
 
 def snap(
     total_issues: int = 5,

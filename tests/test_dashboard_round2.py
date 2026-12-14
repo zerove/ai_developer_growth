@@ -27,6 +27,9 @@ from tools.scripts.rules_engine.dashboard import (
 )
 from tools.scripts.rules_engine.store import close_connection
 
+# 整文件标 slow：每例经 TestClient 建应用并真实建库（SQLite），串行实测总时长 167.51 秒、最慢 setup 24.00 秒。
+pytestmark = pytest.mark.slow
+
 
 @pytest.fixture
 def db(tmp_path: Path) -> str:

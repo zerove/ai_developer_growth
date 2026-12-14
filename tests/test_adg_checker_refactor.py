@@ -15,6 +15,8 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from tools.scripts.rules_engine.checker import (
     _check_files_parallel,
     _check_files_serial,
@@ -274,6 +276,8 @@ class TestCheckFilesParallel:
         assert degraded >= 0
 
 
+# 本类标 slow：并行缓存路径真实建库（SQLite）并跑完整检查，串行实测最慢单例 23.00 秒。
+@pytest.mark.slow
 class TestCheckDirectoryStats:
     """check_directory(stats=...) 可观测契约（非破坏性出参）。"""
 

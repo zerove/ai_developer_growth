@@ -20,6 +20,9 @@ from typing import Any
 
 import pytest
 
+# 整文件标 slow：真实建库（SQLite）+ 多轮完整检查，串行实测总时长 79.42 秒、最慢单例 39.42 秒。
+pytestmark = pytest.mark.slow
+
 
 def _run_check(
     target: Path,

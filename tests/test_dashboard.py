@@ -11,6 +11,9 @@ from tools.scripts.rules_engine.dashboard import (
     record_run,
 )
 
+# 整文件标 slow：每例真实建库（SQLite）并经 TestClient 渲染看板接口，串行实测总时长 110.38 秒、最慢单例 29.56 秒。
+pytestmark = pytest.mark.slow
+
 
 @pytest.fixture
 def db_path(tmp_path):

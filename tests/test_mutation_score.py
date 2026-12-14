@@ -5,6 +5,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+import pytest
+
 from tools.scripts.mutation_score import (
     STATUS_KILLED,
     STATUS_SURVIVED,
@@ -14,6 +16,9 @@ from tools.scripts.mutation_score import (
     main,
     read_status_counts,
 )
+
+# 整文件标 slow：真实建库（SQLite）统计变异缓存，串行实测总时长 82.98 秒、最慢单例 53.38 秒。
+pytestmark = pytest.mark.slow
 
 
 def _make_cache(path: Path, rows: list[tuple[str, int]]) -> Path:

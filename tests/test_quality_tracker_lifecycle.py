@@ -4,8 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from tools.scripts.rules_engine import store as store_mod
 from tools.scripts.rules_engine.quality_trends import QualityTracker
+
+# 整文件标 slow：真实建库（SQLite）与连接池生命周期反复执行，串行实测总时长 150.29 秒、最慢单例 95.73 秒（高负载窗口实测，低负载只会更低）。
+pytestmark = pytest.mark.slow
 
 
 class TestTrackerLifecycle:

@@ -51,73 +51,42 @@ class MonorepoChecker:
             "build",
         ]
 
+    def _project_entry(self, path: Path, pattern: str) -> dict[str, Any]:
+        detected = detect_language(path)
+        return {
+            "path": str(path),
+            "name": path.name,
+            "language": detected.get("language", "unknown"),
+            "framework": detected.get("framework"),
+            "config_file": pattern,
+        }
+
+    def _find_project(self, directory: Path) -> dict[str, Any] | None:
+        for pattern in self.project_patterns:
+            if (directory / pattern).exists():
+                return self._project_entry(directory, pattern)
+        return None
+
+    def _is_excluded(self, path: Path) -> bool:
+        return any(ex in path.parts for ex in self.exclude_patterns)
+
+    def _discover_level(self, directories: list[Path]) -> list[dict[str, Any]]:
+        found: list[dict[str, Any]] = []
+        for directory in directories:
+            if not directory.is_dir() or self._is_excluded(directory):
+                continue
+            entry = self._find_project(directory)
+            if entry is not None:
+                found.append(entry)
+        return found
+
     def discover_projects(self) -> list[dict[str, Any]]:
         """Discover all projects in the monorepo."""
-        projects = []
-
-        # Check root
-        for pattern in self.project_patterns:
-            if (self.root / pattern).exists():
-                detected = detect_language(self.root)
-                projects.append(
-                    {
-                        "path": str(self.root),
-                        "name": self.root.name,
-                        "language": detected.get("language", "unknown"),
-                        "framework": detected.get("framework"),
-                        "config_file": pattern,
-                    }
-                )
-                break
-
-        # Check subdirectories
-        for subdir in self.root.iterdir():
-            if not subdir.is_dir():
-                continue
-            if any(ex in subdir.parts for ex in self.exclude_patterns):
-                continue
-
-            for pattern in self.project_patterns:
-                if (subdir / pattern).exists():
-                    detected = detect_language(subdir)
-                    projects.append(
-                        {
-                            "path": str(subdir),
-                            "name": subdir.name,
-                            "language": detected.get("language", "unknown"),
-                            "framework": detected.get("framework"),
-                            "config_file": pattern,
-                        }
-                    )
-                    break
-
-        # Check nested (2 levels deep)
-        for subdir in self.root.iterdir():
-            if not subdir.is_dir():
-                continue
-            if any(ex in subdir.parts for ex in self.exclude_patterns):
-                continue
-
-            for nested in subdir.iterdir():
-                if not nested.is_dir():
-                    continue
-                if any(ex in nested.parts for ex in self.exclude_patterns):
-                    continue
-
-                for pattern in self.project_patterns:
-                    if (nested / pattern).exists():
-                        detected = detect_language(nested)
-                        projects.append(
-                            {
-                                "path": str(nested),
-                                "name": nested.name,
-                                "language": detected.get("language", "unknown"),
-                                "framework": detected.get("framework"),
-                                "config_file": pattern,
-                            }
-                        )
-                        break
-
+        projects = self._discover_level([self.root])
+        subdirs = [s for s in self.root.iterdir() if s.is_dir() and not self._is_excluded(s)]
+        projects.extend(self._discover_level(subdirs))
+        nested_dirs = [n for s in subdirs for n in s.iterdir() if n.is_dir() and not self._is_excluded(n)]
+        projects.extend(self._discover_level(nested_dirs))
         return projects
 
     def check_project(self, project: dict[str, Any]) -> dict[str, Any]:

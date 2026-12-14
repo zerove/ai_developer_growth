@@ -182,6 +182,8 @@ updated: 2026-07-21
 
 ## 🎯 4. 团队健康度雷达
 
+> 注（2026-12-14）：`scripts/team-radar-collect.py` 已因零代码引用删除，本节为历史设计稿，仅供追溯。
+
 ### 团队雷达收集脚本
 
 创建 `scripts/team-radar-collect.py`：

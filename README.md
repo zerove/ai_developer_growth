@@ -163,11 +163,11 @@ python ai-dev-framework/src/ai_dev_framework/jcode_init.py your-project --langua
 
 | 指标 | 数量 |
 |------|------|
-| 📄 核心文档 | 477 篇 |
+| 📄 核心文档 | 478 篇 |
 | 📚 实践案例 | 48 个 |
 | 🛠️ 代码示例 | 8 个 |
-| 📋 架构决策 | 138 条 |
-| 🧪 测试用例 | 6105 个（`pytest --collect-only`） |
+| 📋 架构决策 | 139 条 |
+| 🧪 测试用例 | 6107 个（`pytest --collect-only`） |
 
 ### 🔌 自检：门禁是否还活着
 

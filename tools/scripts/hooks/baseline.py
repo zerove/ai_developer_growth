@@ -16,15 +16,13 @@ _DIGITS_RE = re.compile(r"\d+")
 _WS_RE = re.compile(r"\s+")
 
 # 文件行数排除（单源）：search-server 独立入口、vscode-adg 独立产物、examples/ 示例。
-# ai-dev-framework/** 为在册产品子包、暂登记豁免；下轮拆分 4 个超限文件后撤销豁免入 gate：
-# project_config.py(319)、redos.py(336)、scan.py(417)、sdlc_audit.py(428)。
+# ai-dev-framework/** 曾暂登记豁免，4 个超限文件已拆分至 300 行内并撤销豁免入 gate（2026-12-14）。
 # 口径：仅跳过文件行数类，函数行数/安全/类型照常（函数超限是真实复杂度信号，不放行）。
-# 封顶：examples/ 或 ai-dev-framework/ 新增超 300 行文件须逐个登记或拆分，禁静默扩张豁免。
+# 封顶：examples/ 新增超 300 行文件须逐个登记或拆分，禁静默扩张豁免；ai-dev-framework/ 不再有目录级豁免。
 _BASELINE_EXCLUDED_PATHS = (
     "scripts/search-server.py",
     "extensions/vscode-adg/**",
     "examples/**",
-    "ai-dev-framework/**",
 )
 _FILE_LINE_KEY_PREFIXES = ("structure:文件超过", "complexity:File has")
 

@@ -17,7 +17,7 @@ FUNC_LINE = {"type": "structure", "message": "函数超过 50 行 (实际 99 行
 SEC = {"type": "security", "message": "疑似硬编码密钥", "line": 9}
 
 
-def test_excluded_paths_match_four_groups():
+def test_excluded_paths_match_three_groups():
     assert _is_file_line_excluded(Path("scripts/search-server.py"))
     assert _is_file_line_excluded(Path("extensions/vscode-adg/extension.js"))
     assert _is_file_line_excluded(Path("extensions/vscode-adg/src/extension.ts"))
@@ -26,14 +26,13 @@ def test_excluded_paths_match_four_groups():
     assert _is_file_line_excluded(Path("/repo/scripts/search-server.py"))
 
 
-def test_ai_dev_framework_file_line_dropped_function_line_kept():
+def test_ai_dev_framework_revoked_not_excluded():
+    """ADR-142 日落：框架四文件拆分后撤销豁免，文件行数问题不再被剔除。"""
     p = "ai-dev-framework/src/ai_dev_framework/scan.py"
-    assert _is_file_line_excluded(Path(p))
-    assert _filter_file_line_issues(p, [FILE_LINE, FUNC_LINE, SEC]) == [FUNC_LINE, SEC]
-    r = _apply_file_line_exclusion(p, {"issues": [FILE_LINE, FUNC_LINE], "passed": False})
-    assert r["issues"] == [FUNC_LINE] and r["passed"] is False
-    r2 = _apply_file_line_exclusion(p, {"issues": [FILE_LINE], "passed": False})
-    assert r2["issues"] == [] and r2["passed"] is True
+    assert not _is_file_line_excluded(Path(p))
+    assert _filter_file_line_issues(p, [FILE_LINE, FUNC_LINE, SEC]) == [FILE_LINE, FUNC_LINE, SEC]
+    r = _apply_file_line_exclusion(p, {"issues": [FILE_LINE], "passed": False})
+    assert r["issues"] == [FILE_LINE] and r["passed"] is False
 
 
 def test_only_file_line_issues_dropped_function_line_kept():

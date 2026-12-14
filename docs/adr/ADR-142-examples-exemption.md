@@ -26,6 +26,7 @@
 2. **豁免口径（窄豁免）**：`examples/**` 与 `ai-dev-framework/**` 列入 `_BASELINE_EXCLUDED_PATHS`（`tools/scripts/hooks/baseline.py` 单源），仅跳过文件行数类判定（`structure:文件超过` / `complexity:File has`）；函数行数、安全扫描、类型检查照常执行——函数行数超限是真实复杂度信号，不放行。
 3. **声明落盘位置**：13 个超限示例文件各加一行「示例豁免：文件行数门禁不适用，函数行数仍受检」声明（已落盘，提交 c9d162a）；声明与门禁排除口径对应可追溯，读文件即可知豁免边界。
 4. **ai-dev-framework 暂登与撤销条件**：定性为在册产品子包（非示例），暂登记文件行数豁免；下轮拆分 4 个超限文件（project_config.py 319 行、redos.py 336 行、scan.py 417 行、sdlc_audit.py 428 行，2026-12-14 实测）后，撤销该路径豁免并纳入 gate。
+   > 履行注记（2026-12-14，提交 4f2ac1f、199846f、2c3b100、ff3db86）：4 文件已拆分至 300 行内（门面最高 `scan.py` 294 行），`ai-dev-framework/**` 已从 `_BASELINE_EXCLUDED_PATHS` 撤销并纳入文件行数门禁；框架测试 41 项全绿。
 5. **新建封顶规则**：`examples/` 或 `ai-dev-framework/` 新增超 300 行文件，须逐个登记（路径加声明或登记排除）或拆分，并单独说明理由；禁止以目录级豁免为由静默扩张豁免存量。
 
 ## 后果
@@ -51,8 +52,8 @@
 
 ## 验证
 
-- `_BASELINE_EXCLUDED_PATHS` 单源：`tools/scripts/hooks/baseline.py` 含 `examples/**` 与 `ai-dev-framework/**`，且 `_filter_file_line_issues` 仅剔文件行数类、函数行数类保留（读 baseline.py 第 18–42 行可核验）；
+- `_BASELINE_EXCLUDED_PATHS` 单源：`tools/scripts/hooks/baseline.py` 决策时含 `examples/**` 与 `ai-dev-framework/**`（后者已按履行注记撤销），且 `_filter_file_line_issues` 仅剔文件行数类、函数行数类保留（读 baseline.py 豁免段可核验）；
 - 13 文件声明计数：`git ls-files examples/ | xargs grep -l 示例豁免 | wc -l` 得 13；
-- framework 4 文件行数：`wc -l` 实测 project_config.py 319、redos.py 336、scan.py 417、sdlc_audit.py 428（拆分轮开始前复测）；
+- framework 4 文件行数：`wc -l` 实测 project_config.py 319、redos.py 336、scan.py 417、sdlc_audit.py 428（决策时实测；拆分后门面分别为 202、203、294、110 行，子模块均 ≤295 行）；
 - tracked 总数：`git ls-files examples/ | wc -l` 得 277；
 - CI 侧：`jobs-example-tests.yml` 默认矩阵 8 目录_example 字段可核验（`fromJson(inputs.examples)` 默认值）。

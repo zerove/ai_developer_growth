@@ -4,6 +4,8 @@ All notable changes to the AI Developer Growth project.
 
 ## [Unreleased]
 
+> 注记：本段为历史回补区，自本条起新变更按版本归档。
+
 ### 全面复盘：修复 `--fix` gating 引入的输出丢失回归 (2026-10-05, ADR-077)
 
 审阅未提交改动时发现：ADR-072 自己新加的三个端到端用例**全部通过**，
@@ -807,6 +809,189 @@ tests/test_analyze_case_quality.py
 
 - ADR-064: 语义检查降级必须可见，禁止 fail-open
 - ADR-063: tree-sitter 导入必须按语言粒度容错（本阶段收口其遗留项）
+
+## [Unreleased 里程碑] 更新日志回补 (2026-12-13)
+
+> 回补范围：`v2.24.0..HEAD` 共 133 个提交（实测 `git log --format=%s v2.24.0..HEAD`）；
+> 类型计数：refactor 63、fix 31、docs 23、chore 9、style 4、test 2、feat 1。
+> 以下按波次/主题归纳，每条保留提交主题原文；同类收尾条目压缩在同一分组内。
+
+### 波八收尾与拆分（ADR-136–141）
+
+- docs(plan): 入库优化方案并刷新基线至波八收尾口径
+- docs(stats): 波八收尾——ADR 索引与 README 统计同步（138 条）
+- chore(baseline): 波八基线七条 structure 出清至 30/19 零新增
+- refactor(checker): checker 拆分至门面与 directory/runner 域 (ADR-141)
+- refactor(author): rule_author 拆分至门面与 scaffold/details/templates 域 (ADR-140)
+- refactor(registry): rule_registry 拆分并以 _build_parser 消解 main 超限 (ADR-139)
+- refactor(audit): audit_to_pr 拆分至门面与 core/pr/main 域 (ADR-138)
+- refactor(release): release 拆分至门面与 core/cli 域 (ADR-137)
+- refactor(arch): dependency_graph 拆分至门面与模型/图构建域 (ADR-136)
+- style(baseline): 排序字典推导过 ruff format
+
+### 波七拆分（ADR-132–135）
+
+- docs(stats): 波七收尾——ADR 索引与 README 统计同步（132 条）
+- chore(baseline): 波七基线四条目删除（零新增）
+- refactor(cmd-check): 检查命令按规则缓存执行拆分（ADR-135）
+- refactor(runner-parsers): 解析器组装按域拆分（ADR-134）
+- refactor(adg-bootstrap): 引导脚本按常量探测复制写入拆分（ADR-133）
+- refactor(store): 检查存储按连接记录缓存趋势拆分（ADR-132）
+
+### 波六拆分（ADR-128–131）
+
+- docs(stats): 波六收尾——ADR 索引与 README 统计同步（128 条）
+- chore(baseline): 波六基线条目删除与存量迁移登记
+- refactor(auto-fix): 修复引擎字面量整段迁出（ADR-131）
+- refactor(basic-checks): 基础检查按配置增量运行域拆分（ADR-130）
+- refactor(regex-cache): 正则缓存按分析守卫拆分（ADR-129）
+- refactor(phase-runner): 阶段运行器按域拆分（ADR-128）
+
+### 波五拆分（ADR-124–127）
+
+- docs(stats): 波五收尾——ADR 索引与 README 统计同步（124 条）
+- chore(baseline): 波五基线条目删除与增量登记
+- refactor(semantic-checker): 语义检查器按扫描检查指标拆分（ADR-127）
+- refactor(performance): 性能优化器按模型缓存执行拆分（ADR-126）
+- refactor(sync-issues): 议题同步器按域拆分（ADR-125）
+- refactor(misc-runner): 杂项分发器按簇拆分（ADR-124）
+
+### 波四拆分（ADR-120–123）
+
+- docs(stats): 波四收尾——ADR 索引与 README 统计同步（120 条）
+- chore(baseline): 波四基线条目删除与增量登记
+- refactor(secret-scanner): 密钥扫描器按域拆分（ADR-123）
+- refactor(docker-build): 镜像构建按域拆分（ADR-122）
+- refactor(config-loader): 配置加载器按域拆分（ADR-121）
+- refactor(ast-fixer): AST 修复器按域拆分（ADR-120）
+
+### 四拆收尾（ADR-116–119）
+
+- chore(governance): 四拆收尾基线删条目与索引统计同步（ADR-116–119）
+- refactor(validate-case): 案例校验器按校验域拆分（ADR-119）
+- refactor(detect): 语言框架探测按域拆分（ADR-118）
+- refactor(matrix): 工具矩阵更新器按域拆分（ADR-117）
+- refactor(chaos): 混沌实验运行器按实验域拆分（ADR-116）
+
+### 六拆与二拆收尾（ADR-110–115）
+
+- style(test): 契约测试目录行合入单行过 ruff 格式（ADR-115 补遗二）
+- fix(validators): args.fix 契约扫描面随真源迁至 _cli_entry（ADR-115 补遗）
+- fix(stats): 六份 ADR 入库后核心文档计数对齐 450（ADR-110–115 收尾补遗）
+- chore(governance): 六拆收尾基线删条目与索引统计同步（ADR-110–115）
+- refactor(validators): validators/cli 按域拆分（ADR-115）
+- refactor(dashboard): 路由域迁子模块门面留装配（ADR-114）
+- refactor(sbom): SBOMGenerator 按生态域切混入（ADR-113）
+- refactor(depgraph): DependencyGraph 按方法域切混入（ADR-112）
+- refactor(check): adg_cli/check 按域拆分并迁移 guard 登记（ADR-111）
+- refactor(hooks): hooks_runner 拆分门面化（ADR-110）
+
+### 前置拆分与单源化（ADR-090–109）
+
+- fix(stats): 回收 update_stats 行数至 300 内（ADR-109 补遗）
+- fix(stats): 文档计数改 tracked 口径消除本地 CI 漂移（ADR-109）
+- chore(governance): 三拆收尾基线删条目与索引统计同步（ADR-106/107/108）
+- refactor(quality_gate): 按类分域拆分并补门面分发（ADR-108）
+- refactor(case_quality): 分析器按域切混入六子模块（ADR-107）
+- refactor(rules_engine): rule_loader 六域拆分并迁移守卫登记（ADR-106）
+- refactor(rules_engine): _ast_walkers 三域拆分并删基线条目（ADR-104）
+- refactor(ai_quality_gate): 五检查四分拆分并收敛门面（ADR-105）
+- refactor(supply): supply_runner 九域拆分 ADR-103
+- fix(auto_fix): 核心混入拆至 300 行内并精确化门面注解（ADR-102）
+- refactor(auto_fix): 二级拆分编排器并删基线条目（ADR-101）
+- fix(auto_fix): 守卫清单随真源迁移并恢复标准调用形态（ADR-100）
+- refactor(auto_fix): 一级拆分模型与 Provider 四真源模块（ADR-100）
+- refactor(exception): 按类拆分 exception_manager 为四真源模块（ADR-099，P2#2 一）
+- docs(readme): 统计同步（核心文档 432→433，ADR-098 新增）
+- docs(adr): 索引由生成器重算（ADR-098 第三行口径）
+- fix(test): redos 语料遍历补 yaml.YAMLError（ADR-097 收窄遗漏）
+- style(ble001): S110/S112 规则注释处置（ADR-097 偏离标注）
+- fix(test): 修复全量测试两回归（ADR-097 收尾）
+- style(lint): SIM 全族清零并入禁 BLE001（ADR-097 第二批）
+- fix(lint): 105 处宽捕获按 ADR-097 收窄或标注
+- docs(adr): ADR-097 宽捕获收窄与 BLE001/SIM/S110/S112 分批入禁
+- fix(cli): 删 core 未用的 yaml 导入 (ADR-096 三补正)
+- fix(config/common): 删未用 type ignore 并刷新基线 (ADR-096 二补正)
+- fix(common): 显式再导出别名与 bootstrap 拷贝清单 (ADR-096 补正)
+- refactor(common): _common 按区段拆分七真源+转发壳 (ADR-096)
+- docs(adr): ADR-096 _common 按区段拆分 (七真源+转发壳)
+- refactor(config): 配置加载单源至 _config_loader (ADR-095)
+- docs(adr): ADR-095 配置加载单源 (_config_loader 真源)
+- refactor(paths): 路径锚定单源至 _paths (ADR-094)
+- docs(adr): ADR-094 路径锚定唯一实现 (_paths 真源)
+- test(git): 同步增量测试 patch 点并拆分真源测试 (ADR-093 三补正)
+- refactor(git): 六处增量获取改薄委托 _common 真源 (ADR-093 二)
+- feat(common): 新增 git_changed_files 等四函数为增量获取真源 (ADR-093 一)
+- docs(adr): ADR-093 增量变更文件获取唯一实现 (_common 真源)
+- fix(format): 格式化 adg_cli 规则加载列表推导 (ADR-092 四补正)
+- fix(rules): 恢复 pipeline._merge_common_rules 转发导入 (ADR-092 三补正)
+- refactor(rules): 加载入口单源委托引擎 rule_loader (ADR-092 三)
+- test(rules): 同步 dict 型 naming_conventions 合并预期 (ADR-092 二补正)
+- refactor(rules): _merge_rules 合并语义单源至引擎超集实现 (ADR-092 二)
+- refactor(rules): 文件级语言探测单源至 _common.detect_language (ADR-092 一)
+- docs(adr): 新增 ADR-092 规则加载单源裁定
+- fix(ci): 清理 lint 未用导入并补录 ADR-091 索引
+- refactor(gate): 行数阈值单源至 rules_engine 并落 ADR-091
+- refactor(agents): 迁移 context-sync 入包并拆分至结构限额内 (ADR-090 第十步)
+- refactor(agents): 迁移 governance-auditor 入包并拆分至结构限额内 (ADR-090 第九步)
+- refactor(agents): hooks_runner 引擎入包迁移 (ADR-090 第八步)
+- refactor(agents): multi-agent-orch 与 scheduled_dispatch 入包迁移 (ADR-090 第七步)
+- refactor(agents): jcode-init 入包与转发壳迁移 (ADR-090 第六步)
+- refactor(agents): self-correction-loop 入包与转发壳迁移 (ADR-090 第五步)
+- refactor(agents): governance-docs-validator 实现迁入包内(ADR-090)
+- refactor(agents): community-catalyst 实现迁入包内(ADR-090)
+- refactor(agents): workflow-optimizer 实现迁入包内(ADR-090)
+- refactor(agents): knowledge-curator 实现迁入包内(ADR-090 试点)
+- docs(adr): ADR-090 定游离层入包迁移决策
+
+### 配置加载容错与别名映射
+
+- refactor(config): _dict_to_config 内嵌辅助提为模块级消解函数超限
+- fix(config): _convert_exception_rule 补 rule_id 别名映射并逐条容错
+
+### 基线稳定排序与路径排除修复
+
+- fix(adg-rules): py-bare-except 排除随模板字面量迁移补新路径
+- fix(baseline): 基线落盘改稳定排序避免钩子改写假失败
+- fix(adg-rules): py-connection-leak 排除随字面量迁移补新路径
+- fix(adg-rules): sec-002 排除项随字面量迁移补新路径
+
+### 其余修复（fix）
+
+- fix(test): add_navigation 恒真断言改真实契约（SIM221 阻断 CI lint）
+- fix(lint): yaml 解析边界补 yaml.YAMLError
+- fix(tests): 加载失败用例改走子进程失败注入并断言 FAIL
+- fix(tests): 治理审计夹具还原打桩属性并同步统计
+- fix(governance): 不安全模式仅在真实代码上匹配并回收入包基线漂移
+- fix(hooks): 完整性检测兼容入包动作表并同步统计漂移
+- fix(test): conftest 路径注入上移使裸 pytest 可收集
+- fix(hooks): list 入口改文件直加载避免同名模块碰撞
+- fix(hooks): SPEC 审计改为代码差分并对 .jcode scheduled 做真实派发
+- fix(common): load_yaml 收窄吞错并为子进程调用补超时
+- fix(auto-fix): SEC002/py-os-system 改为仅报告不改写
+
+### 其余重构（refactor）
+
+- refactor(gate): 退役 quality-gate-new 子命令, 编排入口单源
+- refactor(gate): 基线单源至棘轮计数模型并删除恶化闸
+- refactor(hooks): hooks_runner 拆出辅助模块满足结构限额
+
+### 文档、基线同步与格式收尾（docs/chore/style/test/feat）
+
+- docs(stats): 计划文档入库后同步核心文档计数至 477
+- chore(baseline): 棘轮基线同步(52 文件)——删除 pipeline 超长条目
+- docs: 同步 README 测试计数至 6079 (退役子命令删除 1 用例)
+- docs: 同步 README 统计至文档 426 / ADR 88 / 测试 6080
+- docs(readme): 同步文档与测试用例统计至 424/6078
+- docs(search): 强化架构漂移守卫语境恢复召回基准
+- docs(报告): 新增四路并行分析综合优化方案
+- docs(reports): 新增设计层优化点分析报告
+- docs(模板): 安装写法统一改为发布附件直链
+
+### 开发依赖与安全门禁口径对齐（方案 §1.2/§1.3）
+
+- pip-audit 加入开发依赖（requirements-dev.txt 与 pyproject.toml 的 dev-core/dev 组）并完成本地安装，与 CI 口径对齐；security 门禁三态区分：未安装降级跳过、离线标注疑似离线降级跳过、检出漏洞仍失败
+- pytest-timeout 本地声明已关闭（方案 §1.3）：以项目 .venv 为准 import 成功
 
 ## [2.24.0] - 2026-09-17
 

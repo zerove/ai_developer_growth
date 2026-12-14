@@ -36,6 +36,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - uses: actions/setup-python@v6
         with:
@@ -49,6 +52,20 @@ jobs:
       # 这里装齐测试相关 extras, 使统计口径与仓库标准环境一致。
       - name: Install dependencies
         run: pip install -e ".[dev-core,dev-semantic,search,dev-integration]"
+
+      - name: Changelog has section for latest tag
+        run: |
+          latest_tag=$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)
+          if [ -z "$latest_tag" ]; then
+            echo "::error::no version tag found (fetch-tags/fetch-depth may be missing)"
+            exit 1
+          fi
+          ver=${latest_tag#v}
+          if ! grep -q "^## \[$ver\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md missing '## [$ver]' section for latest tag $latest_tag"
+            exit 1
+          fi
+          echo "CHANGELOG.md has section for latest tag $latest_tag ($ver)"
 
       - name: Stats drift check (README vs update_stats)
         # P2.6: README 统计表与 update_stats 实际计数漂移即失败，不放行

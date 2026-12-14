@@ -38,6 +38,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS_RUNNER = REPO_ROOT / "tools" / "scripts" / "hooks_runner.py"
 
@@ -50,6 +52,7 @@ BARE_EXCEPT_SRC = '"""M."""\n\n\ndef f():\n    """D."""\n    try:\n        pass\
 # ADR-072 记录的缺陷形态样本: 嵌套调用括号内 eval, 修复器写盘前语法校验拒绝。
 # 注: os.system 样本(SEC002)已于 2026-12-10 改为仅报告不改写, 故坏样本改用
 # 同等自洽缺陷的 eval 嵌套形态(eval(get_value())), 与本文件顶部探针一致。
+
 BAD_REGEX_SRC = "value = eval(get_value())\n"
 # flag-only 规则样本 (py-star-import): 报告但不自动修。
 STAR_IMPORT_SRC = "from os import *\n"

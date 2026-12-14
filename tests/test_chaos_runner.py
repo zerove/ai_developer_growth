@@ -30,6 +30,8 @@ from tools.scripts.chaos_experiment_runner import (  # noqa: E402
     main,
 )
 
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 

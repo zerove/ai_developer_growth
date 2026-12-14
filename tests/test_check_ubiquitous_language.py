@@ -6,11 +6,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pytest
+
 from tools.scripts.check_ubiquitous_language import (
     check_term_usage,
     extract_terms,
     main,
 )
+
+pytestmark = pytest.mark.slow
 
 # 仓库根动态推导: 此前硬编码开发机绝对路径 → CI/其他克隆者必然失败
 _REPO_ROOT = Path(__file__).resolve().parents[1]

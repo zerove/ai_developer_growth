@@ -38,6 +38,8 @@ from tools.scripts.docker_build import (
     verify_signature,
 )
 
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 
@@ -48,6 +50,7 @@ class TestRunCmd:
         assert code == 0 and "hi" in out
 
     def test_nonzero_exit(self) -> None:
+
         code, out = run_cmd([PY, "-c", "import sys; sys.exit(3); print('x')"])
         assert code == 3
 

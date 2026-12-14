@@ -27,12 +27,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from tools.scripts.rules_engine.ast_fixer import ASTFixer
+
+pytestmark = pytest.mark.slow
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # 含裸 except 的探针 —— 必须确有可修复项, 否则变量根本没被隔离
 BARE_EXCEPT_SRC = '"""M."""\n\n\ndef f():\n    """D."""\n    try:\n        pass\n    except:\n        pass\n'
+
 
 CLEAN_SRC = '"""M."""\n\nX = 1\n'
 

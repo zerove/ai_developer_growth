@@ -83,7 +83,8 @@ class TestLocalGateScope:
         for tree in REQUIRED_TREES:
             assert tree in args, f"本地门禁未测量 {tree}"
 
-    def test_enforces_configured_threshold(self) -> None:
+    def test_enforces_configured_threshold(self, monkeypatch) -> None:
+        monkeypatch.setenv("ADG_TEST_FULL", "1")
         args = _built_pytest_args()
         assert "--cov-fail-under" in args, "门禁必须带阈值"
         cov_min = _config()["tool"]["adg"]["cov_min"]

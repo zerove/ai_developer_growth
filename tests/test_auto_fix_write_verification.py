@@ -31,6 +31,8 @@ import pytest
 from tools.scripts.rules_engine import auto_fix as auto_fix_module
 from tools.scripts.rules_engine.auto_fix import apply_fixes, apply_fixes_to_directory
 
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # ADR-072 原缺陷样本以 py-os-system/py-eval-exec 的 [^)]+ 捕获组截断

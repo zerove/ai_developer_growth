@@ -238,3 +238,7 @@ ai_developer_growth/
 ---
 
 *本索引随 Agent 新增/修改时更新。最后更新: 2026-08-22*
+
+## L1 禁止项（测试）
+
+- 单元测试禁止 subprocess.run([sys.executable, ...]) 起真实进程；真实进程端到端测试一律加 pytest.mark.slow 并走快慢分层（默认快层跳过，make test-full 跑全量）。

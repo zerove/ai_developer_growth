@@ -42,6 +42,22 @@ def _get_test_reruns(default: int = 2) -> int:
         return default
 
 
+def _get_test_full() -> bool:
+    """是否跑全量+覆盖率门禁：环境变量 ADG_TEST_FULL 优先于配置 test_full。
+
+    沿用 _get_test_reruns 同风格：环境变量优先、其次配置、缺失返默认 False。
+    取值 1/true/yes/on 视为开启，其余（含 0/false）视为关闭。
+    """
+    env_val = os.environ.get("ADG_TEST_FULL")
+    if env_val is not None:
+        return env_val.strip().lower() in ("1", "true", "yes", "on")
+    try:
+        v = _resolve_attr("_setting")("test_full", False)
+        return str(v).strip().lower() in ("1", "true", "yes", "on") if isinstance(v, str) else bool(v)
+    except Exception:  # noqa: BLE001 -- 配置值转换兜底，失败返默认值
+        return False
+
+
 def _get_timeout(name: str, default: int) -> int:
     """从配置读取超时（[tool.adg] timeouts.{name}），失败时返回默认值。"""
     try:
@@ -56,13 +72,29 @@ def _get_timeout(name: str, default: int) -> int:
     return default
 
 
+def _append_test_options(cmd: list[str], full: bool) -> None:
+    """按快层/全量与配置拼装并行、重试与覆盖率选项（就地追加 cmd）。"""
+    workers = _resolve_attr("_setting")("test_workers", "auto")
+    if workers and str(workers) not in ("0", "None") and _resolve_attr("_plugin_available")("xdist"):
+        cmd += ["-n", str(workers)]
+    reruns = _resolve_attr("_get_test_reruns")(2)
+    if reruns > 0 and _resolve_attr("_plugin_available")("pytest_rerunfailures"):
+        cmd += ["--reruns", str(reruns), "--reruns-delay", "1"]
+    cov_min = int(str(_resolve_attr("_setting")("cov_min", 60)))
+    if full and cov_min > 0:
+        cmd += ["--cov-fail-under", str(cov_min)]
+
+
 def run_tests() -> tuple[bool, str]:
     """Run pytest test suite with coverage gate, parallel workers and flaky retry.
 
     配置项（[tool.adg]）:
     - test_workers: xdist 并行数，"auto" 或整数；0/None 禁用
     - test_reruns: flaky 重试次数；0 禁用
-    - cov_min: 覆盖率门禁百分比；0 禁用
+    - cov_min: 覆盖率门禁百分比；0 禁用（仅全量模式生效）
+    - test_full: 是否跑全量+覆盖率；环境变量 ADG_TEST_FULL 优先（沿用 ADG_TEST_RERUNS 同风格）
+    默认快层：-m "not slow" 且不带 --cov-fail-under，输出标注覆盖率未测；
+    全量模式与旧行为等价（无 -m 过滤、带 --cov-fail-under）。
     插件缺失时自动降级，不会导致门禁误报。
     """
     cmd = [
@@ -71,12 +103,10 @@ def run_tests() -> tuple[bool, str]:
         "pytest",
         "tests/",
         "-v",
-        # 与 CI (jobs/tests.yml) 同一口径: --cov=tools。此前本地用
-        # --cov=tools/scripts, 把 tools/ 下 9 个子包 (dashboard/report/
-        # marketplace/cicd/fix_engine/multiproject/chat_integration/
-        # ai_recommender/benchmarks, 约 2540 LOC) 排除在度量之外, 本地看到的
-        # 覆盖率因此偏高。实测纳入后总覆盖率 87.15%, 仍高于 80% 门禁。
-        "--cov=tools",
+        # 与 CI (jobs/tests.yml) 同一口径: --cov=tools。此前本地用 --cov=tools/scripts
+        # 把 tools/ 下 9 个子包(约 2540 LOC)排除在度量外致覆盖率偏高;纳入后实测
+        # 总覆盖率 87.15%,仍高于 80% 门禁。
+        "--cov=tools",  # 与 CI 同口径(纳入 tools/ 全子包,见 jobs-tests.yml)
         "--cov=.jcode/scripts",
         "--cov-report=term-missing",
         "--tb=short",
@@ -84,24 +114,20 @@ def run_tests() -> tuple[bool, str]:
         "no:cacheprovider",
     ]
 
-    workers = _resolve_attr("_setting")("test_workers", "auto")
-    if workers and str(workers) not in ("0", "None") and _resolve_attr("_plugin_available")("xdist"):
-        cmd += ["-n", str(workers)]
-
-    reruns = _resolve_attr("_get_test_reruns")(2)
-    if reruns > 0 and _resolve_attr("_plugin_available")("pytest_rerunfailures"):
-        cmd += ["--reruns", str(reruns), "--reruns-delay", "1"]
-
-    cov_min = int(str(_resolve_attr("_setting")("cov_min", 60)))
-    if cov_min > 0:
-        cmd += ["--cov-fail-under", str(cov_min)]
+    full = _resolve_attr("_get_test_full")()
+    if not full:
+        cmd += ["-m", "not slow"]
+    _append_test_options(cmd, full)
 
     # 超时用于**兜住挂死**, 不是性能指标。此前固定 900s, 但健康状态下实测全量
     # 需要 902s(空闲) ~ 1277s(有负载), 于是该守卫会随机报失败 —— 一个在代码
     # 正常时误报的守卫比没有守卫更糟, 它会训练人用 --no-verify 绕过。
     # 取 1800s: 约为观测上限的 1.4 倍, 既留出余量又仍能兜住真正的挂死。
     timeout = _resolve_attr("_get_timeout")("test", 1800)
-    return _resolve_attr("_run_subprocess")(cmd, timeout=timeout, description="Tests")
+    passed, output = _resolve_attr("_run_subprocess")(cmd, timeout=timeout, description="Tests")
+    if not full:
+        output = "覆盖率未测（快层）：默认跳过 slow 用例且未启用覆盖率门禁\n" + output
+    return passed, output
 
 
 def _run_builtin_secret_scan() -> tuple[bool, str]:

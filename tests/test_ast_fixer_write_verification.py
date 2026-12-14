@@ -39,6 +39,8 @@ import pytest
 from tools.scripts.rules_engine.ast_fixer import ASTFixer
 from tools.scripts.rules_engine.ast_parser import FileAST
 
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 

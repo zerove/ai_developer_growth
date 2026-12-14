@@ -36,6 +36,10 @@ import tempfile
 import textwrap
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # ── 写进程: 反复走真实 load_rules 路径, 每次写一个不同语言的 key ──────────
@@ -43,6 +47,9 @@ _WRITER = textwrap.dedent(
     """
     import sys
     from pathlib import Path
+import pytest
+
+
     sys.path.insert(0, sys.argv[2])
     from tools.scripts.rules_engine import rule_loader as rl
 

@@ -29,6 +29,10 @@ import textwrap
 import unittest
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 _TREE_SITTER_PACKAGES = ["tree_sitter", "tree_sitter_python"]
@@ -41,6 +45,9 @@ BLOCKED = {blocked!r}
 
 class _BlockingFinder:
     """在模块被导入前拦截指定包, 模拟环境里未安装。
+
+import pytest
+
 
     必须实现 PEP 451 的 find_spec: Python 3.12 起导入系统不再回退到
     find_module/load_module, 只写这两个方法的 finder 会被完全忽略,

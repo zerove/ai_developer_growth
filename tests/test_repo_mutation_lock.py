@@ -22,11 +22,14 @@ from pathlib import Path
 import pytest
 from conftest import acquire_repo_mutation_lock, acquire_repo_read_lock
 
+pytestmark = pytest.mark.slow
+
 TESTS_DIR = Path(__file__).resolve().parent
 
 #: 子进程：先插入 tests 目录，再用真实 helper 获取共享锁并落盘标记。
 _CHILD_READER = """
 import sys
+
 
 sys.path.insert(0, sys.argv[1])
 

@@ -27,13 +27,18 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from tools.scripts.rules_engine.ast_fixer import ASTFixer
+
+pytestmark = pytest.mark.slow
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # 裸 except + pass: 同时触发 fix-bare-except(安全) 与
 # fix-empty-except(不安全, 仅插 TODO) 两条规则, 便于对比分级
 BARE_EXCEPT_SRC = '"""M."""\n\n\ndef f():\n    """D."""\n    try:\n        pass\n    except:\n        pass\n'
+
 
 TODO_MARKER = "TODO: Handle this exception"
 

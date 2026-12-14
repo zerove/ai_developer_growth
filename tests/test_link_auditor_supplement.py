@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pytest
+
 from tools.scripts.link_auditor import (
     _build_index,
     _check_target,
@@ -12,6 +14,8 @@ from tools.scripts.link_auditor import (
     check_all_links,
     find_broken_links_with_index,
 )
+
+pytestmark = pytest.mark.slow
 
 # 稳定的 cwd 锚点: 用作 os.chdir 的还原目标, 避免依赖可能已失效的
 # os.getcwd() (见 TestCheckAllLinks.setUp 注释)。

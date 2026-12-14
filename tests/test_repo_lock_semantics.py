@@ -33,8 +33,12 @@ import textwrap
 import time
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import _lock_path  # noqa: E402
+
+pytestmark = pytest.mark.slow
 
 HOLD_SECONDS = 1.5
 
@@ -43,6 +47,9 @@ HOLD_SECONDS = 1.5
 _HOLD = textwrap.dedent(
     f"""
     import os, sys, time
+import pytest
+
+
     sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})
     import conftest
 

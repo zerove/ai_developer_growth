@@ -14,6 +14,9 @@ from tools.scripts.adg_cli import (
     main,
 )
 
+# 进程内重复全量调用 adg_cli.main() 扫描，非子进程，属重型集成故整文件标慢。
+pytestmark = pytest.mark.slow
+
 
 def _mock_urlopen(mock):
     """urlopen 返回 status=200 的上下文管理器（对齐 chat_integration 契约）。"""

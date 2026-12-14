@@ -22,6 +22,9 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.slow
+
+
 ROOT = Path(__file__).resolve().parent.parent
 POLICY_FILE = ROOT / ".jcode" / "policies" / "governance.rego"
 
@@ -37,6 +40,7 @@ class TestRegoV1Syntax:
     def test_partial_rules_use_contains(self) -> None:
         """v1 的部分集合规则必须写 contains，否则 parse 失败。"""
         text = _policy_text()
+
         assert "violation[{" not in text, "仍在使用 v0 的 violation[{...}] 写法"
         assert text.count("violations contains {") >= 5, "部分集合规则数量异常"
 

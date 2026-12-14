@@ -13,10 +13,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 
 HIGH_CC = """\
+import pytest
+
+
 def high_cc(x):
     if x == 0:
         r = 0

@@ -19,6 +19,8 @@ import pytest
 
 from tools.scripts.agents import self_correction_loop as shim_module  # noqa: E402
 
+pytestmark = pytest.mark.slow
+
 _SCRIPTS_DIR = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
 _EXAMPLE_SRC = Path(__file__).resolve().parent.parent / "examples" / "self-correction-loop" / "src"
 
@@ -44,6 +46,7 @@ class TestReusesExamplePackage:
         """实现必须来自 examples 包，shim 只负责 CLI 与报告。"""
         assert shim.CorrectionLoop.__module__ == "runner"
         assert Path(shim.EXAMPLE_SRC).resolve() == _EXAMPLE_SRC.resolve()
+
         assert str(_EXAMPLE_SRC) in shim.sys.path
 
     def test_does_not_redefine_core_types(self, shim) -> None:

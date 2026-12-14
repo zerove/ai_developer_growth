@@ -9,6 +9,9 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.slow
+
+
 BOOTSTRAP = Path(__file__).parent.parent / "tools" / "scripts" / "adg_bootstrap.py"
 SOURCE_ROOT = Path(__file__).parent.parent
 

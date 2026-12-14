@@ -12,9 +12,12 @@ import pytest
 
 from tools.scripts.rules_engine.models import Issue
 
+pytestmark = pytest.mark.slow
+
 
 class TestNoFixFlagMustNotSkipOutputStages:
     """不传 ``--fix`` 只应禁止写盘, **不得**跳过后续输出阶段。
+
 
     这是 ADR-072 gating 的直接连带缺陷, 也是本仓库第七类"假绿灯"形态:
     CLI **退出码为 0**, 看起来一切正常, 但 ``--json`` / ``--health-score``

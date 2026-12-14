@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 """Tests for community-catalyst.py"""
 
 import subprocess
@@ -6,6 +7,8 @@ import sys
 from pathlib import Path
 
 import pytest
+
+pytestmark = pytest.mark.slow
 
 SCRIPTS_DIR = Path(__file__).parent.parent / ".jcode" / "scripts"
 

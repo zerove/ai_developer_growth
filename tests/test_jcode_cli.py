@@ -6,7 +6,10 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.slow
+
 # 仓库根动态推导: 此前硬编码开发机绝对路径 → CI/其他克隆者必然 FileNotFoundError
+
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 
 

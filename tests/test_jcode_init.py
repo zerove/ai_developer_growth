@@ -29,6 +29,8 @@ _SCRIPTS = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
 from tools.scripts.agents import jcode_init as _jcode_init  # noqa: E402
 from tools.scripts.agents._jcode_init_templates import LANGUAGE_TEMPLATES, PROJECT_TEMPLATES  # noqa: E402
 
+pytestmark = pytest.mark.slow
+
 
 class _Presets:
     LANGUAGE_TEMPLATES = LANGUAGE_TEMPLATES

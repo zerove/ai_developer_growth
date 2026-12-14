@@ -27,9 +27,13 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from tools.fix_engine import FixEngine
 from tools.scripts.fix_applier import apply_fixes
 from tools.scripts.rules_engine.models import Issue
+
+pytestmark = pytest.mark.slow
 
 # 真实缺陷样本: 修复后必然语法非法（ADR-072 记录）
 BAD_REGEX_SRC = "value = eval('1+1')\n"

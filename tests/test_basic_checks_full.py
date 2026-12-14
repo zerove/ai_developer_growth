@@ -185,7 +185,8 @@ class TestRunTests:
         mock_run.return_value = (True, "test output")
         passed, output = run_tests()
         assert passed is True
-        assert output == "test output"
+        assert output.endswith("test output")
+        assert output.startswith("覆盖率未测（快层）")
         mock_run.assert_called_once()
         args = mock_run.call_args[0][0]
         assert args[0] == "python"
@@ -199,6 +200,8 @@ class TestRunTests:
         assert "--tb=short" in args
 
 
+# run_security 末尾 _run_builtin_secret_scan 未 mock、用例真实全仓扫描，属真实外部执行故整类标慢。
+@pytest.mark.slow
 class TestRunSecurity:
     """Tests for run_security function."""
 

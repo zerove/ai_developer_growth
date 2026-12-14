@@ -7,7 +7,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from tools.scripts.multi_llm_router import MultiLLMRouter
+
+pytestmark = pytest.mark.slow
 
 
 class TestMultiLLMRouter:

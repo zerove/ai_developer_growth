@@ -4,6 +4,8 @@ import sys
 import tempfile
 import unittest
 
+import pytest
+
 from tools.scripts.link_auditor import (
     _build_index,
     _check_target,
@@ -11,6 +13,8 @@ from tools.scripts.link_auditor import (
     find_broken_links,
     find_moc_unreferenced_indexes,
 )
+
+pytestmark = pytest.mark.slow
 
 
 class TestLinkAuditor(unittest.TestCase):

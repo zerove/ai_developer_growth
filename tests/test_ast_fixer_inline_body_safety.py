@@ -36,6 +36,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # 必须带**尾随空行**才可复现。实测: 去掉尾随空行后, 解析器根本不把

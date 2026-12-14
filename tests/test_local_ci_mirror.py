@@ -26,6 +26,8 @@ from tools.scripts.local_ci_mirror import (
     summarize,
 )
 
+pytestmark = pytest.mark.slow
+
 EXPECTED_GATES = {
     "lint",
     "format",

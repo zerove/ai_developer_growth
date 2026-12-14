@@ -17,8 +17,12 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import acquire_repo_mutation_lock as _acquire_repo_mutation_lock  # noqa: E402
+
+pytestmark = pytest.mark.slow
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "tools" / "scripts" / "generate_adr_index.py"
@@ -28,6 +32,7 @@ INDEX_PATH = ADR_DIR / "ADR.md"
 
 def _load_module() -> Any:
     """按路径加载生成器模块 (文件名含连字符, 不能直接 import)。
+
 
     必须先注册进 sys.modules: 模块里的 @dataclass 在求值时会回查
     sys.modules[cls.__module__], 未注册会抛 AttributeError。

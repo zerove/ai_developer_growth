@@ -27,6 +27,8 @@ from tools.scripts.release import (
     run_cmd,
 )
 
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 
@@ -48,6 +50,7 @@ class TestVersionOps:
 
     def test_parse_version_pads_zeros(self) -> None:
         assert parse_version("2.5") == (2, 5, 0)
+
         assert parse_version("7") == (7, 0, 0)
 
     @pytest.mark.parametrize(

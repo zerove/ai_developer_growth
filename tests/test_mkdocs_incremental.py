@@ -19,6 +19,8 @@ from tools.scripts.mkdocs_incremental import (
     site_exists,
 )
 
+pytestmark = pytest.mark.slow
+
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:

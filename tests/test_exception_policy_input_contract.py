@@ -25,6 +25,8 @@ import yaml
 
 from tools.scripts.hooks.misc_runner import _to_rfc3339
 
+pytestmark = pytest.mark.slow
+
 ROOT = Path(__file__).resolve().parent.parent
 TRACKED_EXCEPTIONS = ROOT / ".jcode" / "exceptions.yaml"
 POLICY_DIR = ROOT / ".jcode" / "policies"
@@ -48,6 +50,7 @@ class TestRfc3339Normalization:
         assert _to_rfc3339("") == ""
 
     def test_unparsable_kept_verbatim(self) -> None:
+
         assert _to_rfc3339("not-a-date") == "not-a-date"
 
     def test_result_is_rfc3339(self) -> None:

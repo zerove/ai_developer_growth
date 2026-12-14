@@ -22,6 +22,10 @@ import textwrap
 import unittest
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # 不从 ast_parser 导入映射表: 那样在旧实现下会直接 ImportError,
@@ -45,6 +49,9 @@ _BLOCKER = '''
 import sys
 
 BLOCKED = {blocked!r}
+
+
+import pytest
 
 
 class _BlockingFinder:

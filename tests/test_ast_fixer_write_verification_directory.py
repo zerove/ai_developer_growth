@@ -1,5 +1,6 @@
 # 拆分自 tests/test_ast_fixer_write_verification.py
 
+
 """写盘前语法自检兜底回归测试 (ADR-070).
 
 背景 (实测, 非推断):
@@ -40,6 +41,8 @@ import pytest
 
 from tools.scripts.rules_engine.ast_fixer import ASTFixer
 from tools.scripts.rules_engine.ast_parser import FileAST
+
+pytestmark = pytest.mark.slow
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

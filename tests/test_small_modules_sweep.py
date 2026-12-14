@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from tools.scripts._common import get_project_root
 from tools.scripts.ai_pr_reviewer import (
     check_architecture_findings,
@@ -14,6 +16,8 @@ from tools.scripts.ai_pr_reviewer import (
 from tools.scripts.arch_visualizer import generate_mermaid_diagram, scan_python_imports
 from tools.scripts.dev_metrics import compute, first_commit_date, git_log_since
 from tools.scripts.semantic_code_graph import CodeNode, SemanticCodeGraph
+
+pytestmark = pytest.mark.slow
 
 REPO_ROOT = get_project_root()
 PY = sys.executable

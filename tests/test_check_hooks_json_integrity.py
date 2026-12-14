@@ -23,6 +23,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import (  # noqa: E402
     acquire_repo_mutation_lock as _acquire_repo_mutation_lock,
@@ -30,6 +32,8 @@ from conftest import (  # noqa: E402
 from conftest import (
     acquire_repo_read_lock,
 )
+
+pytestmark = pytest.mark.slow
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "tools" / "scripts" / "check_hooks_json_integrity.sh"

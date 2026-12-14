@@ -38,12 +38,15 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conftest import acquire_repo_read_lock  # noqa: E402
 
+pytestmark = pytest.mark.slow
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "tools" / "scripts" / "check_hooks_json_integrity.sh"
 
 # 顶层即产生副作用的"目标脚本": 若校验器执行了它, 哨兵文件必然出现
 EVIL_SCRIPT = """\
 import pathlib
+
 
 pathlib.Path({sentinel!r}).write_text("executed", encoding="utf-8")
 print("help ok")

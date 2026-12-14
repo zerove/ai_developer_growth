@@ -1,4 +1,4 @@
-.PHONY: help lint format format-fix typecheck test test-cov docs-build-force ci-local ci-local-fast check-quality security audit validate-docs check-index sync-refs validate-governance-docs check-ai-sdlc audit-hallucination link-audit validate-cases scan full-audit full-validate docs-build test-fast check release setup-git workflow-pr workflow-weekly workflow-release clean quick discover jcode list-tools new-skill release-version cov-diff cov-module cov-gate cov-snapshot context-status context-split stats stats-check
+.PHONY: help lint format format-fix typecheck test test-full test-cov docs-build-force ci-local ci-local-fast check-quality security audit validate-docs check-index sync-refs validate-governance-docs check-ai-sdlc audit-hallucination link-audit validate-cases scan full-audit full-validate docs-build test-fast check release setup-git workflow-pr workflow-weekly workflow-release clean quick discover jcode list-tools new-skill release-version cov-diff cov-module cov-gate cov-snapshot context-status context-split stats stats-check
 
 # 门禁统一用项目 venv 的 Python（CONTEXT：.venv/bin/python 3.11，不可用裸 python；CI 无 .venv 时回退）
 PYTHON ?= $(shell test -x .venv/bin/python && echo .venv/bin/python || echo python)
@@ -18,12 +18,15 @@ format-fix:  ## 自动修复格式
 typecheck:  ## 运行 mypy 类型检查
 	$(PYTHON) -m tools.scripts.hooks_runner typecheck
 
-test:  ## 运行 pytest 测试 (并行, 始终产出覆盖率报告)
+test:  ## 运行 pytest 测试 (快层: 跳过 slow, 覆盖率未测; 全量见 test-full)
 	$(PYTHON) -m tools.scripts.hooks_runner test
 
-test-cov:  ## 同test —— 覆盖率已始终启用, 保留此名仅为向后兼容
-	@echo "注意: 覆盖率已始终启用 (--cov=tools --cov=.jcode/scripts), test-cov 等价于 test"
-	@$(MAKE) --no-print-directory test
+test-full:  ## 运行 pytest 全量测试 (含 slow 与覆盖率门禁, 等价于旧 test)
+	ADG_TEST_FULL=1 $(PYTHON) -m tools.scripts.hooks_runner test
+
+test-cov:  ## 同test-full —— 覆盖率门禁仅全量启用, 保留此名仅为向后兼容
+	@echo "注意: test-cov 等价于 test-full（全量 + 覆盖率门禁）"
+	@$(MAKE) --no-print-directory test-full
 
 check-quality:  ## 运行完整质量检查 (lint + format + typecheck + test + coverage)
 	$(PYTHON) -m tools.scripts.hooks_runner full

@@ -12,7 +12,11 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import pytest
+
 from tools.scripts.agents import multi_agent_orch as orch_module  # noqa: E402
+
+pytestmark = pytest.mark.slow
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "tools" / "scripts" / "agents" / "multi_agent_orch.py"
@@ -27,6 +31,7 @@ def _append_in_subprocess(queue_path: Path, task_id: str) -> None:
         "from tools.scripts.agents.multi_agent_orch import _append_task\n"
         "_append_task(Path(sys.argv[2]), {'task_id': sys.argv[3]})\n"
     )
+
     subprocess.run(
         [sys.executable, "-c", code, str(SCRIPT), str(queue_path), task_id, str(REPO_ROOT)],
         check=True,

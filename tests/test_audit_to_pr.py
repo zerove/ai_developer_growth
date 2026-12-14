@@ -6,11 +6,15 @@ import unittest
 from io import StringIO
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from tools.scripts.audit_to_pr import (
     format_audit_results_json,
     parse_audit_output,
     run_governance_audit,
 )
+
+pytestmark = pytest.mark.slow
 
 
 class TestAuditToPr(unittest.TestCase):

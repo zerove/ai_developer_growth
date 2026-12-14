@@ -5,6 +5,8 @@ from __future__ import annotations
 import subprocess
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from tools.scripts.hooks.basic_checks import (
     BASIC_CHECKS,
     CODE_EXTENSIONS,
@@ -122,6 +124,7 @@ class TestRunLint:
         assert passed is True
 
     @patch("tools.scripts.hooks.basic_checks._run_subprocess")
+    @pytest.mark.slow  # run_security 末尾内置 secret 扫描未 mock，用例真实全仓扫描
     def test_run_security(self, mock_sub: MagicMock) -> None:
         mock_sub.return_value = (True, "clean")
         passed, output = run_security()
@@ -131,6 +134,7 @@ class TestRunLint:
         assert mock_sub.call_count == 2
 
     @patch("tools.scripts.hooks.basic_checks._run_subprocess")
+    @pytest.mark.slow  # run_security 末尾内置 secret 扫描未 mock，用例真实全仓扫描
     def test_run_security_bandit_fails(self, mock_sub: MagicMock) -> None:
         mock_sub.side_effect = [(False, "issue found"), (True, "clean")]
         passed, output = run_security()

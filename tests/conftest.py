@@ -21,7 +21,7 @@ import warnings
 from collections.abc import Iterator
 from contextlib import suppress
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -30,7 +30,8 @@ import pytest
 # 导致依赖 `import tools` 的测试模块收集失败 (ModuleNotFoundError: No module named 'tools').
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools.scripts.search.tfidf_engine import EnhancedTFIDF  # noqa: E402
+if TYPE_CHECKING:
+    from tools.scripts.search.tfidf_engine import EnhancedTFIDF  # noqa: E402,F401
 
 # Suppress tree-sitter deprecation warnings project-wide
 warnings.filterwarnings("ignore", category=FutureWarning, module="tree_sitter")
@@ -270,14 +271,16 @@ Test scenarios.
 """
 
 
-def _serialize_shared_index(index: EnhancedTFIDF) -> dict[str, Any]:
+def _serialize_shared_index(index: "EnhancedTFIDF") -> dict[str, Any]:
     """把 EnhancedTFIDF 序列化为 JSON 可承载的纯 dict（安全策略禁用 pickle 反序列化）."""
     return index.to_dict()
 
 
-def _restore_shared_index(payload: dict[str, Any]) -> EnhancedTFIDF:
+def _restore_shared_index(payload: dict[str, Any]) -> "EnhancedTFIDF":
     """从 JSON payload 重建 EnhancedTFIDF（结构与序列化互为镜像）."""
-    return EnhancedTFIDF.from_dict(payload)
+    from tools.scripts.search.tfidf_engine import EnhancedTFIDF as _EnhancedTFIDF
+
+    return _EnhancedTFIDF.from_dict(payload)
 
 
 @pytest.fixture(scope="session")

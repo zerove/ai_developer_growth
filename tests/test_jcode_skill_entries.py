@@ -23,11 +23,14 @@ from conftest import acquire_repo_read_lock  # noqa: E402
 from tools.scripts.agents import knowledge_curator as kc_module  # noqa: E402
 from tools.scripts.agents import multi_agent_orch as mao_module  # noqa: E402
 
+pytestmark = pytest.mark.slow
+
 _SCRIPTS = Path(__file__).resolve().parent.parent / ".jcode" / "scripts"
 
 
 def _load(name: str, alias: str):
     """按 importlib 加载带连字符文件名的 skill 脚本。
+
 
     脚本内部用 `from _common import ...` 同级导入，必须先把目录放进 sys.path。
     """

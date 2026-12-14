@@ -4,164 +4,23 @@ Jcode Config - 参数化配置系统
 适用于任何项目的配置加载和管理。
 """
 
-import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ._jcode_config_io import _JcodeConfigIOMixin
+from ._project_config_types import AgentConfig, ProjectConfig
 
-@dataclass
-class ProjectConfig:
-    """项目配置"""
-
-    name: str
-    type: str  # library, webapp, api, cli, knowledge-base
-    language: str
-    framework: str | None = None
-
-    # 目录结构
-    source_dir: str = "src"
-    tests_dir: str = "tests"
-    docs_dir: str = "docs"
-    scripts_dir: str = "scripts"
-
-    # 质量门禁
-    min_test_coverage: int = 70
-    lint_tool: str = "ruff"
-    type_checker: str | None = None
-    security_scanner: str = "bandit"
+__all__ = ["AgentConfig", "JcodeConfig", "ProjectConfig", "init_project"]
 
 
 @dataclass
-class AgentConfig:
-    """Agent 配置"""
-
-    name: str
-    description: str
-    responsibilities: list[str] = field(default_factory=list)
-    tools: list[str] = field(default_factory=list)
-    triggers: list[str] = field(default_factory=list)
-
-
-@dataclass
-class JcodeConfig:
+class JcodeConfig(_JcodeConfigIOMixin):
     """Jcode 完整配置"""
 
     project: ProjectConfig
     agents: list[AgentConfig] = field(default_factory=list)
     hooks: dict[str, Any] = field(default_factory=dict)
-
-    @classmethod
-    def load(cls, config_path: str) -> "JcodeConfig":
-        """从文件加载配置"""
-        path = Path(config_path)
-
-        if path.suffix in (".yaml", ".yml"):
-            return cls._load_yaml(path)
-        elif path.suffix == ".json":
-            return cls._load_json(path)
-        else:
-            raise ValueError(f"Unsupported config format: {path.suffix}")
-
-    @classmethod
-    def _load_yaml(cls, path: Path) -> "JcodeConfig":
-        """加载 YAML 配置"""
-        try:
-            import yaml
-
-            with open(path) as f:
-                data = yaml.safe_load(f)
-        except ImportError:
-            data = cls._parse_yaml_simple(path)
-
-        return cls._from_dict(data)
-
-    @classmethod
-    def _load_json(cls, path: Path) -> "JcodeConfig":
-        """加载 JSON 配置"""
-        with open(path) as f:
-            data = json.load(f)
-        return cls._from_dict(data)
-
-    @classmethod
-    def _from_dict(cls, data: dict[str, Any]) -> "JcodeConfig":
-        """从字典创建配置"""
-        project_data = data.get("project", {})
-        project = ProjectConfig(
-            name=project_data.get("name", "unknown"),
-            type=project_data.get("type", "library"),
-            language=project_data.get("language", "python"),
-            framework=project_data.get("framework"),
-            source_dir=project_data.get("directories", {}).get("source", "src"),
-            tests_dir=project_data.get("directories", {}).get("tests", "tests"),
-            docs_dir=project_data.get("directories", {}).get("docs", "docs"),
-            scripts_dir=project_data.get("directories", {}).get("scripts", "scripts"),
-            min_test_coverage=project_data.get("quality", {}).get("min_test_coverage", 70),
-            lint_tool=project_data.get("quality", {}).get("lint_tool", "ruff"),
-            type_checker=project_data.get("quality", {}).get("type_checker"),
-            security_scanner=project_data.get("quality", {}).get("security_scanner", "bandit"),
-        )
-
-        agents = []
-        for agent_name, agent_data in data.get("agents", {}).items():
-            if isinstance(agent_data, dict):
-                agents.append(
-                    AgentConfig(
-                        name=agent_name,
-                        description=agent_data.get("description", ""),
-                        responsibilities=agent_data.get("responsibilities", []),
-                        tools=agent_data.get("tools", []),
-                        triggers=agent_data.get("triggers", []),
-                    )
-                )
-
-        return cls(
-            project=project,
-            agents=agents,
-            hooks=data.get("hooks", {}),
-        )
-
-    @classmethod
-    def _parse_yaml_simple(cls, path: Path) -> dict[str, Any]:
-        """简单 YAML 解析（无 PyYAML 依赖）"""
-        data = {}
-        with open(path) as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith("#") and ":" in line:
-                    key, _, value = line.partition(":")
-                    key = key.strip()
-                    value = value.strip().strip('"').strip("'")
-                    if value:
-                        data[key] = value
-        return data
-
-    def save(self, config_path: str) -> None:
-        """保存配置到文件"""
-        path = Path(config_path)
-        data = self.to_dict()
-
-        if path.suffix == ".json":
-            with open(path, "w") as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
-        elif path.suffix in (".yaml", ".yml"):
-            with open(path, "w") as f:
-                f.write("# Jcode Project Configuration\n")
-                f.write("project:\n")
-                f.write(f'  name: "{self.project.name}"\n')
-                f.write(f'  type: "{self.project.type}"\n')
-                f.write(f'  language: "{self.project.language}"\n')
-                if self.project.framework:
-                    f.write(f'  framework: "{self.project.framework}"\n')
-                f.write("  directories:\n")
-                f.write(f'    source: "{self.project.source_dir}"\n')
-                f.write(f'    tests: "{self.project.tests_dir}"\n')
-                f.write(f'    docs: "{self.project.docs_dir}"\n')
-                f.write("  quality:\n")
-                f.write(f"    min_test_coverage: {self.project.min_test_coverage}\n")
-                f.write(f'    lint_tool: "{self.project.lint_tool}"\n')
-        else:
-            raise ValueError(f"Unsupported config format: {path.suffix}")
 
     def to_dict(self) -> dict[str, Any]:
         """转换为字典"""
@@ -197,91 +56,21 @@ class JcodeConfig:
         }
 
 
-def init_project(
+# 被迁类定义在子模块中，__module__ 指回门面以保全既有导入面语义
+ProjectConfig.__module__ = __name__
+AgentConfig.__module__ = __name__
+
+
+def _write_project_md(
+    jcode_dir: Path,
+    config: JcodeConfig,
+    defaults: dict[str, str],
     project_name: str,
-    project_type: str = "library",
-    language: str = "python",
-    framework: str | None = None,
-    output_dir: str = ".",
-) -> JcodeConfig:
-    """
-    初始化项目配置
-
-    Args:
-        project_name: 项目名称
-        project_type: 项目类型 (library, webapp, api, cli, knowledge-base)
-        language: 编程语言
-        framework: 框架（可选）
-        output_dir: 输出目录
-
-    Returns:
-        JcodeConfig: 项目配置
-    """
-    tool_defaults = {
-        "python": {
-            "lint": "ruff",
-            "type": "mypy",
-            "test": "pytest",
-            "security": "bandit",
-        },
-        "typescript": {
-            "lint": "eslint",
-            "type": "tsc",
-            "test": "vitest",
-            "security": "semgrep",
-        },
-        "rust": {
-            "lint": "clippy",
-            "type": "cargo",
-            "test": "cargo",
-            "security": "cargo-audit",
-        },
-        "go": {
-            "lint": "golangci-lint",
-            "type": "go vet",
-            "test": "go test",
-            "security": "gosec",
-        },
-    }
-
-    defaults = tool_defaults.get(language, tool_defaults["python"])
-
-    config = JcodeConfig(
-        project=ProjectConfig(
-            name=project_name,
-            type=project_type,
-            language=language,
-            framework=framework,
-            lint_tool=defaults["lint"],
-            type_checker=defaults.get("type"),
-            security_scanner=defaults["security"],
-        ),
-        agents=[
-            AgentConfig(
-                name="code-guardian",
-                description="维护代码质量、安全、风格一致性",
-                responsibilities=["lint检查", "测试运行", "安全扫描"],
-                tools=["lint", "test", "security"],
-                triggers=["on_commit", "on_pr"],
-            ),
-            AgentConfig(
-                name="doc-curator",
-                description="维护文档完整性、链接有效性",
-                responsibilities=["链接检查", "格式验证", "索引更新"],
-                tools=["read", "write", "edit"],
-                triggers=["on_merge", "scheduled"],
-            ),
-        ],
-    )
-
-    output_path = Path(output_dir)
-    output_path.mkdir(parents=True, exist_ok=True)
-
-    config.save(str(output_path / "jcode.yaml"))
-
-    jcode_dir = output_path / ".jcode"
-    jcode_dir.mkdir(exist_ok=True)
-
+    project_type: str,
+    language: str,
+    framework: str | None,
+) -> None:
+    """写入 .jcode/PROJECT.md（自 init_project 抽出，内容逐字不变）"""
     (jcode_dir / "PROJECT.md").write_text(
         f"""# {project_name} - jcode Configuration
 
@@ -315,5 +104,99 @@ def init_project(
 """,
         encoding="utf-8",
     )
+
+
+_TOOL_DEFAULTS: dict[str, dict[str, str]] = {
+    "python": {
+        "lint": "ruff",
+        "type": "mypy",
+        "test": "pytest",
+        "security": "bandit",
+    },
+    "typescript": {
+        "lint": "eslint",
+        "type": "tsc",
+        "test": "vitest",
+        "security": "semgrep",
+    },
+    "rust": {
+        "lint": "clippy",
+        "type": "cargo",
+        "test": "cargo",
+        "security": "cargo-audit",
+    },
+    "go": {
+        "lint": "golangci-lint",
+        "type": "go vet",
+        "test": "go test",
+        "security": "gosec",
+    },
+}
+
+
+def _default_agents() -> list[AgentConfig]:
+    """init_project 的默认智能体列表（逐字迁移）。"""
+    return [
+        AgentConfig(
+            name="code-guardian",
+            description="维护代码质量、安全、风格一致性",
+            responsibilities=["lint检查", "测试运行", "安全扫描"],
+            tools=["lint", "test", "security"],
+            triggers=["on_commit", "on_pr"],
+        ),
+        AgentConfig(
+            name="doc-curator",
+            description="维护文档完整性、链接有效性",
+            responsibilities=["链接检查", "格式验证", "索引更新"],
+            tools=["read", "write", "edit"],
+            triggers=["on_merge", "scheduled"],
+        ),
+    ]
+
+
+def init_project(
+    project_name: str,
+    project_type: str = "library",
+    language: str = "python",
+    framework: str | None = None,
+    output_dir: str = ".",
+) -> JcodeConfig:
+    """
+    初始化项目配置
+
+    Args:
+        project_name: 项目名称
+        project_type: 项目类型 (library, webapp, api, cli, knowledge-base)
+        language: 编程语言
+        framework: 框架（可选）
+        output_dir: 输出目录
+
+    Returns:
+        JcodeConfig: 项目配置
+    """
+    defaults = _TOOL_DEFAULTS.get(language, _TOOL_DEFAULTS["python"])
+
+    config = JcodeConfig(
+        project=ProjectConfig(
+            name=project_name,
+            type=project_type,
+            language=language,
+            framework=framework,
+            lint_tool=defaults["lint"],
+            type_checker=defaults.get("type"),
+            security_scanner=defaults["security"],
+        ),
+        agents=_default_agents(),
+    )
+
+    output_path = Path(output_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+
+    config.save(str(output_path / "jcode.yaml"))
+
+    jcode_dir = output_path / ".jcode"
+    jcode_dir.mkdir(exist_ok=True)
+
+    _write_project_md(jcode_dir, config, defaults, project_name, project_type, language, framework)
 
     return config

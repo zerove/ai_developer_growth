@@ -119,6 +119,45 @@ def _run_builtin_secret_scan() -> tuple[bool, str]:
     return True, f"No secrets found (tools: {tools})"
 
 
+# pip-audit 网络失败类输出片段（实测依据：pip-audit 2.10.1 离线时输出
+# "ERROR:pip_audit._cli:Could not connect to OSV's vulnerability feed" +
+# "Tip: your network may be blocking this service"，退出码同为 1；
+# 漏洞检出时输出 "Found N known vulnerabilities"，故必须靠文本分流）。
+_PIP_AUDIT_NETWORK_MARKERS = (
+    "Could not connect",
+    "network may be blocking",
+    "ConnectTimeout",
+    "ConnectionError",
+    "Max retries exceeded",
+    "Name or service not known",
+    "Temporary failure in name resolution",
+    "timed out after",
+    "ServiceError",
+)
+
+
+def _is_pip_audit_network_failure(output: str) -> bool:
+    """判断 pip-audit 输出是否为网络/离线失败（区别于检出漏洞）。"""
+    if "known vulnerabilities" in output:
+        return False
+    return any(marker in output for marker in _PIP_AUDIT_NETWORK_MARKERS)
+
+
+def _classify_pip_audit(passed: bool, out: str) -> tuple[bool, str]:
+    """pip-audit 三态分类: 未安装/离线降级跳过, 漏洞检出保持失败.
+
+    实测依据: pip-audit 2.10.1 只有退出码 0/1, 漏洞与网络失败同为 1,
+    只能靠输出文本区分 (见 _PIP_AUDIT_NETWORK_MARKERS 注释).
+    """
+    if passed:
+        return True, out + "\n(pip-audit 状态: 已运行，未检出已知漏洞)"
+    if "command not found" in out:
+        return True, out + "\n(pip-audit 状态: 未安装，按 || true 降级跳过)"
+    if _is_pip_audit_network_failure(out):
+        return True, out + "\n(pip-audit 状态: 疑似离线/网络失败，按降级跳过；非漏洞检出)"
+    return False, out + "\n(pip-audit 状态: 检出已知漏洞或扫描失败)"
+
+
 def run_security() -> tuple[bool, str]:
     """Run security scan (bandit + pip-audit + builtin secret scan).
 
@@ -144,16 +183,13 @@ def run_security() -> tuple[bool, str]:
     )
     results.append(("bandit", bandit_passed, bandit_out))
 
-    # pip-audit: `|| true` 可选降级（与 doctor 声明及 test_gate_hardening 约定一致；
-    # 缺失时跳过而非失败。CI 安装 pip-audit，故不影响远端判别力。）
+    # pip-audit: || true 可选降级; 三态分类见 _classify_pip_audit (方案 §1.2)
     audit_passed, audit_out = _resolve_attr("_run_subprocess")(
         ["pip-audit", "--desc", "--timeout", "30"],
         timeout=120,
         description="pip-audit",
     )
-    if not audit_passed and "command not found" in audit_out:
-        audit_passed = True
-        audit_out += "\n(pip-audit 未安装，按 || true 降级跳过)"
+    audit_passed, audit_out = _classify_pip_audit(audit_passed, audit_out)
     results.append(("pip-audit", audit_passed, audit_out))
 
     # 内置 secret 扫描

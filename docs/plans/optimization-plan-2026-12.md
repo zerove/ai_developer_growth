@@ -30,6 +30,8 @@ status: proposed
 
 ### 1.1 补齐 CHANGELOG 并接入门禁
 
+> **处置状态（2026-12-13，已处置，待人工核对后提交）**：已按实测范围回补 `## [Unreleased 里程碑] 更新日志回补 (2026-12-13)`（位于 Unreleased 之后、`## [2.24.0]` 之前，共 133 条，覆盖 `v2.24.0..HEAD` 全量提交主题原文），并在 Unreleased 顶部加历史回补注记（ADR-077 原文未动）；`.github/workflows/docs-governance.yml` 的 Docs Governance Gates 已加最新 tag 与 `## [<ver>]` 对应检查（checkout 补 `fetch-depth: 0`/`fetch-tags: true`）。负向验证：真实最新 tag `v2.24.0` 通过（exit 0），伪版本 `9.99.9` 失败（exit 1）。注：本条回补口径为 v2.24.0 以来 133 个提交，与本节原文“571 次提交/停在 11-12”为计划编写时的旧口径不一致，已以当前实测为准，历史版本段落与全部 tag 的逐一对齐仍需人工核对。全部 41 个 tag 逐一对齐：仅 v2.5.0 历史 tag 无对应章节（既存缺口，非本轮引入），最新 tag 检查只守‘最新 tag 有章节’，历史缺口留待版本整理时回补。
+
 - **证据**：CHANGELOG.md 停在 11-12，之后 571 次提交未同步；tag 已到 v2.9.x 与 changelog 对不上。
 - **改法**：按 tag 区间回补 v2.10.0 以来条目（从 git log 生成初稿，人工核对）；CI 增加检查：新 tag 存在但 CHANGELOG 无对应版本段落时失败（docs-governance workflow 内加一步即可，不新开 workflow）。
 - **验收**：`grep -c '^## \[' CHANGELOG.md` 与 `git tag` 数量偏差 ≤1；删除某版本段落做负向测试，docs-governance 失败。
@@ -41,6 +43,7 @@ status: proposed
 - **改法**：把 `pip-audit` 加入 `requirements-dev.txt` 并本地安装，使 doctor 该项转绿；或在 doctor 中把它改成必需项与 CI 对齐。
 - **验收**：`make doctor` 全项 ✅；故意装一个已知漏洞包版本，security 门禁能报出。
 - **风险**：极低。`pip-audit` 需要联网查漏洞库，离线环境会失败，门禁脚本需区分“离线”与“有漏洞”两种退出。
+- **处置状态（2026-12-13 已处置）**：`pip-audit>=2.7.0` 已追加至 `requirements-dev.txt`（第 19 行）与 `pyproject.toml` 的 `dev-core`、`dev` 两组（与 CI 的核心开发工具同组）；本地 `.venv` 已实装 `pip-audit 2.10.1`（`pip-audit --version` 退出码 0），doctor 该项转绿。security 门禁三态区分已落地（`tools/scripts/hooks/_basic_checks_config.py` 的 `run_security` + `_is_pip_audit_network_failure`）：未安装→降级跳过并标注「未安装」；离线/网络失败→标注「疑似离线」降级跳过；检出漏洞→失败。**语义变化明示**：此前离线失败会使 security 门禁整体失败，现离线同样降级跳过（不变红），以免无网环境全红；漏洞检出仍是失败，判别力不降。实测依据：pip-audit 2.10.1 源码只有退出码 0/1，漏洞（`Found N known vulnerabilities`）与网络失败（`Could not connect to ... vulnerability feed` / `your network may be blocking this service`，实测退出码同为 1）不能靠退出码区分，故按输出文本分流。
 
 ### 1.3 固定 pytest-timeout 的本地声明一致性
 
@@ -48,6 +51,7 @@ status: proposed
 - **改法**：本地用项目 venv 运行测试（Makefile 的 `$(PYTHON)` 已指向 .venv）；在 `make doctor` 中增加 pytest-timeout 存在性检查，避免再次静默降级。
 - **验收**：`pytest tests/test_adg_cli_smoke.py -q` 无 Unknown config 警告；doctor 新增项输出 ✅。
 - **风险**：低。注意不要把系统 mise 的 python3.12 与项目 .venv 混用（本次评估正踩了此坑）。
+- **关闭标注（2026-12-13 已关闭）**：实测本地已装好，无需改代码。`requirements-dev.txt:18` 已有 `pytest-timeout==2.3.1`，`.venv/bin/python -c "import pytest_timeout"` 导入成功（退出码 0，模块位于 `.venv/lib/python3.11/site-packages/pytest_timeout.py`）；`pyproject.toml` 的 `dev-core`/`dev` 组亦已声明 `pytest-timeout>=2.1.0`。先前 `Unknown config option: timeout` 警告系误用系统 Python/另一 venv 所致，与本项无关，已按「用项目 .venv」口径消解。
 
 ## 2. P1：测试提速（2-3 周，最高 ROI）
 

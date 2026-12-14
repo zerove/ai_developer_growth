@@ -73,6 +73,11 @@ def _doctor_check_toolchain(checks: list[tuple[bool, str, bool]]) -> None:
     required 必须与实际门禁用法一致：security 检查中 pip-audit 是 `|| true`
     可选降级，若在此标为必需会导致 doctor 在完全健康的机器上返回非零——
     监控工具误报会使人开始忽略它，比不监控更糟。
+
+    声明为可选是因为离线/未装环境需降级（未安装或网络失败不使 security
+    门禁失败，见 _basic_checks_config 的三态实现），但项目开发环境应装：
+    pip-audit 已声明在 requirements-dev.txt 与 pyproject 的 dev-core/dev 组，
+    本机装好后此项显示已安装；可选只为无网/未装的边缘环境兜底。
     """
     tools_to_check: list[tuple[list[str], str, bool, str]] = [
         ([sys.executable, "-m", "ruff", "--version"], "ruff", True, "pip install ruff"),
@@ -80,10 +85,12 @@ def _doctor_check_toolchain(checks: list[tuple[bool, str, bool]]) -> None:
         ([sys.executable, "-m", "pytest", "--version"], "pytest", True, "pip install pytest"),
         (["bandit", "--version"], "bandit", True, "pip install bandit"),
         (
-            ["pip-audit", "--version"],
+            # 用 sys.executable -m pip_audit 而非裸 pip-audit：裸命令名依赖 PATH
+            # 是否含 .venv/bin，未激活 venv 时会误判未安装（与 ruff/mypy/pytest 同口径）。
+            [sys.executable, "-m", "pip_audit", "--version"],
             "pip-audit",
             False,
-            "pip install pip-audit (可选，未安装时 security 门禁降级跳过)",
+            "pip install pip-audit (可选：离线/未装环境需降级，但项目开发环境应装；已声明于 requirements-dev.txt 与 pyproject dev 组)",
         ),
     ]
     for cmd, name, required, hint in tools_to_check:

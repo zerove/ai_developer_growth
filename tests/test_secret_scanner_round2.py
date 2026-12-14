@@ -177,10 +177,13 @@ class TestScanAggregation:
         assert len(result.findings) == 1
 
 
+# 说明: tools=[] 在源码中为空列表假值会回退默认双工具, 故以下 scan_secrets 用例统一打桩 subprocess.run 返回空输出,
+# 使 scanned_files 计数与 sarif/json 写文件分支仍由 scan_secrets 真实执行, 不再真实起外部工具子进程。
 class TestScanSecretsEntrypoint:
     def test_sarif_output_file(self, tmp_path: Path) -> None:
         out = tmp_path / "report.sarif"
-        result = scan_secrets(tmp_path, tools=[], output_format="sarif", output_file=out)
+        with patch.object(subprocess, "run", return_value=_proc("[]")):
+            result = scan_secrets(tmp_path, tools=[], output_format="sarif", output_file=out)
         assert out.exists()
         data = json.loads(out.read_text())
         assert "runs" in data or isinstance(data, dict)
@@ -188,11 +191,13 @@ class TestScanSecretsEntrypoint:
 
     def test_json_output_file(self, tmp_path: Path) -> None:
         out = tmp_path / "r.json"
-        scan_secrets(tmp_path, tools=[], output_format="json", output_file=out)
+        with patch.object(subprocess, "run", return_value=_proc("[]")):
+            scan_secrets(tmp_path, tools=[], output_format="json", output_file=out)
         assert json.loads(out.read_text()) is not None
 
     def test_no_output_file_still_returns_result(self, tmp_path: Path) -> None:
-        r = scan_secrets(tmp_path, tools=[], output_format="text")
+        with patch.object(subprocess, "run", return_value=_proc("[]")):
+            r = scan_secrets(tmp_path, tools=[], output_format="text")
         assert r.scanned_files == 0
 
 
@@ -201,13 +206,15 @@ class TestScannedFilesCounter:
 
     def test_scanned_files_zero_when_no_tools(self, tmp_path: Path) -> None:
         """空目录 + tools=[] → scanned_files=0 (无工具扫描)."""
-        r = scan_secrets(tmp_path, tools=[], output_format="text")
+        with patch.object(subprocess, "run", return_value=_proc("[]")):
+            r = scan_secrets(tmp_path, tools=[], output_format="text")
         assert r.scanned_files == 0
 
     def test_scanned_files_zero_when_scan_workspace_disabled(self, tmp_path: Path) -> None:
         """scan_workspace=False → scanned_files=0 (仅统计 workspace 模式)."""
         (tmp_path / "a.py").write_text("x = 1")
-        r = scan_secrets(tmp_path, tools=[], output_format="text", scan_workspace=False)
+        with patch.object(subprocess, "run", return_value=_proc("[]")):
+            r = scan_secrets(tmp_path, tools=[], output_format="text", scan_workspace=False)
         assert r.scanned_files == 0
 
     def test_scanned_files_counts_real_files(self, tmp_path: Path) -> None:
@@ -216,7 +223,8 @@ class TestScannedFilesCounter:
         (tmp_path / "b.py").write_text("y = 2")
         (tmp_path / "sub").mkdir()
         (tmp_path / "sub" / "c.py").write_text("z = 3")
-        r = scan_secrets(tmp_path, tools=[], output_format="text")
+        with patch.object(subprocess, "run", return_value=_proc("[]")):
+            r = scan_secrets(tmp_path, tools=[], output_format="text")
         assert r.scanned_files == 3
 
     def test_scanned_files_excludes_git_directory(self, tmp_path: Path) -> None:
@@ -225,12 +233,14 @@ class TestScannedFilesCounter:
         (tmp_path / ".git").mkdir()
         (tmp_path / ".git" / "config").write_text("git config")
         (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/main")
-        r = scan_secrets(tmp_path, tools=[], output_format="text")
+        with patch.object(subprocess, "run", return_value=_proc("[]")):
+            r = scan_secrets(tmp_path, tools=[], output_format="text")
         assert r.scanned_files == 1  # 只计 a.py, 不计 .git/
 
     def test_scanned_files_single_file(self, tmp_path: Path) -> None:
         """path 是单文件 → scanned_files=1."""
         f = tmp_path / "single.py"
         f.write_text("x = 1")
-        r = scan_secrets(f, tools=[], output_format="text")
+        with patch.object(subprocess, "run", return_value=_proc("[]")):
+            r = scan_secrets(f, tools=[], output_format="text")
         assert r.scanned_files == 1

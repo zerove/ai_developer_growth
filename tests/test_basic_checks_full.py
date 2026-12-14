@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from tools.scripts._secret_scanner_result import SecretScanResult as _SecretScanResult
 from tools.scripts.hooks.basic_checks import (
     BASIC_CHECKS,
     CODE_EXTENSIONS,
@@ -200,14 +201,19 @@ class TestRunTests:
         assert "--tb=short" in args
 
 
-# run_security 末尾 _run_builtin_secret_scan 未 mock、用例真实全仓扫描，属真实外部执行故整类标慢。
-@pytest.mark.slow
+# run_security 末尾内置 secret 扫描经门面 scan_secrets 注入干净结果: 保留 _run_builtin_secret_scan 真实分支, 不再真实全仓扫描, 故去 slow 留快层。
+def _clean_scan_result() -> _SecretScanResult:
+    return _SecretScanResult(findings=[], scanned_files=3, scan_duration_ms=1, tools_used=["builtin-regex"], errors=[])
+
+
 class TestRunSecurity:
     """Tests for run_security function."""
 
     @patch("tools.scripts.hooks.basic_checks._run_subprocess")
-    def test_run_security_pass(self, mock_run):
+    @patch("tools.scripts.hooks.basic_checks.scan_secrets")
+    def test_run_security_pass(self, mock_scan, mock_run):
         """Test run_security when both checks pass."""
+        mock_scan.return_value = _clean_scan_result()
         mock_run.side_effect = [
             (True, "bandit output"),  # bandit
             (True, "audit output"),  # pip-audit
@@ -216,11 +222,15 @@ class TestRunSecurity:
         assert passed is True
         assert "bandit output" in output
         assert "audit output" in output
+        assert "No secrets found" in output
         assert mock_run.call_count == 2
+        mock_scan.assert_called_once()
 
     @patch("tools.scripts.hooks.basic_checks._run_subprocess")
-    def test_run_security_bandit_fail(self, mock_run):
+    @patch("tools.scripts.hooks.basic_checks.scan_secrets")
+    def test_run_security_bandit_fail(self, mock_scan, mock_run):
         """Test run_security when bandit fails."""
+        mock_scan.return_value = _clean_scan_result()
         mock_run.side_effect = [
             (False, "bandit failed"),
             (True, "audit output"),
@@ -230,8 +240,10 @@ class TestRunSecurity:
         assert "bandit failed" in output
 
     @patch("tools.scripts.hooks.basic_checks._run_subprocess")
-    def test_run_security_audit_fail(self, mock_run):
+    @patch("tools.scripts.hooks.basic_checks.scan_secrets")
+    def test_run_security_audit_fail(self, mock_scan, mock_run):
         """Test run_security when pip-audit fails."""
+        mock_scan.return_value = _clean_scan_result()
         mock_run.side_effect = [
             (True, "bandit output"),
             (False, "audit failed"),
@@ -239,10 +251,13 @@ class TestRunSecurity:
         passed, output = run_security()
         assert passed is False
         assert "audit failed" in output
+        assert "检出已知漏洞" in output
 
     @patch("tools.scripts.hooks.basic_checks._run_subprocess")
-    def test_run_security_audit_missing_degrades(self, mock_run):
+    @patch("tools.scripts.hooks.basic_checks.scan_secrets")
+    def test_run_security_audit_missing_degrades(self, mock_scan, mock_run):
         """pip-audit 未安装时按 || true 降级跳过，security 门禁不因此失败。"""
+        mock_scan.return_value = _clean_scan_result()
         mock_run.side_effect = [
             (True, "bandit output"),
             (False, "pip-audit: command not found: pip-audit"),

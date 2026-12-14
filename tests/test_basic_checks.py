@@ -5,8 +5,7 @@ from __future__ import annotations
 import subprocess
 from unittest.mock import MagicMock, patch
 
-import pytest
-
+from tools.scripts._secret_scanner_result import SecretScanResult as _SecretScanResult
 from tools.scripts.hooks.basic_checks import (
     BASIC_CHECKS,
     CODE_EXTENSIONS,
@@ -20,6 +19,10 @@ from tools.scripts.hooks.basic_checks import (
     run_tests,
     run_typecheck,
 )
+
+
+def _clean_scan_result() -> _SecretScanResult:
+    return _SecretScanResult(findings=[], scanned_files=3, scan_duration_ms=1, tools_used=["builtin-regex"], errors=[])
 
 
 class TestConstants:
@@ -123,19 +126,24 @@ class TestRunLint:
         passed, _ = run_tests()
         assert passed is True
 
+    # run_security 末尾内置 secret 扫描经门面 scan_secrets 注入干净结果, 不再真实全仓扫描, 故去 slow 留快层。
     @patch("tools.scripts.hooks.basic_checks._run_subprocess")
-    @pytest.mark.slow  # run_security 末尾内置 secret 扫描未 mock，用例真实全仓扫描
-    def test_run_security(self, mock_sub: MagicMock) -> None:
+    @patch("tools.scripts.hooks.basic_checks.scan_secrets")
+    def test_run_security(self, mock_scan: MagicMock, mock_sub: MagicMock) -> None:
+        mock_scan.return_value = _clean_scan_result()
         mock_sub.return_value = (True, "clean")
         passed, output = run_security()
         assert passed is True
         assert "bandit" in output
         assert "pip-audit" in output
+        assert "No secrets found" in output
         assert mock_sub.call_count == 2
+        mock_scan.assert_called_once()
 
     @patch("tools.scripts.hooks.basic_checks._run_subprocess")
-    @pytest.mark.slow  # run_security 末尾内置 secret 扫描未 mock，用例真实全仓扫描
-    def test_run_security_bandit_fails(self, mock_sub: MagicMock) -> None:
+    @patch("tools.scripts.hooks.basic_checks.scan_secrets")
+    def test_run_security_bandit_fails(self, mock_scan: MagicMock, mock_sub: MagicMock) -> None:
+        mock_scan.return_value = _clean_scan_result()
         mock_sub.side_effect = [(False, "issue found"), (True, "clean")]
         passed, output = run_security()
         assert passed is False

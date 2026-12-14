@@ -1,21 +1,6 @@
-"""项目统计单一事实来源 (Single Source of Truth)。
+"""项目统计单一事实来源：采集文档/案例/ADR/测试与质量门禁，同步 README 并记录趋势。
 
-从真实数据源自动采集 4 个关键指标 + 质量门禁结果，同步到 README.md
-统计表，并写入 .quality-trends/stats_history.jsonl 形成趋势记录。
-
-数据源 (全部实测，非硬编码):
-- 测试用例数: pytest --collect-only
-- 实践案例数: case-studies/*.md 文件计数
-- 架构决策数: docs/adr/*.md 文件计数
-- 核心文档数: docs/**/*.md 文件计数
-- 质量门禁: quality-gate --full --format json 的 summary (F 项新增，
-  问题数/基线豁免/通过率进入趋势历史，与其它指标同源同频)
-
-用法:
-    python -m tools.scripts.update_stats            # 同步 README 并记录趋势
-    python -m tools.scripts.update_stats --check    # 仅检查不一致 (CI 模式, 有漂移时退出码 1)
-    python -m tools.scripts.update_stats --json     # JSON 输出统计结果
-    python -m tools.scripts.update_stats --skip-quality-gate  # 跳过门禁采集 (快速模式)
+用法: python -m tools.scripts.update_stats [--check|--json|--skip-quality-gate]
 """
 
 from __future__ import annotations
@@ -28,8 +13,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-# ADR-079: 统一路径引导 —— `python -m tools.scripts.X`（包上下文）与
-# `python tools/scripts/X.py`（path[0]=tools/scripts）均由 _bootstrap 幂等补齐仓库根。
+# ADR-079: 统一路径引导 —— `python -m tools.scripts.X` 与 `python tools/scripts/X.py` 均由 _bootstrap 补齐仓库根。
 try:  # python -m tools.scripts.X (根已在 path)
     from tools.scripts import _bootstrap
 except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
@@ -38,8 +22,7 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
 
 from tools.scripts._common import get_project_root  # noqa: E402
 
-# 统计键 -> README 统计表行标签。
-# 行匹配规则: 表格行中包含该标签文本。
+# 统计键 -> README 统计表行标签（行匹配规则: 含该标签文本）。
 README_STATS_TABLE: dict[str, str] = {
     "core_docs": "📄 核心文档",
     "cases": "📚 实践案例",
@@ -48,17 +31,29 @@ README_STATS_TABLE: dict[str, str] = {
 }
 
 
-def count_docs(root: Path) -> int:
-    """docs/ Markdown 数（ADR-109 tracked 口径，详见 _count_docs_filesystem 回退）。"""
+def _tracked_files(root: Path, *paths: str) -> list[str] | None:
+    """ADR-109 tracked 口径取数: git ls-files -z；git 失败/空输出返回 None 回退。"""
     result = subprocess.run(
-        ["git", "ls-files", "-z", "docs"],
+        ["git", "-c", "core.fsmonitor=false", "ls-files", "-z", *paths],
         cwd=root,
         capture_output=True,
         text=True,
         timeout=60,
+        stdin=subprocess.DEVNULL,
     )
     if result.returncode == 0 and result.stdout.strip():
-        return sum(1 for p in result.stdout.split("\0") if p.lower().endswith(".md"))
+        files = [p for p in result.stdout.split("\0") if p]
+        # 异源回包 (如全量 mock 的 pytest 输出) 条目不以所查前缀开头 -> 回退文件系统
+        if all(any(p == pre or p.startswith(pre + "/") for pre in paths) for p in files):
+            return files
+    return None
+
+
+def count_docs(root: Path) -> int:
+    """docs/ Markdown 数（ADR-109 tracked 口径，详见 _count_docs_filesystem 回退）。"""
+    tracked = _tracked_files(root, "docs")
+    if tracked is not None:
+        return sum(1 for p in tracked if p.lower().endswith(".md"))
     return _count_docs_filesystem(root)
 
 
@@ -67,21 +62,48 @@ def _count_docs_filesystem(root: Path) -> int:
     return len(list((root / "docs").rglob("*.md")))
 
 
-def count_cases(root: Path) -> int:
-    """实践案例文档数（优先 docs/case-studies，兼容顶层 case-studies）。"""
-    candidates = [root / "docs" / "case-studies", root / "case-studies"]
-    for d in candidates:
+def _count_cases_filesystem(root: Path) -> int:
+    """count_cases 的文件系统回退（docs/case-studies 优先、顶层兜底）。"""
+    for d in [root / "docs" / "case-studies", root / "case-studies"]:
         if d.exists():
             return len(list(d.rglob("*.md")))
     return 0
 
 
-def count_adrs(root: Path) -> int:
-    """docs/adr/ 下 ADR 记录数（ADR-*.md）。"""
+def count_cases(root: Path) -> int:
+    """实践案例数（ADR-109 tracked 口径，只计 .md；目录顺序与文件系统回退一致）。"""
+    for d, rel in [
+        (root / "docs" / "case-studies", "docs/case-studies"),
+        (root / "case-studies", "case-studies"),
+    ]:
+        if not d.exists():
+            continue
+        tracked = _tracked_files(root, rel)
+        if tracked is None:
+            return _count_cases_filesystem(root)
+        return sum(1 for p in tracked if p.lower().endswith(".md"))
+    return 0
+
+
+def _is_adr_file(name: str) -> bool:
+    """ADR 文件名判定: 以 ADR- 开头且 .md 结尾（口径大小写对齐 tracked 实现）。"""
+    return name.startswith("ADR-") and name.lower().endswith(".md")
+
+
+def _count_adrs_filesystem(root: Path) -> int:
+    """count_adrs 的文件系统回退计数（git 不可用时）。"""
     adr_dir = root / "docs" / "adr"
     if not adr_dir.exists():
         return 0
-    return len(list(adr_dir.glob("ADR-*.md")))
+    return sum(1 for p in adr_dir.iterdir() if p.is_file() and _is_adr_file(p.name))
+
+
+def count_adrs(root: Path) -> int:
+    """docs/adr/ 下 ADR 记录数（ADR-109 tracked 口径，只计 ADR-*.md）。"""
+    tracked = _tracked_files(root, "docs/adr")
+    if tracked is not None:
+        return sum(1 for p in tracked if _is_adr_file(Path(p).name))
+    return _count_adrs_filesystem(root)
 
 
 def count_tests(root: Path) -> int:
@@ -100,13 +122,7 @@ def count_tests(root: Path) -> int:
 
 
 def collect_quality_gate(root: Path) -> dict[str, int | float] | None:
-    """F 项: 运行 quality-gate --full 并解析 JSON summary。
-
-    返回 {gate_total_files, gate_failed, gate_issues, gate_baseline_exempt}
-    或 None (门禁不可用时跳过，不阻断统计流程)。
-    注意: 门禁失败 (存在未豁免问题) 不算采集失败 —— 失败值本身就是要
-    记录的趋势数据；仅命令无法执行/输出不可解析时返回 None。
-    """
+    """F 项: quality-gate --full 的 summary；不可用时 None（门禁失败值本身是趋势数据）。"""
     hooks_runner = root / "tools" / "scripts" / "hooks_runner.py"
     if not hooks_runner.exists():
         return None
@@ -158,7 +174,6 @@ def sync_readme(readme: Path, stats: dict[str, int]) -> list[tuple[str, int | No
     """将统计数据写回 README 统计表; 返回 (标签, 旧值, 新值) 变更列表。"""
     content = readme.read_text(encoding="utf-8")
     changes: list[tuple[str, int | None, int]] = []
-
     for key, label in README_STATS_TABLE.items():
         new_value = stats[key]
         pattern = rf"({re.escape(label)}\s*\|\s*)(\d+)"
@@ -198,44 +213,27 @@ def _find_drift(readme: Path, stats: dict[str, int]) -> list[str]:
 def _record_trend(root: Path, stats: dict[str, int], skip_gate: bool) -> None:
     """写入趋势快照；门禁未跳过且采集成功时追加门禁指标。"""
     append_history(root / ".quality-trends" / "stats_history.jsonl", {**stats})
-    if skip_gate:
-        print(f"📈 趋势快照已记录: {stats}")
-        return
-    gate = collect_quality_gate(root)
+    gate = None if skip_gate else collect_quality_gate(root)
     if gate:
         append_history(root / ".quality-trends" / "stats_history.jsonl", gate)
-        print(f"📈 趋势快照已记录: {stats} + 门禁 {gate}")
-    else:
-        print(f"📈 趋势快照已记录: {stats}")
+    suffix = f" + 门禁 {gate}" if gate else ""
+    print(f"📈 趋势快照已记录: {stats}{suffix}")
 
 
 def _check_stats_history_freshness(root: Path, warn_days: int = 30) -> list[str]:
-    """stats_history 最新条目停更告警 —— 趋势数据，警告不拦截（不红）。
-
-    历史上此检查缺失曾导致 stats_history 3 个月无新条目
-    （期间 ADR 数 73→81 变化未被记录），补一个软告警。
-    """
+    """stats_history 最新条目停更软告警（警告不拦截）。"""
     history_file = root / ".quality-trends" / "stats_history.jsonl"
     if not history_file.exists():
         return []
     newest: datetime | None = None
     try:
         for line in history_file.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if not line:
-                continue
             try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
+                ts = json.loads(line).get("timestamp") if line.strip() else None
+                parsed = datetime.fromisoformat(ts) if isinstance(ts, str) else None
+            except (json.JSONDecodeError, ValueError):
                 continue
-            ts = entry.get("timestamp")
-            if not isinstance(ts, str):
-                continue
-            try:
-                parsed = datetime.fromisoformat(ts)
-            except ValueError:
-                continue
-            if newest is None or parsed > newest:
+            if parsed is not None and (newest is None or parsed > newest):
                 newest = parsed
     except OSError:
         return []
@@ -252,18 +250,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="项目统计单一事实来源同步")
     parser.add_argument("--check", action="store_true", help="仅检查不一致, 有漂移时退出码 1 (CI 模式)")
     parser.add_argument("--json", dest="as_json", action="store_true", help="JSON 输出统计结果")
-    parser.add_argument(
-        "--skip-quality-gate",
-        action="store_true",
-        help="跳过质量门禁采集 (避免嵌套运行全量检查时的耗时)",
-    )
+    parser.add_argument("--skip-quality-gate", action="store_true", help="跳过质量门禁采集 (避免嵌套全量检查耗时)")
     args = parser.parse_args()
 
     root = get_project_root()
     stats = collect_all(root)
 
-    if args.as_json:
-        # --skip-quality-gate 必须对 JSON 模式同样生效（否则 help 语义失真、CI 变慢）
+    if args.as_json:  # --skip-quality-gate 对 JSON 模式同样生效
         gate = None if args.skip_quality_gate else collect_quality_gate(root)
         merged: dict[str, int | float] = {**stats, **(gate or {})}
         print(json.dumps(merged, indent=2, ensure_ascii=False))

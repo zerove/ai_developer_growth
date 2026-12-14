@@ -51,6 +51,14 @@ class TestCounters:
     def test_count_adrs_missing_dir(self, tmp_path: Path) -> None:
         assert count_adrs(tmp_path) == 0
 
+    def test_tracked_fallback_on_foreign_stdout(self, fake_root: Path) -> None:
+        """异源回包 (pytest 输出) 不合 tracked 前缀判据 -> 文件系统回退。"""
+        proc = MagicMock(returncode=0)
+        proc.stdout = "5 tests collected"
+        with patch("subprocess.run", return_value=proc):
+            assert count_cases(fake_root) == 3
+            assert count_adrs(fake_root) == 0
+
     def test_count_tests_parses_pytest_output(self, tmp_path: Path) -> None:
         proc = MagicMock(returncode=0)
         proc.stdout = "3275 tests collected in 5.01s"

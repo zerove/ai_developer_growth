@@ -56,6 +56,8 @@ class TestCloseStoreQuietly:
         hooks_runner._close_store_quietly(_Bad())  # 静默吞掉
 
 
+# 本类真实建库/缓存扫描_checkStore 建连等耗时（单测实测15.5s/9.9s），属真实子进程级重路径故标慢；其余类均为打桩轻量用例。
+@pytest.mark.slow
 class TestHandleDbMaintain:
     def _make_db(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
         from tools.scripts.rules_engine import store as store_mod
@@ -94,6 +96,8 @@ class TestHandleDbMaintain:
         assert "无法打开统一存储" in out
 
 
+# 本类 cache 分支真实走语言规则扫描+建库（单测实测约10s），属真实全仓扫描类故标慢。
+@pytest.mark.slow
 class TestHandleLanguageRules:
     def test_cache_mode_reports_files(self, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch) -> None:
         # cache 分支走 get_path 展开 db 路径; monkeypatch 到临时目录避免碰真实库

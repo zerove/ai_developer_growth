@@ -113,12 +113,7 @@ All templates generate a JSON report compatible with CodeClimate format:
 
 ## GitHub Actions
 
-The PR quality report workflow (`.github/workflows/adg-quality-report.yml`) automatically:
-- Runs ADG checks on every PR
-- Posts a quality report as a PR comment
-- Updates the comment on subsequent pushes
-- Uploads the report as an artifact
-- Fails the check if errors are found
+The former PR quality-report workflow was removed because its comment step could never run under its dispatch-only trigger. PR quality evidence is now produced by the repository CI workflows rather than a standalone report workflow.
 
 ## Reusable Workflows (GitHub Actions)
 

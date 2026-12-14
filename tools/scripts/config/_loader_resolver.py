@@ -33,7 +33,7 @@ def _resolve_attr(name: str) -> Any:
     raise AttributeError(name)
 
 
-def _set_attr(name: str, value: Any) -> None:
+def _set_attr(name: str, value: object) -> None:
     """按名写回门面属性，使全局配置状态单真源落在门面模块上。"""
     setattr(_facade(), name, value)
 

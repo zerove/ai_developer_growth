@@ -6,11 +6,11 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from github import Github
 from github.Label import Label
 from github.Milestone import Milestone
+from github.Project import Project
+from github.Repository import Repository
 
 from tools.scripts._sync_issues_resolver import _resolve_attr
 
@@ -19,8 +19,8 @@ class _SyncIssuesCoreMixin:
     """GitHub Projects/Issue 同步器核心域（混入门面 GitHubProjectsSync）。"""
 
     github: Github
-    repo: Any
-    project: Any
+    repo: Repository
+    project: Project
     token: str
     repo_name: str
     project_number: int

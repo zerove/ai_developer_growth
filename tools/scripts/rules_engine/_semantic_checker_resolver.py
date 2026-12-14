@@ -26,7 +26,7 @@ def _resolve_attr(name: str) -> Any:
     raise AttributeError(name)
 
 
-def _resolve_method(instance: Any, name: str) -> Any:
+def _resolve_method(instance: object, name: str) -> Any:
     """把门面 SemanticChecker 上名为 name 的方法解析为绑定到 instance 的方法。
 
     门面已加载时从门面类取当前属性（测试 patch 类属性时新值即返回，
@@ -34,7 +34,7 @@ def _resolve_method(instance: Any, name: str) -> Any:
     类型属性。返回绑定方法，调用方以函数形式 (args...) 调用。
     """
     facade = sys.modules.get(_FACADE_NAME)
-    cls: Any = None
+    cls: type[object] | None = None
     if facade is not None and hasattr(facade, "SemanticChecker"):
         cls = getattr(facade, "SemanticChecker")
     if cls is None:

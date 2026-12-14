@@ -9,6 +9,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from github.Issue import Issue
+from github.Project import Project
+from github.Repository import Repository
 
 if TYPE_CHECKING:
     from tools.scripts.sync_issues import ProjectCard
@@ -17,10 +19,10 @@ if TYPE_CHECKING:
 class _SyncIssuesBulkMixin:
     """批量与查询域（混入门面 GitHubProjectsSync）。"""
 
-    repo: Any
+    repo: Repository
     repo_name: str
     project_number: int
-    project: Any
+    project: Project
     _project_columns_cache: dict[str, str]
 
     if TYPE_CHECKING:

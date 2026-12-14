@@ -6,9 +6,12 @@ semantic/ast-fix/hallucination 命令与 FileFixResult；函数体逐字迁移�
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from tools.scripts.hooks._phase_runner_resolver import _resolve_attr
+
+if TYPE_CHECKING:
+    from tools.scripts.rules_engine.ast_fixer import ASTFixer
 
 
 def _run_semantic_check(path: Path, lang: str | None, jobs: int) -> int:
@@ -70,19 +73,29 @@ def _run_ast_fix(path: Path, dry_run: bool) -> int:
         return 1
 
     if path.is_file():
-        # ADR-066: 单文件路径此前 verbose 默认 False, 即便真的改了文件也只
-        # 打印标题, 用户无从得知改了什么。这里改为始终打印明细 ——
-        # 单文件是用户显式指定的操作, 没有"批量扫描需安静"的场景。
-        # ADR-068: 单文件路径也要区分发现数与实际应用数, 否则在只有
-        # report-only 规则时会对用户谎称已修复。退出码沿用 docs/api/cli.md
-        # 既有的"auto-safe 修复数"约定 —— 该约定不随 dry_run 变化,
-        # 实测旧实现按发现数返回, 会让"一个都没改"也返回非零。
-        result = _resolve_attr("_fix_single_file")(fixer, path, dry_run, verbose=True)
-        violations = 1 if result.syntax_violation else 0
-        _resolve_attr("_print_directory_summary")(result.found, result.auto_safe, result.applied, dry_run, violations)
-        return result.auto_safe
+        return _run_ast_fix_single(fixer, path, dry_run)
 
-    # Directory: fix all Python files
+    return _run_ast_fix_directory(fixer, path, dry_run)
+
+
+def _run_ast_fix_single(fixer: ASTFixer, path: Path, dry_run: bool) -> int:
+    """单文件 AST 修复路径（ADR-066/068）.
+
+    单文件是用户显式指定的操作, 始终打印明细; 退出码沿用
+    "auto-safe 修复数"约定, 与 dry_run 无关.
+    """
+    result = _resolve_attr("_fix_single_file")(fixer, path, dry_run, verbose=True)
+    violations = 1 if result.syntax_violation else 0
+    _resolve_attr("_print_directory_summary")(result.found, result.auto_safe, result.applied, dry_run, violations)
+    return result.auto_safe
+
+
+def _run_ast_fix_directory(fixer: ASTFixer, path: Path, dry_run: bool) -> int:
+    """目录 AST 修复路径（ADR-071：有被拒文件则返回非零）.
+
+    目录路径的退出码此前无条件为 0 —— 输出报失败而退出码报成功自相矛盾.
+    叠加"有被拒文件则非零"不破坏既有约定, 只是把"总是 0"改成"有失败才非 0".
+    """
     total_found = 0
     total_auto_safe = 0
     total_applied = 0
@@ -96,16 +109,7 @@ def _run_ast_fix(path: Path, dry_run: bool) -> int:
         total_applied += result.applied
         if result.syntax_violation:
             syntax_violations += 1
-
     _resolve_attr("_print_directory_summary")(total_found, total_auto_safe, total_applied, dry_run, syntax_violations)
-    # ADR-071: 目录路径此前无条件 return 0 —— 哪怕 _print_directory_summary
-    # 已经打印了 "❌ Syntax check failed", 进程退出码仍是 0, CI 照样判绿。
-    # 输出报失败而退出码报成功, 二者自相矛盾, 且**失败的那一个信号恰好
-    # 是脚本唯一真正读的那一个**。单文件路径已按 ADR-070 修正过
-    # (violations 参与返回值), 目录路径当时漏掉了同一处。
-    # 单文件路径的退出码是"auto_safe 项数"这一既有约定, 与通过/失败无关;
-    # 目录路径返回 0 本就只表示"扫完了", 因此叠加"有被拒文件则非零"
-    # 不破坏任何既有约定, 只是把它从"总是 0"改成"有失败才是 0"。
     if syntax_violations:
         return 1
     return 0
@@ -141,7 +145,7 @@ class FileFixResult(NamedTuple):
     syntax_error: str | None = None
 
 
-def _fix_single_file(fixer: Any, filepath: Path, dry_run: bool, *, verbose: bool = False) -> FileFixResult:
+def _fix_single_file(fixer: ASTFixer, filepath: Path, dry_run: bool, *, verbose: bool = False) -> FileFixResult:
     """单文件 AST 修复 (模块级 helper, 返回 FileFixResult).
 
     ADR-068: 此前返回单个 ``total_fixes``（**发现数**）, 而

@@ -187,29 +187,41 @@ def apply_fixes(filepath: Path, issues: list[Any], dry_run: bool = False) -> lis
     fixes, modified_lines, modified = _process_issues(lines, issues, filepath, dry_run)
 
     if modified and not dry_run:
-        candidate = "".join(modified_lines)
-        # 自检实现复用 auto_fix._verify_syntax, 不另写一份 —— 与 ADR-072
-        # 对 auto_fix 的约束一致。Python 走 ast.parse 而非 tree-sitter:
-        # tree-sitter 看不见 IndentationError, 等于没检查 (见 ADR-070)。
-        from tools.scripts.rules_engine.auto_fix import _verify_syntax, detect_language
-
-        checked, violation, error = _verify_syntax(candidate, detect_language(filepath))
-        if checked and violation:
-            # 一个字节都不写, 且如实回报“什么都没改成”。
-            return [
-                FixResult(
-                    file=str(filepath),
-                    rule_id="syntax-check-rejected",
-                    line=0,
-                    original="",
-                    # 必须用 MANUAL FIX REQUIRED 哨兵: 汇总层以该字符串
-                    # 判定“是否已自动修复”, 留空会被计入 auto-fixed,
-                    # 正是 ADR-072 要消灭的那句假绿灯。
-                    fixed="[MANUAL FIX REQUIRED]",
-                    description=f"拒绝写盘: 修复结果无法解析 (ADR-072): {error}",
-                )
-            ]
-
-        filepath.write_text(candidate, encoding="utf-8")
+        rejection = _verify_and_write(filepath, modified_lines)
+        if rejection is not None:
+            return rejection
 
     return fixes
+
+
+def _verify_and_write(filepath: Path, modified_lines: list[str]) -> list[FixResult] | None:
+    """语法自检通过则写盘, 拒绝则返回单元素拒绝结果（ADR-072）.
+
+    Returns:
+        None 表示已写盘; 否则为拒绝写盘的 FixResult 列表.
+    """
+    candidate = "".join(modified_lines)
+    # 自检实现复用 auto_fix._verify_syntax, 不另写一份 —— 与 ADR-072
+    # 对 auto_fix 的约束一致。Python 走 ast.parse 而非 tree-sitter:
+    # tree-sitter 看不见 IndentationError, 等于没检查 (见 ADR-070)。
+    from tools.scripts.rules_engine.auto_fix import _verify_syntax, detect_language
+
+    checked, violation, error = _verify_syntax(candidate, detect_language(filepath))
+    if checked and violation:
+        # 一个字节都不写, 且如实回报“什么都没改成”。
+        return [
+            FixResult(
+                file=str(filepath),
+                rule_id="syntax-check-rejected",
+                line=0,
+                original="",
+                # 必须用 MANUAL FIX REQUIRED 哨兵: 汇总层以该字符串
+                # 判定“是否已自动修复”, 留空会被计入 auto-fixed,
+                # 正是 ADR-072 要消灭的那句假绿灯。
+                fixed="[MANUAL FIX REQUIRED]",
+                description=f"拒绝写盘: 修复结果无法解析 (ADR-072): {error}",
+            )
+        ]
+
+    filepath.write_text(candidate, encoding="utf-8")
+    return None

@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, Any
 
 import requests
 from github.Issue import Issue
+from github.Project import Project
+from github.Repository import Repository
 
 from tools.scripts._sync_issues_resolver import _resolve_attr
 
@@ -20,8 +22,8 @@ if TYPE_CHECKING:
 class _SyncIssuesProjectMixin:
     """Issue 到 Project 同步域（混入门面 GitHubProjectsSync）。"""
 
-    repo: Any
-    project: Any
+    repo: Repository
+    project: Project
     token: str
     _project_columns_cache: dict[str, str]
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for AI Navigation modules."""
+# 示例豁免：文件行数门禁不适用，函数行数仍受检（见 tools/scripts/hooks/baseline.py 排除口径）
 
 # Add the examples directory to path
 import sys

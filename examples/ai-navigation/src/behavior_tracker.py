@@ -7,6 +7,7 @@ Tracks user interactions to improve recommendations:
 - Time spent
 - Feedback signals
 """
+# 示例豁免：文件行数门禁不适用，函数行数仍受检（见 tools/scripts/hooks/baseline.py 排除口径）
 
 import json
 from collections import defaultdict

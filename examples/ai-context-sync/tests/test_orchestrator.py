@@ -1,4 +1,5 @@
 """Tests for src.orchestrator.WorkflowManager — targeting 70%+ coverage."""
+# 示例豁免：文件行数门禁不适用，函数行数仍受检（见 tools/scripts/hooks/baseline.py 排除口径）
 
 import json
 from unittest.mock import MagicMock, mock_open, patch

@@ -1,4 +1,5 @@
 """Tests for system_provider.py - SystemProvider auto-detection and routing."""
+# 示例豁免：文件行数门禁不适用，函数行数仍受检（见 tools/scripts/hooks/baseline.py 排除口径）
 
 import json
 import os

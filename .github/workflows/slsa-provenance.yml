@@ -1,3 +1,5 @@
+# 去留声明(2026-12-14 清单实测): SLSA 溯源与签名(发布时构建并生成 provenance,经外部 slsa-github-generator reusable)。
+# 形态:真入口(release+workflow_dispatch),经外部 workflow_call 调用生成器;非 dispatch-only。处置:保留;近90天运行22次。
 name: 'SLSA Provenance & Signing'
 
 on:

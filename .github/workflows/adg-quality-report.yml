@@ -1,5 +1,7 @@
 # ADG Governance - GitHub Actions PR Quality Report
 # Posts quality report as PR comment on every push
+# 去留声明(2026-12-14 清单实测): ADG 质量报告(生成 JSON 摘要并可发 PR 评论)。
+# 形态:真手动入口(仅workflow_dispatch),未被 workflow_call 调用;PR 评论步骤以 pull_request 事件为条件,而本文件无该触发,故该步在手动运行时永不执行(实测文件头自述与触发段不符)。处置:建议删除待证(或先修触发再定去留);近90天运行0次,本轮不删。
 
 name: ADG Quality Report
 

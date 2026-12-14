@@ -1,3 +1,5 @@
+# 去留声明(2026-12-14 清单实测): 供应链许可证审查(周定时台账+清单,经 hooks_runner supply-chain compliance;可选 policy/dispositions/allowlist/baseline 均以 -f 存在性守卫,缺失为设计内路径)。
+# 形态:真入口(schedule+workflow_dispatch)。处置:保留(定时+手动);近90天运行4次(新近设定的定时入口,样本小仅备证)。
 name: Supply Chain License Review
 
 on:

@@ -2,6 +2,8 @@
 # Runs on every push/PR to detect anti-patterns, security issues.
 # Requires: pip install ai-dev-framework
 # ───────────────────────────────────────────────────────────
+# 去留声明(2026-12-14 清单实测): ADG 代码扫描(对变更文件跑 adg-dev scan 并标注 PR)。
+# 形态:真手动入口(仅workflow_dispatch),未被 workflow_call 调用;同上,按 pull_request/before-sha 分支的变更文件逻辑在手动触发下无事件载荷,实际近乎空转。处置:建议删除待证;近90天运行1次,本轮不删。
 
 name: ADG Code Quality Scan
 

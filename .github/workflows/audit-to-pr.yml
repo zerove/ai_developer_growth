@@ -1,3 +1,5 @@
+# 去留声明(2026-12-14 清单实测): 周审计并建 PR(跑治理审计后以 audit_to_pr 自动开 PR)。
+# 形态:真入口(schedule+workflow_dispatch+workflow_run 跟随 Scheduled Governance Audit),未被 workflow_call 调用但有自动触发链。处置:保留;近90天运行35次。
 name: Governance Audit to PR
 
 on:

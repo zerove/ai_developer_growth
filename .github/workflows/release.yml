@@ -70,6 +70,25 @@ jobs:
     if: github.event_name == 'push' || github.event.inputs.dry_run == 'false'
     needs: [lint, type-check, test, doctor-gate, pre-commit, governance-audit]
     steps:
+      # 配额弱探针(2026-12-14): GitHub REST 无 Actions 配额查询端点,
+      # 故以 rate_limit 的 core 余量作弱探针 —— 它只反映 API 速率额度,
+      # 不反映 Actions 分钟数配额, 仅能提前暴露 token/限流异常。
+      # 探针失败只警告不失败(exit 0): 配额真耗尽时远端无法跑任何步骤,
+      # 本地兜底为 `make ci-local`(Makefile, ADR-057 本地等价 CI)。
+      - name: Quota probe (weak, warn-only)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if remaining=$(gh api rate_limit --jq '.resources.core.remaining' 2>/dev/null); then
+            echo "rate_limit core remaining: $remaining (weak probe only; not Actions-minutes quota)"
+            if [ "$remaining" -lt 100 ]; then
+              echo "::warning::GitHub API core remaining is low ($remaining). 若 Actions 配额耗尽, 用本地兜底: make ci-local"
+            fi
+          else
+            echo "::warning::quota probe failed (rate_limit unreachable). 弱探针失败不阻断发布; Actions 配额如耗尽请用本地兜底: make ci-local"
+          fi
+          exit 0
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0

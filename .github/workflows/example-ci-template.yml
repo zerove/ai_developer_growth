@@ -1,3 +1,5 @@
+# 去留声明(2026-12-14 清单实测): 示例 CI 模板(供 examples/* 复制使用的独立 lint/type/test 骨架,文件头已自述主仓库不自动运行)。
+# 形态:真手动入口(仅workflow_dispatch),未被 workflow_call 调用;定位为模板而非门禁。处置:保留手动(模板用途);近90天运行0次,符合预期,非删除候选。
 name: Example CI
 
 on:

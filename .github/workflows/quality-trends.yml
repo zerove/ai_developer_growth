@@ -1,5 +1,7 @@
 # Quality Trends — 长期质量趋势追踪
 # Runs after CI, records snapshot, commits trend data
+# 去留声明(2026-12-14 清单实测): 质量趋势快照(CI 完成后记录快照并提交趋势数据)。
+# 形态:真入口(workflow_run 跟随 CI + workflow_dispatch),未被 workflow_call 调用但有自动触发。处置:保留;近90天运行477次(主要由 workflow_run 驱动)。
 
 name: Quality Trends
 

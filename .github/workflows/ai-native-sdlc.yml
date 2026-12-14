@@ -1,3 +1,5 @@
+# 去留声明(2026-12-14 清单实测): AI-Native SDLC 管线(全量测试+语义图/架构漂移/遥测/主管道,经 jcode_cross_platform_runner)。
+# 形态:真手动入口(仅workflow_dispatch),未被 workflow_call 调用;引用模块 tools.scripts.jcode_cross_platform_runner 存在且四子命令实测均在。处置:保留手动(全量套件与 ci 重复但定位为独立主管道验证,去留属产品决策本轮不判);近90天运行0次,仅备证。
 name: AI-Native SDLC Pipeline
 
 on:

@@ -1,3 +1,5 @@
+# 去留声明(2026-12-14 清单实测): ADG 治理检查（对 tools/scripts 跑 adg check 并上传 SARIF）。
+# 形态:真手动入口(仅workflow_dispatch),未被任何入口以 workflow_call 调用;与 ci.yml 调用的 jobs-adg-governance.yml(reusable)功能重复,后者为现行口径。处置:建议并入 ci.yml 既有 jobs-adg-governance 调用(保留一条手动触发面或直接移除手动入口),本轮只备证不删;近90天运行0次,删除候选待维护者确认。
 name: ADG Governance Check
 
 on:

@@ -224,8 +224,8 @@ def check_type_patterns(filepath: Path) -> list[dict[str, Any]]:
     lines = content.split("\n")
 
     for line_num, line in enumerate(lines, 1):
-        for pattern, description in _TYPE_PATTERNS:
-            if _is_valid_type_issue(line, pattern):
+        for pattern, description, insensitive in _TYPE_PATTERNS:
+            if _is_valid_type_issue(line, pattern, insensitive=insensitive):
                 issues.append(
                     {
                         "line": line_num,
@@ -238,27 +238,23 @@ def check_type_patterns(filepath: Path) -> list[dict[str, Any]]:
     return issues
 
 
-def _is_valid_type_issue(line: str, pattern: str) -> bool:
+def _is_valid_type_issue(line: str, pattern: str, *, insensitive: bool = True) -> bool:
     """检查 pattern 匹配 + import/any 守卫 (模块级 helper).
 
-    Args:
-        line: 单行代码
-        pattern: 正则 pattern
-
-    Returns:
-        True if 匹配且非 import 行
+    类型名 Any 大小写敏感 (insensitive=False): 小写 any() 调用与字典字面量是误报源, 故 Any 规则须区分大小写; 抑制类保持不敏感.
     """
     import re
 
-    if not re.search(pattern, line, re.IGNORECASE):
+    flags = re.IGNORECASE if insensitive else 0
+    if not re.search(pattern, line, flags):
         return False
     return not _is_import_line(line)
 
 
-_TYPE_PATTERNS: list[tuple[str, str]] = [
-    (r"#\s*type:\s*ignore(?!\s*\[)", "类型抑制"),
-    (r"@\w+(?:\.\w+)*\.ignore", "使用 @ignore 装饰器"),
-    (r":\s*Any\b", "使用 Any 类型"),
+_TYPE_PATTERNS: list[tuple[str, str, bool]] = [
+    (r"#\s*type:\s*ignore(?!\s*\[)", "类型抑制", True),
+    (r"@\w+(?:\.\w+)*\.ignore", "使用 @ignore 装饰器", True),
+    (r":\s*Any\b", "使用 Any 类型", False),
 ]
 
 
@@ -273,18 +269,9 @@ def check_error_patterns(filepath: Path) -> list[dict[str, Any]]:
     bare_pass = "pass"
 
     for pattern, description in [
-        (
-            r"except\s+(?:Exception|BaseException)\s*:\s*" + bare_pass,
-            "空异常处理 (catch w/o logging)",
-        ),
-        (
-            r"except\s*:\s*" + bare_pass,
-            "空异常处理 (bare catch)",
-        ),
-        (
-            r"try\s*:\s*\n\s*.*\n\s*except\s*:\s*\n\s*" + bare_pass,
-            "空 try-except 块",
-        ),
+        (r"except\s+(?:Exception|BaseException)\s*:\s*" + bare_pass, "空异常处理 (catch w/o logging)"),
+        (r"except\s*:\s*" + bare_pass, "空异常处理 (bare catch)"),
+        (r"try\s*:\s*\n\s*.*\n\s*except\s*:\s*\n\s*" + bare_pass, "空 try-except 块"),
     ]:
         for match in re.finditer(pattern, content, re.MULTILINE):
             line_num = content[: match.start()].count("\n") + 1

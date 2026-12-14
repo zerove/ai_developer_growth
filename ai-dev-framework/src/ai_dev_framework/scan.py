@@ -11,13 +11,51 @@ Usage:
 
 from __future__ import annotations
 
-import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ai_dev_framework import _scan_rules
+from ai_dev_framework._scan_rules import (
+    _detect_language,
+    _load_project_rules,
+    _load_yaml_rules,
+    _merge_rules_with_overlay,
+    _superseded_rule_ids,
+    _without_superseded,
+)
 from ai_dev_framework.redos import is_dangerous
+
+# 门面再导出：测试猴补 _RULES_HOME/_PROJECT_LANGUAGES，调前同步回子模块
+_RULES_HOME = _scan_rules._RULES_HOME
+_PROJECT_LANGUAGES = _scan_rules._PROJECT_LANGUAGES
+_EXTENSION_MAP = _scan_rules._EXTENSION_MAP
+_orig_load_rules_for_language = _scan_rules._load_rules_for_language
+
+
+def _sync_rule_paths() -> None:
+    """把门面当前 _RULES_HOME/_PROJECT_LANGUAGES 同步到子模块 globals"""
+    _scan_rules._RULES_HOME = globals()["_RULES_HOME"]
+    _scan_rules._PROJECT_LANGUAGES = globals()["_PROJECT_LANGUAGES"]
+
+
+def _load_rules_for_language(lang: str) -> list[dict[str, Any]]:
+    _sync_rule_paths()
+    return _orig_load_rules_for_language(lang)
+
+
+_load_rules_for_language.__module__ = __name__
+for _fn in (
+    _detect_language,
+    _load_project_rules,
+    _load_yaml_rules,
+    _merge_rules_with_overlay,
+    _superseded_rule_ids,
+    _without_superseded,
+):  # noqa: E501
+    _fn.__module__ = __name__
+del _fn
 
 
 @dataclass
@@ -48,182 +86,6 @@ class ScanResult:
     warnings: list[str] = field(default_factory=list)
 
 
-# ── 语言检测 ──────────────────────────────────
-
-_EXTENSION_MAP: dict[str, str] = {
-    ".py": "python",
-    ".pyi": "python",
-    ".js": "javascript",
-    ".jsx": "javascript",
-    ".ts": "typescript",
-    ".tsx": "typescript",
-    ".rs": "rust",
-    ".go": "go",
-    ".java": "java",
-    ".kt": "kotlin",
-    ".scala": "scala",
-    ".rb": "ruby",
-    ".php": "php",
-    ".swift": "swift",
-    ".c": "cpp",
-    ".h": "cpp",
-    ".cpp": "cpp",
-    ".hpp": "cpp",
-    ".cs": "csharp",
-    ".dart": "dart",
-    ".sh": "assembly",
-    ".bash": "assembly",
-    ".zsh": "assembly",
-    ".lua": "lua",
-    ".r": "r",
-    ".pl": "perl",
-    ".pm": "perl",
-    ".ex": "elixir",
-    ".exs": "elixir",
-    ".clj": "clojure",
-    ".cljs": "clojure",
-    ".hs": "haskell",
-    ".zig": "zig",
-    ".graphql": "graphql",
-    ".gql": "graphql",
-    ".ps1": "powershell",
-    ".psm1": "powershell",
-    ".sql": "sql",
-    ".yaml": "yaml",
-    ".yml": "yaml",
-    ".json": "json",
-    ".toml": "toml",
-    ".md": "markdown",
-    ".vue": "typescript",
-    ".svelte": "javascript",
-    ".mjs": "javascript",
-    ".cjs": "javascript",
-}
-
-
-def _detect_language(filepath: str | Path) -> str | None:
-    """根据文件扩展名检测语言"""
-    p = Path(filepath)
-    return _EXTENSION_MAP.get(p.suffix.lower())
-
-
-# ── 规则加载 ──────────────────────────────────
-
-_RULES_HOME = Path(os.environ.get("ADG_HOME", Path.home() / ".config" / "adg"))
-
-# 项目本地规则覆盖 — scan.py 所在项目下的 languages/ 目录
-_script_dir = Path(__file__).resolve().parent.parent.parent
-_PROJECT_LANGUAGES = _script_dir / "languages"
-
-
-def _load_project_rules(lang: str) -> list[dict[str, Any]]:
-    """加载项目本地规则覆盖（按 rule ID 覆盖用户级规则）"""
-    project_path = _PROJECT_LANGUAGES / lang / "rules.d" / "anti_patterns.yml"
-    if project_path.exists():
-        return _load_yaml_rules(project_path)
-    return []
-
-
-def _merge_rules_with_overlay(base: list[dict[str, Any]], overlay: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """合并规则列表：overlay 中同 ID 的规则替换 base 中的"""
-    result: list[dict[str, Any]] = []
-    overlay_ids: set[str] = set()
-
-    for r in overlay:
-        rid = r.get("id")
-        if rid:
-            overlay_ids.add(rid)
-            # 替换 base 中同 ID 的规则
-            replaced = False
-            for i, br in enumerate(result):
-                if br.get("id") == rid:
-                    result[i] = r
-                    replaced = True
-                    break
-            if not replaced:
-                result.append(r)
-        else:
-            result.append(r)  # 无 ID 的 overlay 规则直接附加
-
-    # 追加未被覆盖的 base 规则
-    for r in base:
-        rid = r.get("id")
-        if rid not in overlay_ids:
-            result.append(r)
-
-    return result
-
-
-def _load_yaml_rules(path: Path) -> list[dict[str, Any]]:
-    """加载 YAML 规则文件，返回 anti_patterns 列表"""
-    import yaml
-
-    try:
-        with open(path) as f:
-            data = yaml.safe_load(f)
-        if data and isinstance(data, dict):
-            return data.get("anti_patterns", [])
-        return []
-    except (OSError, UnicodeDecodeError, ValueError, yaml.YAMLError, TypeError, AttributeError):  # noqa: BLE001 -- 读取规则文件 yaml 解析边界，失败返空列表（含 yaml.YAMLError：PyYAML 解析错误非 ValueError 子类）
-        return []
-
-
-def _superseded_rule_ids(rules: list[dict[str, Any]]) -> set[str]:
-    superseded: set[str] = set()
-    for rule in rules:
-        value = rule.get("supersedes", [])
-        if isinstance(value, str):
-            superseded.add(value)
-        else:
-            superseded.update(item for item in value if isinstance(item, str))
-    return superseded
-
-
-def _without_superseded(rules: list[dict[str, Any]], superseded: set[str]) -> list[dict[str, Any]]:
-    if not superseded:
-        return rules
-    return [rule for rule in rules if rule.get("id") not in superseded]
-
-
-def _load_rules_for_language(lang: str) -> list[dict[str, Any]]:
-    """加载指定语言的规则 + 通用规则 + 生成规则 + 项目覆盖"""
-    rules: list[dict[str, Any]] = []
-
-    # 1. 语言特有规则
-    lang_path = _RULES_HOME / "rules" / "languages" / lang / "rules.d" / "anti_patterns.yml"
-    if lang_path.exists():
-        rules.extend(_load_yaml_rules(lang_path))
-
-    # 2. 生成规则 (来自 /generate-rules skill)
-    generated_path = _RULES_HOME / "rules" / "generated" / lang / "rules.d" / "anti_patterns.yml"
-    if generated_path.exists():
-        generated_rules = _load_yaml_rules(generated_path)
-        if generated_rules:
-            rules.extend(generated_rules)
-
-    # 3. 通用安全规则 (跨语言)
-    superseded = _superseded_rule_ids(rules)
-    security_path = _RULES_HOME / "rules" / "common" / "security.yml"
-    if security_path.exists():
-        rules.extend(_without_superseded(_load_yaml_rules(security_path), superseded))
-
-    # 4. 通用质量规则 (跨语言)
-    superseded = _superseded_rule_ids(rules)
-    universal_path = _RULES_HOME / "rules" / "common" / "universal.yml"
-    if universal_path.exists():
-        rules.extend(_without_superseded(_load_yaml_rules(universal_path), superseded))
-
-    # 5. 项目本地覆盖规则 (按 rule ID 覆盖以上规则)
-    project_rules = _load_project_rules(lang)
-    if project_rules:
-        rules = _merge_rules_with_overlay(rules, project_rules)
-
-    return rules
-
-
-# ── 文件排除 ──────────────────────────────────
-
-
 def _should_exclude(filepath: str | Path, exclude_files: list[str]) -> bool:
     """检查文件是否在排除列表中"""
     p = Path(filepath)
@@ -240,7 +102,117 @@ def _should_exclude(filepath: str | Path, exclude_files: list[str]) -> bool:
     return False
 
 
-# ── 核心扫描 ──────────────────────────────────
+def _read_file_content(p: Path, result: ScanResult) -> str | None:
+    """读取文件；失败时填充 result.error/passed 并返回 None"""
+    try:
+        return p.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        result.error = f"Read error: {e}"
+        result.passed = False
+        return None
+
+
+def _make_issue(p: Path, rule: dict[str, Any], line: int, col: int) -> ScanIssue:
+    return ScanIssue(
+        file=str(p),
+        line=line,
+        column=col,
+        rule_id=rule.get("id", "unknown"),
+        severity=rule.get("severity", "warning"),
+        category=rule.get("category", "general"),
+        message=rule.get("message", ""),
+        fix_hint=rule.get("fix_hint", ""),
+    )
+
+
+def _check_rule_gate(rule: dict[str, Any], result: ScanResult) -> bool:
+    """ReDoS 闸门与记录：返回 True 表示本规则应跳过（危险 pattern）"""
+    pattern_str = rule.get("pattern", "")
+    # ReDoS 闸门: 规则文件在下游仓库中是 PR 可控面, 而本函数会拿其中的
+    # 正则去匹配**任意长度的源码文件**。命中疑似灾难性回溯的 pattern 时
+    # 跳过该规则并记 warning —— 不静默丢弃, 否则又是一次 fail-open。
+    if is_dangerous(pattern_str):
+        result.warnings.append(
+            f"Rule '{rule.get('id', 'unknown')}': skipped, pattern is a suspected catastrophic-backtracking regex"
+        )
+        return True
+    dangerous_excludes = [ep for ep in (rule.get("exclude_patterns") or []) if is_dangerous(ep)]
+    if dangerous_excludes:
+        result.warnings.append(
+            f"Rule '{rule.get('id', 'unknown')}': "
+            f"{len(dangerous_excludes)} exclude_pattern(s) skipped as "
+            "suspected catastrophic-backtracking regex"
+        )
+    return False
+
+
+def _is_rule_excluded(rule: dict[str, Any], p: Path, content: str) -> bool:
+    """检查 exclude_files 与 exclude_patterns 是否命中"""
+    # 检查 exclude_files
+    if rule.get("exclude_files") and _should_exclude(p, rule["exclude_files"]):
+        return True
+    # 检查 exclude_patterns（基于内容排除）
+    exclude_pats = rule.get("exclude_patterns", [])
+    if exclude_pats:
+        for ep in exclude_pats:
+            if is_dangerous(ep):
+                continue
+            try:
+                if re.search(ep, content):
+                    return True
+            except re.error:
+                continue
+    return False
+
+
+def _apply_multiline(p: Path, rule: dict[str, Any], content: str, flags: int, result: ScanResult) -> None:
+    for match in re.finditer(rule.get("pattern", ""), content, flags | re.MULTILINE):
+        line_num = content[: match.start()].count("\n") + 1
+        col = match.start() - content.rfind("\n", 0, match.start())
+        result.issues.append(_make_issue(p, rule, line_num, max(0, col)))
+
+
+def _apply_per_line(p: Path, rule: dict[str, Any], lines: list[str], flags: int, result: ScanResult) -> None:
+    pattern_str = rule.get("pattern", "")
+    for line_num, line in enumerate(lines, 1):
+        stripped = line.strip()
+        # 跳过注释行
+        if stripped.startswith("#") or stripped.startswith("//"):
+            continue
+        for match in re.finditer(pattern_str, line, flags):
+            result.issues.append(_make_issue(p, rule, line_num, match.start() + 1))
+
+
+def _apply_rule(rule: dict[str, Any], p: Path, content: str, lines: list[str], result: ScanResult) -> None:
+    pattern_str = rule.get("pattern", "")
+    if not pattern_str or pattern_str == "None":
+        return
+    if _check_rule_gate(rule, result):
+        return
+    if _is_rule_excluded(rule, p, content):
+        return
+    try:
+        flags = re.IGNORECASE if rule.get("ignore_case", False) else 0
+        is_multiline = rule.get("multiline", False) or ("\n" in pattern_str)
+        if is_multiline:
+            _apply_multiline(p, rule, content, flags, result)
+        else:
+            _apply_per_line(p, rule, lines, flags, result)
+    except re.error:
+        return
+
+
+def _dedup_missing_all(result: ScanResult) -> None:
+    # Post-process: deduplicate py-missing-all (file-level check, report once)
+    seen_missing_all = False
+    deduped: list[ScanIssue] = []
+    for issue in result.issues:
+        if issue.rule_id == "py-missing-all":
+            if seen_missing_all:
+                continue
+            seen_missing_all = True
+        deduped.append(issue)
+    result.issues = deduped
 
 
 def scan_file(filepath: str | Path) -> ScanResult:
@@ -253,6 +225,7 @@ def scan_file(filepath: str | Path) -> ScanResult:
         result.passed = False
         return result
 
+    _sync_rule_paths()
     lang = _detect_language(p)
     if lang is None:
         result.language = "unknown"
@@ -267,110 +240,17 @@ def scan_file(filepath: str | Path) -> ScanResult:
         return result
 
     # 读取文件
-    try:
-        content = p.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as e:
-        result.error = f"Read error: {e}"
-        result.passed = False
+    content = _read_file_content(p, result)
+    if content is None:
         return result
 
     lines = content.split("\n")
 
     # 应用规则
     for rule in rules:
-        pattern_str = rule.get("pattern", "")
-        if not pattern_str or pattern_str == "None":
-            continue
+        _apply_rule(rule, p, content, lines, result)
 
-        # ReDoS 闸门: 规则文件在下游仓库中是 PR 可控面, 而本函数会拿其中的
-        # 正则去匹配**任意长度的源码文件**。命中疑似灾难性回溯的 pattern 时
-        # 跳过该规则并记 warning —— 不静默丢弃, 否则又是一次 fail-open。
-        if is_dangerous(pattern_str):
-            result.warnings.append(
-                f"Rule '{rule.get('id', 'unknown')}': skipped, pattern is a suspected catastrophic-backtracking regex"
-            )
-            continue
-        dangerous_excludes = [ep for ep in (rule.get("exclude_patterns") or []) if is_dangerous(ep)]
-        if dangerous_excludes:
-            result.warnings.append(
-                f"Rule '{rule.get('id', 'unknown')}': "
-                f"{len(dangerous_excludes)} exclude_pattern(s) skipped as "
-                "suspected catastrophic-backtracking regex"
-            )
-
-        # 检查 exclude_files
-        if rule.get("exclude_files") and _should_exclude(p, rule["exclude_files"]):
-            continue
-
-        # 检查 exclude_patterns（基于内容排除）
-        exclude_pats = rule.get("exclude_patterns", [])
-        if exclude_pats:
-            skip_rule = False
-            for ep in exclude_pats:
-                if is_dangerous(ep):
-                    continue
-                try:
-                    if re.search(ep, content):
-                        skip_rule = True
-                        break
-                except re.error:
-                    continue
-            if skip_rule:
-                continue
-
-        try:
-            flags = re.IGNORECASE if rule.get("ignore_case", False) else 0
-            is_multiline = rule.get("multiline", False) or ("\n" in pattern_str)
-
-            if is_multiline:
-                for match in re.finditer(pattern_str, content, flags | re.MULTILINE):
-                    line_num = content[: match.start()].count("\n") + 1
-                    col = match.start() - content.rfind("\n", 0, match.start())
-                    result.issues.append(
-                        ScanIssue(
-                            file=str(p),
-                            line=line_num,
-                            column=max(0, col),
-                            rule_id=rule.get("id", "unknown"),
-                            severity=rule.get("severity", "warning"),
-                            category=rule.get("category", "general"),
-                            message=rule.get("message", ""),
-                            fix_hint=rule.get("fix_hint", ""),
-                        )
-                    )
-            else:
-                for line_num, line in enumerate(lines, 1):
-                    stripped = line.strip()
-                    # 跳过注释行
-                    if stripped.startswith("#") or stripped.startswith("//"):
-                        continue
-                    for match in re.finditer(pattern_str, line, flags):
-                        result.issues.append(
-                            ScanIssue(
-                                file=str(p),
-                                line=line_num,
-                                column=match.start() + 1,
-                                rule_id=rule.get("id", "unknown"),
-                                severity=rule.get("severity", "warning"),
-                                category=rule.get("category", "general"),
-                                message=rule.get("message", ""),
-                                fix_hint=rule.get("fix_hint", ""),
-                            )
-                        )
-        except re.error:
-            continue
-
-    # Post-process: deduplicate py-missing-all (file-level check, report once)
-    seen_missing_all = False
-    deduped: list[ScanIssue] = []
-    for issue in result.issues:
-        if issue.rule_id == "py-missing-all":
-            if seen_missing_all:
-                continue
-            seen_missing_all = True
-        deduped.append(issue)
-    result.issues = deduped
-
+    _dedup_missing_all(result)
     result.passed = len(result.issues) == 0
     return result
 
@@ -381,9 +261,6 @@ def scan_files(filepaths: list[str | Path]) -> list[ScanResult]:
     for fp in filepaths:
         results.append(scan_file(fp))
     return results
-
-
-# ── CLI 输出 ──────────────────────────────────
 
 
 def print_results(results: list[ScanResult], verbose: bool = False) -> int:

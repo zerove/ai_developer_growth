@@ -1,26 +1,14 @@
-"""store 跨域互调门面解析器真源（ADR-132 模式新建）。
-
-子模块经本模块按名读取门面 ``tools.scripts.rules_engine.store``
-的当前属性，使测试对门面符号（CheckStore 及其内部函数
-``_record_run`` / ``get_connection`` / ``close_connection`` /
-``init_db`` / ``_connections``）的替换（patch / monkeypatch.setattr）
-在真实调用路径生效；解析失败抛 AttributeError 而非静默回退假对象。
-"""
+"""store 跨域互调门面解析器薄包装（ADR-132，模板见 _resolve_template）。"""
 
 from __future__ import annotations
 
-import sys
-from typing import Any
+from tools.scripts._resolve_template import FacadeResolver
 
-_FACADE_NAME = "tools.scripts.rules_engine.store"
-
-
-def _resolve_attr(name: str) -> Any:
-    """按名读取门面 store 的当前属性（ADR-103 解析器模式）。"""
-    facade = sys.modules.get(_FACADE_NAME)
-    if facade is not None and hasattr(facade, name):
-        return getattr(facade, name)
-    raise AttributeError(name)
-
+_resolver = FacadeResolver(
+    "tools.scripts.rules_engine.store",
+    fallback="none",
+    resolver_module_name=__name__,
+)
+_resolve_attr = _resolver.resolve_attr
 
 __all__ = ["_resolve_attr"]

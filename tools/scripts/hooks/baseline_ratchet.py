@@ -70,10 +70,15 @@ def _apply_baseline_ratchet(
         _save_issue_baseline(baseline_path, all_results)
         baseline_note = f"首次运行，已创建质量基线（本次按严格模式判定）: {baseline_path}"
         return filtered_results, baseline_exempt, baseline_note
+    # 文件行数排除必须在基线为空时也生效：空基线（0 存量）下若直接原样返回，
+    # 排除路径的超限文件行数问题会绕过过滤误判失败（本地与 CI 同现，
+    # 此前被 `if not existing_baseline: return` 短路）。故先统一应用排除，
+    # 再在非空时走棘轮过滤；空基线时排除后结果即最终结果（不新建基线文件）。
+    excluded_results = [(fp, _apply_file_line_exclusion(fp, r)) for fp, r in all_results]
     if not existing_baseline:
-        return filtered_results, baseline_exempt, baseline_note
-    for idx, (filepath, r) in enumerate(all_results):
-        r = _apply_file_line_exclusion(filepath, r)
+        return excluded_results, baseline_exempt, baseline_note
+    filtered_results = excluded_results
+    for idx, (filepath, r) in enumerate(excluded_results):
         base_counts = existing_baseline.get(str(filepath), {})
         new_r, exempt = _filter_file_against_baseline(r, base_counts)
         baseline_exempt += exempt

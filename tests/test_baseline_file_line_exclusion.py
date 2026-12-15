@@ -98,3 +98,30 @@ def test_ratchet_exempts_file_line_but_not_function_line(tmp_path):
     filtered, _, _ = _apply_baseline_ratchet(results, bl)
     assert filtered[0][1]["passed"] is True and filtered[0][1]["issues"] == []
     assert filtered[1][1]["passed"] is False and filtered[1][1]["issues"] == [FUNC_LINE]
+
+
+def test_ratchet_empty_baseline_still_applies_file_line_exclusion(tmp_path):
+    """空基线（0 存量）时排除路径的文件行数问题仍须被剔除。
+
+    复现 Constraints Gate 失败：仓库基线已收敛为 0 files / 0 issues 后,
+    _load_issue_baseline 返回 {}, 此前 `if not existing_baseline: return`
+    短路使排除失效, 三个排除文件 (search-server.py / extension.ts /
+    extension.js) 的文件行数问题直接冒泡成门禁失败。
+    """
+    bl = tmp_path / "b.json"
+    bl.write_text('{"version": 1, "files": {}}', encoding="utf-8")
+    results = [
+        (Path("scripts/search-server.py"), {"issues": [FILE_LINE], "passed": False}),
+        (Path("extensions/vscode-adg/src/extension.ts"), {"issues": [FILE_LINE], "passed": False}),
+        (Path("extensions/vscode-adg/extension.js"), {"issues": [FILE_LINE], "passed": False}),
+        (Path("tools/scripts/foo.py"), {"issues": [FILE_LINE], "passed": False}),
+    ]
+    filtered, exempt, _ = _apply_baseline_ratchet(results, bl)
+    assert exempt == 0
+    assert filtered[0][1]["passed"] is True and filtered[0][1]["issues"] == []
+    assert filtered[1][1]["passed"] is True and filtered[1][1]["issues"] == []
+    assert filtered[2][1]["passed"] is True and filtered[2][1]["issues"] == []
+    # 非排除路径在空基线下照常拦截, 不得顺带放行
+    assert filtered[3][1]["passed"] is False and filtered[3][1]["issues"] == [FILE_LINE]
+    # 空基线结果即最终结果, 不新建基线文件 (仍为 0 存量形态)
+    assert bl.read_text(encoding="utf-8").strip() == '{"version": 1, "files": {}}'

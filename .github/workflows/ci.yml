@@ -173,6 +173,14 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
+      - name: Upgrade setuptools
+        # 约束门禁的 Security Scan 阶段经 pip-audit 审计当前环境；运行器
+        # 自带的 setuptools 79.0.1 已知含 PYSEC-2026-3447 / GHSA-xmj3-9gf7-h52w
+        # （修复版本 83.0.0 / 84.1.0），不升级则 pip-audit 必然检出漏洞使
+        # 阶段失败。与 jobs-security.yml 等既有安全作业同口径显式升级。
+        # 注：pyproject [build-system] 的 setuptools 下限只约束隔离构建环境，
+        # 不升级运行环境已装包，故不能替代本步。
+        run: pip install -U "setuptools>=83.0.0"
       - name: Install project (dev extras)
         run: pip install -e ".[dev-core,dev-semantic,search,dev-integration]"
       - name: Run unique gate entry

@@ -181,8 +181,15 @@ class TestRunTests:
 
     @patch("tools.scripts.hooks.basic_checks._run_subprocess")
     @patch("tools.scripts.hooks.basic_checks.sys.executable", "python")
-    def test_run_tests(self, mock_run):
-        """Test run_tests calls correct command."""
+    def test_run_tests(self, mock_run, monkeypatch: pytest.MonkeyPatch):
+        """Test run_tests calls correct command.
+
+        本用例断言快层口径（输出以「覆盖率未测（快层）」开头），须与进程
+        环境隔离：ADG_TEST_FULL=1（make test-full 口径）会让 run_tests
+        走全量分支而使断言恒假，故先删除该 env 再调用。
+        """
+        monkeypatch.delenv("ADG_TEST_FULL", raising=False)
+        monkeypatch.delenv("ADG_TEST_RERUNS", raising=False)
         mock_run.return_value = (True, "test output")
         passed, output = run_tests()
         assert passed is True

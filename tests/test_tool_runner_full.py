@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -111,6 +112,15 @@ class TestBuildCommand:
         t.fix_args = None
         t.check_args = None
         assert _build_tool_command(t, True, False) == ["echo", "--args"]
+
+    def test_pytest_uses_current_interpreter(self) -> None:
+        # Python 系工具统一走 sys.executable -m，避免 PATH 解析到 mise 版本
+        cmd = _build_tool_command(make_tool(command="pytest"), fix=False, check_only=False)
+        assert cmd == [sys.executable, "-m", "pytest", "--args"]
+
+    def test_mypy_uses_current_interpreter(self) -> None:
+        cmd = _build_tool_command(make_tool(command="mypy"), fix=False, check_only=False)
+        assert cmd == [sys.executable, "-m", "mypy", "--args"]
 
 
 class TestExecuteTool:

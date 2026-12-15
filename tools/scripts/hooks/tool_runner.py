@@ -144,11 +144,17 @@ def _run_simple(
 
 
 def _tool_available(language: Language, tool: ToolConfig) -> str | None:
-    """检查工具是否可用, 返回错误消息或 None。"""
+    """检查工具是否可用, 返回错误消息或 None。
+
+    Python 系工具（ruff/mypy/pytest/bandit/pip-audit）统一经当前解释器
+    ``sys.executable -m <tool>`` 探测，与 _build_tool_command 同口径，
+    避免 PATH 解析到 mise 等外部版本导致解释器与项目 venv 不一致。
+    """
+    _py_module_tools = {"ruff", "mypy", "pytest", "bandit", "pip-audit"}
     try:
         version_result: subprocess.CompletedProcess[str] = subprocess.run(
-            [sys.executable, "-m", "ruff", "--version"]
-            if tool.command == "ruff"
+            [sys.executable, "-m", tool.command, tool.version_flag]
+            if tool.command in _py_module_tools
             else [tool.command, tool.version_flag],
             capture_output=True,
             text=True,
@@ -162,9 +168,15 @@ def _tool_available(language: Language, tool: ToolConfig) -> str | None:
 
 
 def _build_tool_command(tool: ToolConfig, fix: bool, check_only: bool) -> list[str]:
-    """按 fix/check_only 模式构建工具命令行。"""
-    # ruff 统一走 `python -m ruff`（项目 venv 解释器），避免 PATH 解析到 mise 的 0.16
-    cmd: list[str] = [sys.executable, "-m", "ruff"] if tool.command == "ruff" else [tool.command]
+    """按 fix/check_only 模式构建工具命令行。
+
+    Python 系工具（ruff/mypy/pytest/bandit/pip-audit）统一走
+    ``sys.executable -m <tool>``（项目 venv 解释器），避免 PATH 解析到
+    mise 等外部版本导致解释器与项目 venv 不一致（Governance Audit 内
+    pytest 子进程曾因此以 3.12 跑 3.11 项目而红）。
+    """
+    _py_module_tools = {"ruff", "mypy", "pytest", "bandit", "pip-audit"}
+    cmd: list[str] = [sys.executable, "-m", tool.command] if tool.command in _py_module_tools else [tool.command]
     if fix and tool.fix_args:
         cmd.extend(tool.fix_args)
     elif check_only and tool.check_args:

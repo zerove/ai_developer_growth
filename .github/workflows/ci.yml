@@ -165,6 +165,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          # 完整历史: 全量 pytest 含依赖真实仓库 git log 条数的用例
+          # (test_release/test_small_modules_sweep), 浅克隆只有 1 个提交必红;
+          # 与 jobs-tests.yml 同口径 (见该文件 checkout 注释)。
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"

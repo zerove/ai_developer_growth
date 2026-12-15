@@ -24,6 +24,7 @@ updated: 2026-11-21
 
 | ID | 标题 | 状态 | 日期 |
 |----|------|------|------|
+| [[ADR-143-component-convergence|ADR-143]] | 减部件优先的优化次序与快层双基线目标（停止行数驱动拆分，先收敛部件与信号） | ✅ 已接受 | 2026-12-15 |
 | [[ADR-142-examples-exemption|ADR-142]] | examples/ 维持在册并显式豁免文件行数门禁（仅豁免文件行数，函数级/安全/类型照查） | ✅ 已接受 | 2026-12-14 |
 | [[ADR-141-checker-split|ADR-141]] | checker 拆分（仅 4 函数、`check_directory` 102 行为最长、既有八子模块零触碰、rules_engine 再导出消费面保全） | ✅ 已接受 | 2026-12-13 |
 | [[ADR-140-rule-author-split|ADR-140]] | rule_author 拆分（8 函数含 main 按命令/规则详情/入口切分、字符串 patch 29 处以 _rules_dir 为主） | ✅ 已接受 | 2026-12-13 |

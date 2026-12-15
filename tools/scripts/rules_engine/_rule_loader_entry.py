@@ -8,8 +8,39 @@ patch 面（ADR-075/103）。方法/函数体由 AST 段落逐字搬移，仅调
 from __future__ import annotations
 
 import sys
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
+
+
+class _RuleLoaderFacade(Protocol):
+    """入口事务所需门面能力（结构协议替代宽泛 Any，保住 patch 面）。"""
+
+    _RULE_CACHE: dict[str, dict[str, Any]]
+
+    def _rules_hash(self, language: str, framework_dir: Path | None) -> str: ...
+
+    def _snapshot_key(
+        self, language: str, framework_dir: Path | None, rules_hash: str, facade: object = None
+    ) -> tuple[str, str, str]: ...
+
+    def _snapshot_lookup(self, key: tuple[str, str, str]) -> dict[str, Any] | None: ...
+
+    def _snapshot_store(self, key: tuple[str, str, str], rules: dict[str, Any]) -> None: ...
+
+    def _disk_cache_lock(self, *, shared: bool) -> Iterator[None]: ...
+
+    def _load_disk_cache_locked(self) -> dict[str, Any]: ...
+
+    def _save_disk_cache_locked(self, cache: dict[str, Any]) -> None: ...
+
+    def _load_language_rules_with_fallback(self, language: str, framework_dir: Path) -> dict[str, Any]: ...
+
+    def _load_generated_rules(self, language: str) -> list[Any]: ...
+
+    def _drop_dangerous_patterns(self, result: dict[str, Any]) -> None: ...
+
+    def rules_dir(self) -> Path: ...
 
 
 def _facade() -> Any:
@@ -22,9 +53,7 @@ def _facade() -> Any:
     return sys.modules.get(f"{__package__}.rule_loader") or sys.modules[__name__]
 
 
-def _disk_miss_generate(
-    facade: Any, language: str, framework_dir: Path
-) -> dict[str, Any]:
+def _disk_miss_generate(facade: _RuleLoaderFacade, language: str, framework_dir: Path) -> dict[str, Any]:
     """磁盘未命中时的生成段（独占事务内调用，快照长度在此抽出）。"""
     result = facade._load_language_rules_with_fallback(language, framework_dir)
     generated = facade._load_generated_rules(language)
@@ -32,6 +61,34 @@ def _disk_miss_generate(
         result.setdefault("anti_patterns", [])
         result["anti_patterns"].extend(generated)
     facade._drop_dangerous_patterns(result)
+    return result
+
+
+def _locked_load_or_generate(
+    facade: _RuleLoaderFacade,
+    language: str,
+    framework_dir: Path | None,
+    cache_key: str,
+    snapshot_key: tuple[str, str, str],
+) -> dict[str, Any]:
+    """独占事务体（ADR-075）：double-check 快照、磁盘命中、生成并落盘。"""
+    snapshot = facade._snapshot_lookup(snapshot_key)
+    if snapshot is not None:
+        facade._RULE_CACHE[cache_key] = snapshot
+        return snapshot
+    disk_cache = facade._load_disk_cache_locked()
+    if cache_key in disk_cache:
+        facade._RULE_CACHE[cache_key] = disk_cache[cache_key]
+        cached: dict[str, Any] = disk_cache[cache_key]
+        facade._snapshot_store(snapshot_key, cached)
+        return cached
+    if framework_dir is None:
+        framework_dir = facade.rules_dir()
+    result = _disk_miss_generate(facade, language, framework_dir)
+    facade._RULE_CACHE[cache_key] = result
+    facade._snapshot_store(snapshot_key, result)
+    disk_cache[cache_key] = result
+    facade._save_disk_cache_locked(disk_cache)
     return result
 
 
@@ -65,35 +122,7 @@ def load_rules(language: str, framework_dir: Path | None = None) -> dict[str, An
     # 实测: 只给两个 IO 函数各自加锁后, 60 次并发循环里仍丢 4 次;
     # 改成用一个函数包住整个事务后降到 0 次。
     with facade._disk_cache_lock(shared=False):
-        # double-check：等锁期间可能已被另一调用方回填快照，命中同样不读盘。
-        snapshot = facade._snapshot_lookup(snapshot_key)
-        if snapshot is not None:
-            facade._RULE_CACHE[cache_key] = snapshot
-            return snapshot
-        disk_cache = facade._load_disk_cache_locked()
-        if cache_key in disk_cache:
-            facade._RULE_CACHE[cache_key] = disk_cache[cache_key]
-            cached: dict[str, Any] = disk_cache[cache_key]
-            # 磁盘命中也回填纯净快照：后续同键命中不再取锁/读整份 JSON。
-            facade._snapshot_store(snapshot_key, cached)
-            return cached
-
-        if framework_dir is None:
-            framework_dir = _facade().rules_dir()
-
-        # Load rules with fallback strategies
-        result = _disk_miss_generate(facade, language, framework_dir)
-
-        # Cache the result
-        facade._RULE_CACHE[cache_key] = result
-        # 写路径回填快照（仍在独占事务内，ADR-075 语义不变）。
-        facade._snapshot_store(snapshot_key, result)
-
-        # Save to disk cache
-        disk_cache[cache_key] = result
-        facade._save_disk_cache_locked(disk_cache)
-
-    return result
+        return _locked_load_or_generate(facade, language, framework_dir, cache_key, snapshot_key)
 
 
 def load_rules_for_language(language: str, framework_dir: Path | None = None) -> dict[str, Any]:

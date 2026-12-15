@@ -17,7 +17,13 @@ import sys
 import tempfile
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
+
+
+class _RulesDirProvider(Protocol):
+    """快照键只需门面 rules_dir() 能力（结构化类型收窄，替代宽泛 Any）。"""
+
+    def rules_dir(self) -> Path: ...
 
 
 def _facade() -> Any:
@@ -46,7 +52,10 @@ _RULE_SNAPSHOT_CACHE: dict[tuple[str, str, str], dict[str, Any]] = {}
 
 
 def _snapshot_key(
-    language: str, framework_dir: Path | None, rules_hash: str, facade: Any = None
+    language: str,
+    framework_dir: Path | None,
+    rules_hash: str,
+    facade: _RulesDirProvider | None = None,
 ) -> tuple[str, str, str]:
     """构造快照键 (language, framework_dir 规范字符串, rules_hash)。
 

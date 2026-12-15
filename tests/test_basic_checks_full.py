@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from tools.scripts._secret_scanner_finding import SecretFinding as _SecretFinding
 from tools.scripts._secret_scanner_result import SecretScanResult as _SecretScanResult
 from tools.scripts.hooks.basic_checks import (
     BASIC_CHECKS,
@@ -259,6 +260,46 @@ class TestRunSecurity:
         assert passed is False
         assert "audit failed" in output
         assert "检出已知漏洞" in output
+
+    @patch("tools.scripts.hooks.basic_checks._run_subprocess")
+    @patch("tools.scripts.hooks.basic_checks.scan_secrets")
+    def test_run_security_bandit_missing_degrades(self, mock_scan, mock_run):
+        """bandit 未安装时降级跳过, 内置 secret 扫描仍强制运行, 门禁不因此失败.
+
+        复现 Constraints Gate 失败: 约束门禁作业只装 dev extras, 若 bandit
+        未装进当前 venv, _run_subprocess 返回 (False, "... command not found"),
+        此前 run_security 直接把它记失败, 与 pip-audit 已有的未安装降级不一致。
+        """
+        mock_scan.return_value = _clean_scan_result()
+        mock_run.side_effect = [
+            (False, "Bandit: command not found: bandit"),
+            (True, "audit output"),
+        ]
+        passed, output = run_security()
+        assert passed is True
+        assert "bandit 状态: 未安装" in output
+        assert "secret-scan" in output
+        assert "No secrets found" in output
+        mock_scan.assert_called_once()
+
+    @patch("tools.scripts.hooks.basic_checks._run_subprocess")
+    @patch("tools.scripts.hooks.basic_checks.scan_secrets")
+    def test_run_security_bandit_missing_still_fails_on_secret(self, mock_scan, mock_run):
+        """bandit 缺失降级不放行内置扫描命中的 secret: 内置扫描失败仍使门禁失败."""
+        mock_scan.return_value = _SecretScanResult(
+            findings=[_SecretFinding(tool="builtin-regex", rule_id="aws-key", file="x.py", line=1, severity="high")],
+            scanned_files=1,
+            scan_duration_ms=1,
+            tools_used=["builtin-regex"],
+            errors=[],
+        )
+        mock_run.side_effect = [
+            (False, "Bandit: command not found: bandit"),
+            (True, "audit output"),
+        ]
+        passed, output = run_security()
+        assert passed is False
+        assert "secret(s)" in output
 
     @patch("tools.scripts.hooks.basic_checks._run_subprocess")
     @patch("tools.scripts.hooks.basic_checks.scan_secrets")

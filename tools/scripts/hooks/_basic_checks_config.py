@@ -199,6 +199,23 @@ def _is_pip_audit_network_failure(output: str) -> bool:
     return any(marker in output for marker in _PIP_AUDIT_NETWORK_MARKERS)
 
 
+def _classify_bandit(passed: bool, out: str) -> tuple[bool, str]:
+    """bandit 二态分类: 未安装降级跳过, 真实扫描失败保持失败.
+
+    ``_run_subprocess`` 对 FileNotFoundError 的统一输出为
+    ``"{description}: command not found: {cmd[0]}"``（见 _basic_checks_runner),
+    与 pip-audit 的未安装降级同口径。不走 ``python -m bandit`` 而是裸命令,
+    是因为 bandit 的 console script 入口在 PATH 缺失时即走此路; 同时
+    dev-core 已声明 bandit 依赖（见 pyproject.toml), CI 应装齐, 这里仅兜
+    未装齐环境的假失败, 不放行已检出的安全问题。
+    """
+    if passed:
+        return True, out + "\n(bandit 状态: 已运行，未检出中高风险问题)"
+    if "command not found" in out:
+        return True, out + "\n(bandit 状态: 未安装，按 || true 降级跳过；内置 secret 扫描仍强制运行)"
+    return False, out + "\n(bandit 状态: 检出中高风险问题或扫描失败)"
+
+
 def _classify_pip_audit(passed: bool, out: str) -> tuple[bool, str]:
     """pip-audit 三态分类: 未安装/离线降级跳过, 漏洞检出保持失败.
 
@@ -222,7 +239,8 @@ def run_security() -> tuple[bool, str]:
     """
     results: list[tuple[str, bool, str]] = []
 
-    # bandit
+    # bandit: 未安装降级跳过（见 _classify_bandit), 与 pip-audit 同口径;
+    # 已检出中高风险问题仍保持失败, 不放行
     bandit_passed, bandit_out = _resolve_attr("_run_subprocess")(
         [
             "bandit",
@@ -237,6 +255,7 @@ def run_security() -> tuple[bool, str]:
         timeout=120,
         description="Bandit",
     )
+    bandit_passed, bandit_out = _classify_bandit(bandit_passed, bandit_out)
     results.append(("bandit", bandit_passed, bandit_out))
 
     # pip-audit: || true 可选降级; 三态分类见 _classify_pip_audit (方案 §1.2)

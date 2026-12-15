@@ -152,11 +152,33 @@ jobs:
     secrets: inherit
 
   # ──────────────────────────────────────────────────────
+  # CONSTRAINTS 唯一门禁入口校验（本地 make check-quality 的 CI 对齐）
+  # ──────────────────────────────────────────────────────
+  # 本 job 只调用根 CONSTRAINTS.md 声明的唯一入口 make check-quality
+  # （lint + format + mypy + 全量 pytest 含 slow + 覆盖率），不另拼命令。
+  # 既有 lint/type-check/test-* 矩阵保持并行以提供分项诊断；本 job 失败
+  # 同样计入 ci-summary 强失败，二者互为校验、不可互相替代。
+  constraints-gate:
+    name: Constraints Gate (make check-quality)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project (dev extras)
+        run: pip install -e ".[dev-core,dev-semantic,search,dev-integration]"
+      - name: Run unique gate entry
+        run: make check-quality
+
+  # ──────────────────────────────────────────────────────
   # 最终汇总
   # ──────────────────────────────────────────────────────
   ci-summary:
     name: CI Summary
-    needs: [adg-governance, governance-audit, pre-commit, lint, type-check, test-311, test-312, test-313, combine-coverage, quality-gates, security, secret-scan, sbom, license-scan, test-examples, dependency-review, docs-check, agent-validation]
+    needs: [adg-governance, governance-audit, pre-commit, lint, type-check, test-311, test-312, test-313, combine-coverage, quality-gates, security, secret-scan, sbom, license-scan, test-examples, dependency-review, docs-check, agent-validation, constraints-gate]
     if: always()
     runs-on: ubuntu-latest
     steps:

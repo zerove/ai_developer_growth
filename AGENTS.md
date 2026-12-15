@@ -10,6 +10,7 @@
 > - 提交信息格式：`type(scope): 中文描述`（允许类型：feat/fix/refactor/docs/test/...）
 > - 代码风格：Python 走 ruff + mypy + pytest 门禁
 > - 分支策略：`master` / `feature/*` / `fix/*`
+> **门禁口径唯一来源**：同目录 `CONSTRAINTS.md`（数字与命令以该文件为准，本文件与 Makefile 冲突时回改本文件）。
 
 本项目中的所有 agent 定义，按职责分类索引。
 

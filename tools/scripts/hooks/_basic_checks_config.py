@@ -85,6 +85,31 @@ def _append_test_options(cmd: list[str], full: bool) -> None:
         cmd += ["--cov-fail-under", str(cov_min)]
 
 
+def _get_testpaths() -> list[str]:
+    """测试路径真源：仓库根 pytest.ini 的 [pytest] testpaths。
+
+    读取失败或为空时回退硬编码默认（与 pytest.ini 当前内容一致），保证
+    门禁不因配置解析故障静默跑空。行为变化（ADR-143）：此前 run_tests
+    只跑仓库 tests/；对齐后框架测试 ai-dev-framework/tests 一并纳入
+    官方快层/全量路径，与裸跑 pytest（走 testpaths）同源。
+    """
+    import configparser
+
+    try:
+        parser = configparser.ConfigParser()
+        ini_path = Path(__file__).resolve().parents[3] / "pytest.ini"
+        parser.read(ini_path, encoding="utf-8")
+        raw = parser.get("pytest", "testpaths", fallback="")
+        paths = [p.strip() for p in raw.replace("\n", " ").replace(",", " ").split() if p.strip()]
+        if paths:
+            # 保留尾部斜杠形态（与历史 "tests/" 一致），路径等价语义不变。
+            return [f"{p.rstrip('/')}/" for p in paths]
+    except Exception:  # noqa: BLE001 -- 配置读取边界，失败回退硬编码默认
+        logger.debug("读取 pytest.ini testpaths 失败，回退硬编码默认", exc_info=True)
+    # 回退默认：与 pytest.ini [pytest] testpaths 当前内容保持一致（真源仍是 pytest.ini）。
+    return ["tests/", "ai-dev-framework/tests/"]
+
+
 def run_tests() -> tuple[bool, str]:
     """Run pytest test suite with coverage gate, parallel workers and flaky retry.
 
@@ -95,13 +120,18 @@ def run_tests() -> tuple[bool, str]:
     - test_full: 是否跑全量+覆盖率；环境变量 ADG_TEST_FULL 优先（沿用 ADG_TEST_RERUNS 同风格）
     默认快层：-m "not slow" 且不带 --cov-fail-under，输出标注覆盖率未测；
     全量模式与旧行为等价（无 -m 过滤、带 --cov-fail-under）。
+    测试路径真源为仓库根 pytest.ini 的 [pytest] testpaths（见 _get_testpaths），
+    与裸跑 pytest 同源；行为变化（ADR-143）：框架测试 ai-dev-framework/tests
+    纳入官方路径，此前 run_tests 只跑仓库 tests/。
+    差异记录（ADR-143）：快层仍拼 --cov 参数但不拼 --cov-fail-under
+    （_append_test_options 负责），与 Makefile 历史快层口径保持一致。
     插件缺失时自动降级，不会导致门禁误报。
     """
     cmd = [
         _resolve_attr("sys").executable,
         "-m",
         "pytest",
-        "tests/",
+        *_resolve_attr("_get_testpaths")(),
         "-v",
         # 与 CI (jobs/tests.yml) 同一口径: --cov=tools。此前本地用 --cov=tools/scripts
         # 把 tools/ 下 9 个子包(约 2540 LOC)排除在度量外致覆盖率偏高;纳入后实测

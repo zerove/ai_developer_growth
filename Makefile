@@ -82,8 +82,8 @@ docs-build:  ## 构建文档（内容指纹未变且 site/ 已存在时跳过重
 docs-build-force:  ## 强制重建文档（忽略内容指纹）
 	$(PYTHON) -m tools.scripts.mkdocs_incremental --force --build-command "mkdocs build --strict"
 
-test-fast: ## 运行快速测试（跳过 @pytest.mark.slow）
-	$(PYTHON) -m pytest tests/ -q -m "not slow" --tb=short
+test-fast: ## 快层测试，委托 hooks 入口与 make test 同源（ADR-143）
+	@$(MAKE) --no-print-directory test
 
 doctor:  ## 诊断本地门禁环境（工具链/插件/基线是否就绪）
 	@$(PYTHON) -m tools.scripts.hooks_runner doctor

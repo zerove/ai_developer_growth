@@ -14,7 +14,7 @@ from tools.scripts.app_config import get_setting
 from tools.scripts.rules_engine.logger import logger
 
 from ._checker_arch import _run_architecture_analysis
-from ._checker_cache import _cache_hit_rate, _init_cache_store
+from ._checker_cache import _cache_hit_rate, _init_cache_store, _store_db_path
 from ._checker_markers import _discover_target_files
 from ._checker_rules import _load_directory_rules
 from ._checker_runner import _check_files_parallel, _check_files_serial  # noqa: F401
@@ -117,7 +117,15 @@ def _dispatch_checks(
     else:
         parallel = True
         checked, cache_degraded, cache_stats = _facade_attr("_check_files_parallel")(
-            files, rules, store, rules_hash, db_path, use_cache, semantic, run_linters, effective_jobs
+            files,
+            rules,
+            store,
+            rules_hash,
+            _store_db_path(store, db_path),
+            use_cache,
+            semantic,
+            run_linters,
+            effective_jobs,
         )
     return checked, cache_degraded, cache_stats, parallel
 
@@ -176,6 +184,8 @@ def check_directory(
     use_cache: bool = False,
     db_path: str | Path = "adg_quality.db",
     stats: dict[str, Any] | None = None,
+    store: CheckStore | None = None,
+    rules_hash: str | None = None,
 ) -> list[CheckResult]:
     """Check all files in a directory.
 
@@ -189,6 +199,8 @@ def check_directory(
         use_cache: 启用增量缓存（mtime+size 未变则复用上次结果）。
         db_path: 统一存储数据库路径（use_cache=True 时使用）。
         stats: 可选出参，填充可观测统计（files_checked/use_cache/cache_* 等）；未启用缓存时 cache 计数为 null。
+        store: 可选注入已初始化缓存实例，复用跳过重复建库；仅 use_cache=True 时生效（False 时忽略注入）。
+        rules_hash: 可选注入规则签名，与 store 配套复用；单独注入时仍建库但跳过签名计算。
     """
     results: list[CheckResult] = []
 
@@ -199,7 +211,7 @@ def check_directory(
 
     rules = _load_directory_rules(dirpath, rules)
     files = _discover_target_files(dirpath, languages)
-    store, rules_hash = _init_cache_store(use_cache, db_path)
+    store, rules_hash = _init_cache_store(use_cache, db_path, store=store, rules_hash=rules_hash)
     effective_jobs = _effective_jobs(jobs)
 
     checked, cache_degraded, cache_stats, parallel = _dispatch_checks(

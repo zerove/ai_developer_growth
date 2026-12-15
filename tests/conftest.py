@@ -75,6 +75,13 @@ def _isolate_rule_disk_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     ``tmp_cache_path`` / ``tmp_disk_cache`` fixture 优先级更高 (它们在
     测试自身作用域内 monkeypatch 同一个属性), 行为不变。
 
+    只读快照（``_RULE_SNAPSHOT_CACHE``）**不在此清空**: 它按
+    (language, framework_dir 规范字符串, rules_hash) 隔离且只存深拷贝,
+    命中时返回深拷贝, 测试就地修改不会污染快照; 保留它可使大量只读
+    测试不再每例持独占锁读整份磁盘缓存并整文件重写。写路径仍受本
+    fixture 重定向约束——真实仓库缓存文件不会被测试写入 (含子进程
+    经环境变量继承的路径)。
+
     为何要同时处理 ``rules_engine.*`` 别名: 有 10 个测试文件把
     ``tools/scripts`` 插入 ``sys.path`` 后用
     ``from rules_engine.rule_loader import ...`` 导入。这会生成一个与

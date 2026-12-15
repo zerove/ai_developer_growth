@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import contextlib
+import copy
 import hashlib
 import json
 import os
@@ -35,6 +36,44 @@ def _facade() -> Any:
 
 _RULE_CACHE: dict[str, dict[str, Any]] = {}
 _FILE_HASH_CACHE: dict[str, str] = {}
+
+# 按语言只读快照（Phase 2 cache-snapshot）：存放入口层已定稿的纯净深拷贝，
+# 未命中内存缓存时先于独占锁查它，命中即深拷贝返回，不读盘、不整文件重写。
+# 写路径仍只在 _rule_loader_entry.load_rules 的独占事务内经 _snapshot_store
+# 回填（ADR-075 语义不变）。键含 language、framework_dir 规范字符串与
+# rules_hash，与磁盘 cache_key 同构但三元独立，故无需解析磁盘键。
+_RULE_SNAPSHOT_CACHE: dict[tuple[str, str, str], dict[str, Any]] = {}
+
+
+def _snapshot_key(
+    language: str, framework_dir: Path | None, rules_hash: str, facade: Any = None
+) -> tuple[str, str, str]:
+    """构造快照键 (language, framework_dir 规范字符串, rules_hash)。
+
+    framework_dir 为 None 时经门面 rules_dir() 解析当前值（保住 patch 面）；
+    规范化用 resolve() 折叠等价路径写法，解析失败回退原字符串。
+    """
+    if framework_dir is None:
+        framework_dir = (facade or _facade()).rules_dir()
+    raw = str(framework_dir)
+    try:
+        normalized = str(Path(framework_dir).resolve())
+    except (OSError, RuntimeError):
+        normalized = raw
+    return (language, normalized, rules_hash)
+
+
+def _snapshot_store(key: tuple[str, str, str], rules: dict[str, Any]) -> None:
+    """以深拷贝存入纯净快照，调用方后续就地修改入参不污染快照。"""
+    _RULE_SNAPSHOT_CACHE[key] = copy.deepcopy(rules)
+
+
+def _snapshot_lookup(key: tuple[str, str, str]) -> dict[str, Any] | None:
+    """命中返回深拷贝（调用方就地修改不回污染快照），未命中返回 None。"""
+    snapshot = _RULE_SNAPSHOT_CACHE.get(key)
+    if snapshot is None:
+        return None
+    return copy.deepcopy(snapshot)
 
 
 # Disk cache path

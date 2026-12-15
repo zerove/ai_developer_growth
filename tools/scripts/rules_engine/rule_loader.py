@@ -59,11 +59,15 @@ from ._rule_loader_cache import _DISK_CACHE_FILE as _DISK_CACHE_FILE
 from ._rule_loader_cache import _FILE_HASH_CACHE as _FILE_HASH_CACHE
 from ._rule_loader_cache import _HAS_FCNTL as _HAS_FCNTL
 from ._rule_loader_cache import _RULE_CACHE as _RULE_CACHE
+from ._rule_loader_cache import _RULE_SNAPSHOT_CACHE as _RULE_SNAPSHOT_CACHE
 from ._rule_loader_cache import _disk_cache_lock as _disk_cache_lock
 from ._rule_loader_cache import _load_disk_cache as _load_disk_cache
 from ._rule_loader_cache import _load_disk_cache_locked as _load_disk_cache_locked
 from ._rule_loader_cache import _save_disk_cache as _save_disk_cache
 from ._rule_loader_cache import _save_disk_cache_locked as _save_disk_cache_locked
+from ._rule_loader_cache import _snapshot_key as _snapshot_key
+from ._rule_loader_cache import _snapshot_lookup as _snapshot_lookup
+from ._rule_loader_cache import _snapshot_store as _snapshot_store
 from ._rule_loader_custom import _load_single_custom_file as _load_single_custom_file
 from ._rule_loader_custom import _merge_dict_or_list_section as _merge_dict_or_list_section
 from ._rule_loader_custom import _merge_rules as _merge_rules
@@ -106,6 +110,10 @@ __all__ = [
     "_find_active_domains",
     "_HAS_FCNTL",
     "_RULE_CACHE",
+    "_RULE_SNAPSHOT_CACHE",
+    "_snapshot_key",
+    "_snapshot_lookup",
+    "_snapshot_store",
     "_disk_cache_lock",
     "_drop_dangerous_patterns",
     "_file_hash",

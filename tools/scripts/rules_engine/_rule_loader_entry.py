@@ -22,13 +22,40 @@ def _facade() -> Any:
     return sys.modules.get(f"{__package__}.rule_loader") or sys.modules[__name__]
 
 
+def _disk_miss_generate(
+    facade: Any, language: str, framework_dir: Path
+) -> dict[str, Any]:
+    """磁盘未命中时的生成段（独占事务内调用，快照长度在此抽出）。"""
+    result = facade._load_language_rules_with_fallback(language, framework_dir)
+    generated = facade._load_generated_rules(language)
+    if generated:
+        result.setdefault("anti_patterns", [])
+        result["anti_patterns"].extend(generated)
+    facade._drop_dangerous_patterns(result)
+    return result
+
+
 def load_rules(language: str, framework_dir: Path | None = None) -> dict[str, Any]:
-    """Load YAML rules for a given language with caching."""
-    # Check in-memory cache
-    rh = _facade()._rules_hash(language, framework_dir)
+    """Load YAML rules for a given language with caching.
+
+    快照（snapshot）加速路径：内存缓存未命中时先查只读快照
+    （``_snapshot_lookup``），命中即深拷贝回填内存并返回——不取独占锁、
+    不读整份磁盘缓存、不整文件重写。未命中才进入下方 ADR-075 独占事务；
+    事务内命中磁盘或新生成后，经 ``_snapshot_store`` 存入纯净深拷贝，
+    后续同键调用走快照。快照键三元组含规范化 framework_dir，故未知
+    语言/空哈希/文件缺失的既有回退结果按原键隔离，语义不变。
+    """
+    facade = _facade()
+    rh = facade._rules_hash(language, framework_dir)
     cache_key = f"{language}:{rh}"
-    if cache_key in _facade()._RULE_CACHE:
-        return _facade()._RULE_CACHE[cache_key]
+    if cache_key in facade._RULE_CACHE:
+        return facade._RULE_CACHE[cache_key]
+
+    snapshot_key = facade._snapshot_key(language, framework_dir, rh, facade)
+    snapshot = facade._snapshot_lookup(snapshot_key)
+    if snapshot is not None:
+        facade._RULE_CACHE[cache_key] = snapshot
+        return snapshot
 
     # ADR-075: 磁盘缓存的读-改-写必须**整体**在独占锁内完成。
     #
@@ -37,33 +64,34 @@ def load_rules(language: str, framework_dir: Path | None = None) -> dict[str, An
     # 完整地读写一轮, 于是本进程拿着**陈旧快照**去覆盖, 仍会丢更新。
     # 实测: 只给两个 IO 函数各自加锁后, 60 次并发循环里仍丢 4 次;
     # 改成用一个函数包住整个事务后降到 0 次。
-    with _facade()._disk_cache_lock(shared=False):
-        disk_cache = _facade()._load_disk_cache_locked()
+    with facade._disk_cache_lock(shared=False):
+        # double-check：等锁期间可能已被另一调用方回填快照，命中同样不读盘。
+        snapshot = facade._snapshot_lookup(snapshot_key)
+        if snapshot is not None:
+            facade._RULE_CACHE[cache_key] = snapshot
+            return snapshot
+        disk_cache = facade._load_disk_cache_locked()
         if cache_key in disk_cache:
-            _facade()._RULE_CACHE[cache_key] = disk_cache[cache_key]
+            facade._RULE_CACHE[cache_key] = disk_cache[cache_key]
             cached: dict[str, Any] = disk_cache[cache_key]
+            # 磁盘命中也回填纯净快照：后续同键命中不再取锁/读整份 JSON。
+            facade._snapshot_store(snapshot_key, cached)
             return cached
 
         if framework_dir is None:
             framework_dir = _facade().rules_dir()
 
         # Load rules with fallback strategies
-        result = _facade()._load_language_rules_with_fallback(language, framework_dir)
-
-        # Load generated rules (from /generate-rules skill)
-        generated = _facade()._load_generated_rules(language)
-        if generated:
-            result.setdefault("anti_patterns", [])
-            result["anti_patterns"].extend(generated)
-
-        _facade()._drop_dangerous_patterns(result)
+        result = _disk_miss_generate(facade, language, framework_dir)
 
         # Cache the result
-        _facade()._RULE_CACHE[cache_key] = result
+        facade._RULE_CACHE[cache_key] = result
+        # 写路径回填快照（仍在独占事务内，ADR-075 语义不变）。
+        facade._snapshot_store(snapshot_key, result)
 
         # Save to disk cache
         disk_cache[cache_key] = result
-        _facade()._save_disk_cache_locked(disk_cache)
+        facade._save_disk_cache_locked(disk_cache)
 
     return result
 

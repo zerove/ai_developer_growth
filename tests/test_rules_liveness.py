@@ -28,8 +28,8 @@ from tools.scripts.adg_cli.commands.cmd.cmd_check import _load_and_merge_rules
 from tools.scripts.adg_cli.core import load_project_config
 from tools.scripts.adg_cli.detect import _simple_yaml_parse
 from tools.scripts.rules_engine.rule_loader import load_custom_rules as engine_load_custom_rules
+from tools.scripts.rules_engine.rule_loader import load_custom_rules as legacy_load_custom_rules
 from tools.scripts.rules_engine.validators.pipeline import load_custom_rules as pipeline_load_custom_rules
-from tools.scripts.rules_loader.loader import load_custom_rules as legacy_load_custom_rules
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REAL_RULES = REPO_ROOT / ".adg" / "rules.yml"

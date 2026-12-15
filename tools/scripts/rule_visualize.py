@@ -24,7 +24,7 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
 
 
 from tools.scripts._common import rules_dir as _rules_dir  # noqa: E402
-from tools.scripts.rules_loader.loader import load_rules  # noqa: E402
+from tools.scripts.rules_engine.rule_loader import load_rules  # noqa: E402
 from tools.scripts.rules_loader.web_base import RuleWebServer, run_server  # noqa: E402
 
 __all__ = ["RuleWebServer", "run_server", "get_all_rules", "main"]

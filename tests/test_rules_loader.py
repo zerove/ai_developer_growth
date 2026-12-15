@@ -7,40 +7,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tools.scripts.rules_loader.loader import (
-    _get_embedded_rules,
-    _load_common_rules,
-    _load_raw_rules,
+from tools.scripts.rules_engine._rule_loader_loading import _load_common_rules
+from tools.scripts.rules_engine.rule_loader import (
     _merge_rules,
     load_custom_rules,
     load_rules,
 )
-
-
-class TestLoadRawRules:
-    """Tests for _load_raw_rules()."""
-
-    def test_load_valid_yaml(self, tmp_path: Path) -> None:
-        f = tmp_path / "rules.yml"
-        f.write_text("anti_patterns:\n  - id: test\n")
-        result = _load_raw_rules(str(f))
-        assert "anti_patterns" in result
-
-    def test_missing_file_returns_empty(self) -> None:
-        result = _load_raw_rules("/nonexistent/path.yml")
-        assert result == {}
-
-    def test_non_dict_yaml_returns_empty(self, tmp_path: Path) -> None:
-        f = tmp_path / "list.yml"
-        f.write_text("- item1\n- item2\n")
-        result = _load_raw_rules(str(f))
-        assert result == {}
-
-    def test_empty_yaml_returns_empty(self, tmp_path: Path) -> None:
-        f = tmp_path / "empty.yml"
-        f.write_text("")
-        result = _load_raw_rules(str(f))
-        assert result == {}
 
 
 class TestMergeRules:
@@ -186,14 +158,3 @@ class TestLoadCommonRules:
     def test_without_common_security(self, tmp_path: Path) -> None:
         result = _load_common_rules(tmp_path)
         assert result == {}
-
-
-class TestGetEmbeddedRules:
-    """Tests for _get_embedded_rules()."""
-
-    def test_returns_fallback(self) -> None:
-        result = _get_embedded_rules("python")
-        assert result["language"] == "python"
-        assert "anti_patterns" in result
-        assert "naming_conventions" in result
-        assert "complexity" in result

@@ -97,12 +97,12 @@ hs = HealthScore(score=85, grade="B", errors=1, warnings=2, infos=3, total_files
 hs.to_dict()
 ```
 
-### rules/loader.py
+### rules_engine/rule_loader.py
 
 Rule loading with LRU cache.
 
 ```python
-from rules.loader import load_rules, load_custom_rules
+from tools.scripts.rules_engine.rule_loader import load_rules, load_custom_rules
 
 # Load rules for a language (cached via @lru_cache)
 rules = load_rules("python")

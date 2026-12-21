@@ -1,11 +1,9 @@
 # 去留声明(2026-12-14 清单实测): 周审计并建 PR(跑治理审计后以 audit_to_pr 自动开 PR)。
-# 形态:真入口(schedule+workflow_dispatch+workflow_run 跟随 Scheduled Governance Audit),未被 workflow_call 调用但有自动触发链。处置:保留;近90天运行35次。
+# 形态:真入口(原 schedule+workflow_dispatch+workflow_run)，未被 workflow_call 调用但有自动触发链。
+# 2026-12-22 第四批减法：移除冗余 schedule（保留 workflow_run 跟随 Scheduled Governance Audit + workflow_dispatch 手动触发）。
 name: Governance Audit to PR
 
 on:
-  schedule:
-    # 每周一 10:00 UTC 运行（在 scheduled-governance 之后）
-    - cron: "0 10 * * 1"
   workflow_dispatch:
     inputs:
       create_pr:

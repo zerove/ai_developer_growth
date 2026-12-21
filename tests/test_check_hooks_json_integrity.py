@@ -277,7 +277,8 @@ class HelpersTest(unittest.TestCase):
         text = SCRIPT.read_text(encoding="utf-8")
         # heredoc 标记的空白由格式化器决定（shfmt 会把 `<< 'PYEOF'` 规范成
         # `<<'PYEOF'`），按正则匹配而非固定字面量，避免"格式化脚本 → 测试挂"。
-        match = re.search(r"python3 - <<\s*'PYEOF'", text)
+        # 解释器可能是 python3 或 $PY（脚本按项目 venv 优先选择）。
+        match = re.search(r"(?:python3|\$PY) - <<\s*'PYEOF'", text)
         if match is None:
             raise AssertionError("未找到内嵌 Python 的 heredoc 起始标记")
         start = text.index("\n", match.end()) + 1

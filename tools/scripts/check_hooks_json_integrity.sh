@@ -47,7 +47,7 @@ else
 fi
 
 PROBLEMS=$(
-    PY="$PY" python3 - <<'PYEOF'
+    PY="$PY" $PY - <<'PYEOF'
 import ast
 import json
 import shlex

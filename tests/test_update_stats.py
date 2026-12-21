@@ -22,6 +22,7 @@ README_SAMPLE = """# 项目
 | 🛠️ 代码示例 | 5 个 |
 | 📋 架构决策 | 8 条 |
 | 🧪 测试用例 | 500 个 |
+| 🧪 测试函数(def test_) | 400 个 |
 """
 
 
@@ -53,7 +54,7 @@ class TestReadmeSync:
     def test_sync_updates_stale_values(self, tmp_path: Path) -> None:
         readme = tmp_path / "README.md"
         readme.write_text(README_SAMPLE, encoding="utf-8")
-        stats = {"core_docs": 120, "cases": 25, "adrs": 8, "tests": 500}
+        stats = {"core_docs": 120, "cases": 25, "adrs": 8, "tests": 500, "test_defs": 400}
         changes = sync_readme(readme, stats)
         assert len(changes) == 2
         content = readme.read_text(encoding="utf-8")
@@ -65,7 +66,7 @@ class TestReadmeSync:
     def test_sync_no_changes_when_fresh(self, tmp_path: Path) -> None:
         readme = tmp_path / "README.md"
         readme.write_text(README_SAMPLE, encoding="utf-8")
-        stats = {"core_docs": 100, "cases": 20, "adrs": 8, "tests": 500}
+        stats = {"core_docs": 100, "cases": 20, "adrs": 8, "tests": 500, "test_defs": 400}
         changes = sync_readme(readme, stats)
         assert changes == []
 

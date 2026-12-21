@@ -292,6 +292,29 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 
 ---
 
+## 更新记录: 2026-12-22 06:13:42
+
+### 任务
+Git 变更同步
+
+### 变更摘要
+- 变更文件 4 个 (+16 / -23 行)
+  - diff --git c/CONTEXT.md w/CONTEXT.md
+  - diff --git c/README.md w/README.md
+  - diff --git c/tests/test_update_stats.py w/tests/test_update_stats.py
+  - diff --git c/tools/scripts/update_stats.py w/tools/scripts/update_stats.py
+
+## 更新记录: 2026-12-22 06:05:27
+
+### 任务
+Git 变更同步
+
+### 变更摘要
+- 变更文件 3 个 (+5 / -2 行)
+  - diff --git c/README.md w/README.md
+  - diff --git c/tests/test_update_stats.py w/tests/test_update_stats.py
+  - diff --git c/tools/scripts/update_stats.py w/tools/scripts/update_stats.py
+
 ## 更新记录: 2026-12-22 04:26:19
 
 ### 任务
@@ -324,37 +347,6 @@ Git 变更同步
 ### 变更摘要
 - 变更文件 3 个 (+13 / -19 行)
   - diff --git c/CONTEXT.md w/CONTEXT.md
-  - diff --git c/tests/test_check_hooks_json_integrity.py w/tests/test_check_hooks_json_integrity.py
-  - diff --git c/tools/scripts/check_hooks_json_integrity.sh w/tools/scripts/check_hooks_json_integrity.sh
-
-## 更新记录: 2026-12-22 01:40:14
-
-### 任务
-Git 变更同步
-
-### 变更摘要
-- 变更文件 2 个 (+3 / -2 行)
-  - diff --git c/tests/test_check_hooks_json_integrity.py w/tests/test_check_hooks_json_integrity.py
-  - diff --git c/tools/scripts/check_hooks_json_integrity.sh w/tools/scripts/check_hooks_json_integrity.sh
-
-## 更新记录: 2026-12-22 00:59:37
-
-### 任务
-Git 变更同步
-
-### 变更摘要
-- 变更文件 13 个 (+129 / -90 行)
-  - diff --git c/.github/workflows/ci.yml w/.github/workflows/ci.yml
-  - diff --git c/.jcode/AGENTS.md w/.jcode/AGENTS.md
-  - diff --git c/.mise.toml w/.mise.toml
-  - diff --git c/AGENTS.md w/AGENTS.md
-  - diff --git c/CONSTRAINTS.md w/CONSTRAINTS.md
-  - diff --git c/CONTEXT.md w/CONTEXT.md
-  - diff --git c/CONTRIBUTING.md w/CONTRIBUTING.md
-  - diff --git c/Makefile w/Makefile
-  - diff --git c/README.md w/README.md
-  - diff --git c/docs/devops/README.md w/docs/devops/README.md
-  - diff --git c/docs/guides/README.md w/docs/guides/README.md
   - diff --git c/tests/test_check_hooks_json_integrity.py w/tests/test_check_hooks_json_integrity.py
   - diff --git c/tools/scripts/check_hooks_json_integrity.sh w/tools/scripts/check_hooks_json_integrity.sh
 

@@ -168,6 +168,7 @@ python ai-dev-framework/src/ai_dev_framework/jcode_init.py your-project --langua
 | 🛠️ 代码示例 | 8 个 |
 | 📋 架构决策 | 140 条 |
 | 🧪 测试用例 | 6137 个（`pytest --collect-only`，与 `make stats-check` 同口径） |
+| 🧪 测试函数(def test_) | 5183 个（`CONSTRAINTS.md` 基线，同步校验） |
 
 ### 🔌 自检：门禁是否还活着
 

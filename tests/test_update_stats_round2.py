@@ -140,20 +140,20 @@ class TestReadmeSync:
 
     def test_read_stats_and_drift_detection(self, fake_root: Path) -> None:
         readme = self._readme(fake_root)
-        stats = {"core_docs": 9, "cases": 9, "adrs": 9, "tests": 9}
+        stats = {"core_docs": 9, "cases": 9, "adrs": 9, "tests": 9, "test_defs": 9}
         drift = _find_drift(readme, stats)
-        assert len(drift) == 4
+        assert len(drift) == 5
         assert all("vs 实际 9" in d for d in drift)
 
     def test_no_drift_when_matching(self, fake_root: Path) -> None:
         readme = self._readme(fake_root)
-        stats = dict.fromkeys(("core_docs", "cases", "adrs", "tests"), 1)
+        stats = dict.fromkeys(("core_docs", "cases", "adrs", "tests", "test_defs"), 1)
         assert _find_drift(readme, stats) == []
 
     def test_sync_reports_changes(self, fake_root: Path) -> None:
         readme = self._readme(fake_root)
-        changes = sync_readme(readme, {"core_docs": 5, "cases": 5, "adrs": 5, "tests": 5})
-        assert len(changes) == 4
+        changes = sync_readme(readme, {"core_docs": 5, "cases": 5, "adrs": 5, "tests": 5, "test_defs": 5})
+        assert len(changes) == 5
         assert all(old == 1 and new == 5 for _, old, new in changes)
 
     def test_read_stats_missing_readme(self, tmp_path: Path) -> None:
@@ -207,7 +207,7 @@ class TestRecordTrendAndMain:
     ) -> None:
         readme = fake_root / "README.md"
         readme.write_text(
-            "| 📄 核心文档 | 1 |\n| 📚 实践案例 | 3 |\n| 📋 架构决策 | 1 |\n| 🧪 测试用例 | 1 |\n",
+            "| 📄 核心文档 | 1 |\n| 📚 实践案例 | 3 |\n| 📋 架构决策 | 1 |\n| 🧪 测试用例 | 1 |\n| 🧪 测试函数(def test_) | 1 |\n",
             encoding="utf-8",
         )
         # 直接让所有计数返回与 README 一致
@@ -218,6 +218,7 @@ class TestRecordTrendAndMain:
             patch("tools.scripts.update_stats.count_cases", return_value=3),
             patch("tools.scripts.update_stats.count_adrs", return_value=1),
             patch("tools.scripts.update_stats.count_tests", return_value=1),
+            patch("tools.scripts.update_stats.count_test_defs", return_value=1),
         ):
             code = main()
         assert code == 0 and "一致" in capsys.readouterr().out

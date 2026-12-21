@@ -34,6 +34,7 @@ README_STATS_TABLE: dict[str, str] = {
     "cases": "📚 实践案例",
     "adrs": "📋 架构决策",
     "tests": "🧪 测试用例",
+    "test_defs": "🧪 测试函数(def test_)",
 }
 
 

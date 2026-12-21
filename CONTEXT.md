@@ -20,7 +20,7 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 | 版本 | v2.24.0（`pyproject.toml`） |
 | 语言 | Python 3.11+ 工具链 + Markdown 文档 |
 | 源码规模 | `tools/scripts` + `.jcode/scripts` 共 322 个 `.py` 文件（2026-12-10 实测） |
-| 测试规模 | **6136 collected**（`pytest --collect-only`，与 `make stats-check` 同口径；CONSTRAINTS.md 的 6046 为 `def test_` 函数基线） |
+| 测试规模 | **6137 collected**（`pytest --collect-only`，与 `make stats-check` 同口径；CONSTRAINTS.md 的 `def test_` 基线为 5183） |
 | 覆盖率 | CI/门禁统一口径 `--cov=tools --cov=.jcode/scripts`，阈值来自 `[tool.adg].cov_min/branch_cov_min`；最近全量实测 **87%**（2026-11-21 `coverage report` 实测，门槛 80%） |
 | 类型检查 | mypy **306 source files** clean（`mypy tools .jcode ai-dev-framework/src`，遵循 `pyproject.toml`）；CI `jobs-type-check.yml` 同口径 |
 | 代码风格 | ruff check + ruff format（`ruff==0.17.6` 锁定；`make check-all`/CI/门禁统一） |

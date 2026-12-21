@@ -1,10 +1,9 @@
 # 去留声明(2026-12-14 清单实测): 夜间变异测试(mutmut,只读报告不阻断 PR)。
-# 形态:真入口(schedule+workflow_dispatch),未被 workflow_call 调用,属 ci 之外的重型夜间作业。处置:保留(定时+手动);近90天运行39次。
+# 形态:真入口(原 schedule+workflow_dispatch)，未被 workflow_call 调用，属 ci 之外的重型作业。
+# 2026-12-22 第二批减法：移除 nightly schedule（配额风险，ADR-057），保留 workflow_dispatch 手动触发。
 name: Mutation Testing (Nightly)
 
 on:
-  schedule:
-    - cron: '0 2 * * *'  # Nightly at 02:00 UTC (只读报告，不阻断 PR)
   workflow_dispatch:
 
 permissions:

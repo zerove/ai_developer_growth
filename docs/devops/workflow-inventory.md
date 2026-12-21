@@ -60,7 +60,7 @@ updated: 2026-12-22
 | `jobs-tests.yml` | 可复用 job | workflow_call | 供 CI 复用 |
 | `jobs-type-check.yml` | 可复用 job | workflow_call | 供 CI 复用 |
 | `language-rules.yml` | 事件入口 | push, pull_request | 语言规则检查 |
-| `mutation-testing.yml` | 定时/自动入口 | workflow_dispatch, schedule | 变异测试（重型） |
+| `mutation-testing.yml` | 手动入口 | workflow_dispatch | 变异测试（重型，schedule 已移除） |
 | `quality-trends.yml` | 定时/自动入口 | workflow_dispatch, workflow_run | 质量趋势采集 |
 | `release.yml` | 事件入口 | workflow_dispatch, push | 发布流程 |
 | `scheduled-governance.yml` | 定时/自动入口 | workflow_dispatch, schedule | 定时治理审计 |

@@ -21,7 +21,12 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
 
 
 from tools.scripts._common import get_project_root  # noqa: E402
-from tools.scripts._update_stats_helpers import count_test_defs  # noqa: E402
+from tools.scripts._update_stats_helpers import (  # noqa: E402
+    check_stats_history_freshness,
+    check_test_defs_baseline,
+    collect_quality_gate,
+    count_test_defs,
+)
 
 # 统计键 -> README 统计表行标签（行匹配规则: 含该标签文本）。
 README_STATS_TABLE: dict[str, str] = {
@@ -122,33 +127,6 @@ def count_tests(root: Path) -> int:
     raise RuntimeError(f"无法从 pytest 输出解析测试数: {result.stdout[-200:]}")
 
 
-def collect_quality_gate(root: Path) -> dict[str, int | float] | None:
-    """F 项: quality-gate --full 的 summary；不可用时 None（门禁失败值本身是趋势数据）。"""
-    hooks_runner = root / "tools" / "scripts" / "hooks_runner.py"
-    if not hooks_runner.exists():
-        return None
-    try:
-        result = subprocess.run(
-            [sys.executable, str(hooks_runner), "quality-gate", "--full", "--format", "json"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            timeout=600,
-        )
-        summary = json.loads(result.stdout)["summary"]
-        total = int(summary["total_files"])
-        passed = int(summary["passed"])
-        return {
-            "gate_failed": int(summary["failed"]),
-            "gate_issues": int(summary["total_issues"]),
-            "gate_baseline_exempt": int(summary.get("baseline_exempt", 0)),
-            "gate_pass_rate": round(passed / total * 100) if total else 0,
-        }
-    except (subprocess.TimeoutExpired, subprocess.SubprocessError, KeyError, ValueError, json.JSONDecodeError) as exc:
-        print(f"⚠️  quality-gate 采集失败, 本次跳过 ({type(exc).__name__})")
-        return None
-
-
 def collect_all(root: Path) -> dict[str, int]:
     """采集全部统计指标。"""
     return {
@@ -222,32 +200,6 @@ def _record_trend(root: Path, stats: dict[str, int], skip_gate: bool) -> None:
     print(f"📈 趋势快照已记录: {stats}{suffix}")
 
 
-def _check_stats_history_freshness(root: Path, warn_days: int = 30) -> list[str]:
-    """stats_history 最新条目停更软告警（警告不拦截）。"""
-    history_file = root / ".quality-trends" / "stats_history.jsonl"
-    if not history_file.exists():
-        return []
-    newest: datetime | None = None
-    try:
-        for line in history_file.read_text(encoding="utf-8").splitlines():
-            try:
-                ts = json.loads(line).get("timestamp") if line.strip() else None
-                parsed = datetime.fromisoformat(ts) if isinstance(ts, str) else None
-            except (json.JSONDecodeError, ValueError):
-                continue
-            if parsed is not None and (newest is None or parsed > newest):
-                newest = parsed
-    except OSError:
-        return []
-    if newest is None:
-        return []
-    days = (datetime.now(timezone.utc) - newest).days
-    if days > warn_days:
-        stamp = newest.strftime("%Y-%m-%d %H:%M")
-        return [f"⚠️ stats_history 已 {days} 天未更新（最新 {stamp}），建议：python -m tools.scripts.update_stats"]
-    return []
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="项目统计单一事实来源同步")
     parser.add_argument("--check", action="store_true", help="仅检查不一致, 有漂移时退出码 1 (CI 模式)")
@@ -268,13 +220,14 @@ def main() -> int:
 
     if args.check:
         drift = _find_drift(readme, stats)
-        for warning in _check_stats_history_freshness(root):
+        drift.extend(check_test_defs_baseline(root, stats))
+        for warning in check_stats_history_freshness(root):
             print(warning)
         if drift:
-            print("❌ README 统计与实际不一致:")
+            print("❌ README/CONSTRAINTS 统计与实际不一致:")
             for d in drift:
                 print(f"   - {d}")
-            print("修复: 本地运行 python -m tools.scripts.update_stats 后提交")
+            print("修复: 本地运行 python -m tools.scripts.update_stats 后提交（基线变更需同步 CONSTRAINTS.md）")
             return 1
         print("✅ README 统计与实际一致")
         print(f"   - 测试口径: pytest collected={stats['tests']}, def test_={stats['test_defs']}")

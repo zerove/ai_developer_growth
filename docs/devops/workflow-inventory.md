@@ -29,7 +29,7 @@ updated: 2026-12-22
 | Workflow | 分级 | 触发器 | 说明 |
 |----------|------|--------|------|
 | `adg-governance.yml` | 手动入口 | workflow_dispatch | ADG 治理手动入口 |
-| `advanced-governance.yml` | 定时/自动入口 | workflow_dispatch, schedule | 高级治理编排（复用 jobs-*） |
+| `advanced-governance.yml` | 手动入口 | workflow_dispatch | 高级治理编排（复用 jobs-*，schedule 已移除） |
 | `ai-native-sdlc.yml` | 手动入口 | workflow_dispatch | AI-Native 全流程手动验证 |
 | `audit-to-pr.yml` | 定时/自动入口 | workflow_dispatch, schedule, workflow_run | 审计结果转 PR/跟踪 |
 | `ci.yml` | 必需门禁（主入口） | workflow_dispatch, push, pull_request | 主 CI 门禁入口（nightly schedule 已移除，见 ADR-057/本地镜像） |
@@ -65,7 +65,7 @@ updated: 2026-12-22
 | `release.yml` | 事件入口 | workflow_dispatch, push | 发布流程 |
 | `scheduled-governance.yml` | 定时/自动入口 | workflow_dispatch, schedule | 定时治理审计 |
 | `slsa-provenance.yml` | 手动入口 | workflow_dispatch | SLSA 溯源 |
-| `supply-chain-review.yml` | 定时/自动入口 | workflow_dispatch, schedule | 供应链审查 |
+| `supply-chain-review.yml` | 手动入口 | workflow_dispatch | 供应链审查（schedule 已移除） |
 
 ## 3. 维护规则
 

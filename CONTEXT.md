@@ -292,6 +292,21 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 
 ---
 
+## 更新记录: 2026-12-22 04:26:19
+
+### 任务
+Git 变更同步
+
+### 变更摘要
+- 变更文件 7 个 (+98 / -65 行)
+  - diff --git c/.github/workflows/mutation-testing.yml w/.github/workflows/mutation-testing.yml
+  - diff --git c/CONSTRAINTS.md w/CONSTRAINTS.md
+  - diff --git c/CONTEXT.md w/CONTEXT.md
+  - diff --git c/README.md w/README.md
+  - diff --git c/docs/devops/workflow-inventory.md w/docs/devops/workflow-inventory.md
+  - diff --git c/tools/scripts/_update_stats_helpers.py w/tools/scripts/_update_stats_helpers.py
+  - diff --git c/tools/scripts/update_stats.py w/tools/scripts/update_stats.py
+
 ## 更新记录: 2026-12-22 03:01:57
 
 ### 任务
@@ -329,27 +344,6 @@ Git 变更同步
 
 ### 变更摘要
 - 变更文件 13 个 (+129 / -90 行)
-  - diff --git c/.github/workflows/ci.yml w/.github/workflows/ci.yml
-  - diff --git c/.jcode/AGENTS.md w/.jcode/AGENTS.md
-  - diff --git c/.mise.toml w/.mise.toml
-  - diff --git c/AGENTS.md w/AGENTS.md
-  - diff --git c/CONSTRAINTS.md w/CONSTRAINTS.md
-  - diff --git c/CONTEXT.md w/CONTEXT.md
-  - diff --git c/CONTRIBUTING.md w/CONTRIBUTING.md
-  - diff --git c/Makefile w/Makefile
-  - diff --git c/README.md w/README.md
-  - diff --git c/docs/devops/README.md w/docs/devops/README.md
-  - diff --git c/docs/guides/README.md w/docs/guides/README.md
-  - diff --git c/tests/test_check_hooks_json_integrity.py w/tests/test_check_hooks_json_integrity.py
-  - diff --git c/tools/scripts/check_hooks_json_integrity.sh w/tools/scripts/check_hooks_json_integrity.sh
-
-## 更新记录: 2026-12-22 00:48:48
-
-### 任务
-Git 变更同步
-
-### 变更摘要
-- 变更文件 13 个 (+123 / -90 行)
   - diff --git c/.github/workflows/ci.yml w/.github/workflows/ci.yml
   - diff --git c/.jcode/AGENTS.md w/.jcode/AGENTS.md
   - diff --git c/.mise.toml w/.mise.toml

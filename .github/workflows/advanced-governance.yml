@@ -1,5 +1,6 @@
 # 去留声明(2026-12-14 清单实测): 高级治理管线(周日定时+手动,编排 exception/supply-chain/dependency-graph/policy-as-code 等 reusable 作业)。
-# 形态:真入口(workflow_dispatch+schedule),自身编排 11 处 jobs-*.yml 的 workflow_call;非孤儿,非 dispatch-only。处置:保留(手动+定时);近90天运行60次,无删除依据。
+# 形态:真入口(原 workflow_dispatch+schedule)，自身编排 11 处 jobs-*.yml 的 workflow_call；非孤儿。
+# 2026-12-22 第三批减法：移除 schedule（ADR-057 配额风险），保留 workflow_dispatch 手动触发。
 name: "JCode Advanced Governance Pipeline"
 
 on:
@@ -17,8 +18,6 @@ on:
         description: "Skip dependency graph analysis"
         type: boolean
         default: false
-  schedule:
-    - cron: '0 3 * * 0'  # Weekly Sunday 03:00 UTC (after mutation-testing)
 
 concurrency:
   group: advanced-governance-${{ github.ref }}

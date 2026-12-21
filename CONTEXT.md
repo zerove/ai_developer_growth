@@ -20,11 +20,11 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 | 版本 | v2.24.0（`pyproject.toml`） |
 | 语言 | Python 3.11+ 工具链 + Markdown 文档 |
 | 源码规模 | `tools/scripts` + `.jcode/scripts` 共 322 个 `.py` 文件（2026-12-10 实测） |
-| 测试规模 | **6060 collected**（`pytest --collect-only`，含 `ai-dev-framework/tests`，与 README 统计同源；见 `.quality-trends/`） |
+| 测试规模 | **6136 collected**（`pytest --collect-only`，与 `make stats-check` 同口径；CONSTRAINTS.md 的 6046 为 `def test_` 函数基线） |
 | 覆盖率 | CI/门禁统一口径 `--cov=tools --cov=.jcode/scripts`，阈值来自 `[tool.adg].cov_min/branch_cov_min`；最近全量实测 **87%**（2026-11-21 `coverage report` 实测，门槛 80%） |
 | 类型检查 | mypy **306 source files** clean（`mypy tools .jcode ai-dev-framework/src`，遵循 `pyproject.toml`）；CI `jobs-type-check.yml` 同口径 |
 | 代码风格 | ruff check + ruff format（`ruff==0.17.6` 锁定；`make check-all`/CI/门禁统一） |
-| ADR 累计 | 86 篇（`docs/adr/ADR-*.md` 文件计数，与 `update_stats.py` 口径一致；编号跨度至 ADR-089，空号为 005/006/007/008/009，ADR-040 为追补，差额即空号数） |
+| ADR 累计 | 140 篇（`docs/adr/ADR-*.md` 文件计数，与 `update_stats.py` 口径一致；编号跨度至 ADR-140，空号为 005/006/007/008/009，ADR-040 为追补，差额即空号数） |
 
 ## 核心目录
 
@@ -292,107 +292,103 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 
 ---
 
-## 更新记录: 2026-12-01 00:19:54
+## 更新记录: 2026-12-22 00:59:37
 
 ### 任务
 Git 变更同步
 
 ### 变更摘要
-- 变更文件 30 个 (+675 / -405 行)
-  - .adg/config.yml
-  - .gitignore
-  - .jcode/AGENTS.md
-  - .jcode/config.yml
-  - .jcode/hooks.json
-  - .jcode/registry.json
-  - .jcode/scripts/hooks_runner.py
-  - .jcode/scripts/multi-agent-orch.py
-  - AGENTS.md
-  - CLAUDE.md
-  - CONTEXT.md
-  - CONTRIBUTING.md
-  - GOVERNANCE.md
-  - Makefile
-  - Makefile.release
-  - README.md
-  - UBIQUITOUS_LANGUAGE.md
-  - agents/community-catalyst.md
-  - agents/governance-auditor.md
-  - agents/knowledge-curator.md
-  - ... 等共 30 个文件
+- 变更文件 13 个 (+129 / -90 行)
+  - diff --git c/.github/workflows/ci.yml w/.github/workflows/ci.yml
+  - diff --git c/.jcode/AGENTS.md w/.jcode/AGENTS.md
+  - diff --git c/.mise.toml w/.mise.toml
+  - diff --git c/AGENTS.md w/AGENTS.md
+  - diff --git c/CONSTRAINTS.md w/CONSTRAINTS.md
+  - diff --git c/CONTEXT.md w/CONTEXT.md
+  - diff --git c/CONTRIBUTING.md w/CONTRIBUTING.md
+  - diff --git c/Makefile w/Makefile
+  - diff --git c/README.md w/README.md
+  - diff --git c/docs/devops/README.md w/docs/devops/README.md
+  - diff --git c/docs/guides/README.md w/docs/guides/README.md
+  - diff --git c/tests/test_check_hooks_json_integrity.py w/tests/test_check_hooks_json_integrity.py
+  - diff --git c/tools/scripts/check_hooks_json_integrity.sh w/tools/scripts/check_hooks_json_integrity.sh
 
-## 更新记录: 2026-12-01 00:15:45
+## 更新记录: 2026-12-22 00:48:48
 
 ### 任务
 Git 变更同步
 
 ### 变更摘要
-- 变更文件 30 个 (+674 / -404 行)
-  - .adg/config.yml
-  - .gitignore
-  - .jcode/AGENTS.md
-  - .jcode/config.yml
-  - .jcode/hooks.json
-  - .jcode/registry.json
-  - .jcode/scripts/hooks_runner.py
-  - .jcode/scripts/multi-agent-orch.py
-  - AGENTS.md
-  - CLAUDE.md
-  - CONTEXT.md
-  - CONTRIBUTING.md
-  - GOVERNANCE.md
-  - Makefile
-  - Makefile.release
-  - README.md
-  - UBIQUITOUS_LANGUAGE.md
-  - agents/community-catalyst.md
-  - agents/governance-auditor.md
-  - agents/knowledge-curator.md
-  - ... 等共 30 个文件
+- 变更文件 13 个 (+123 / -90 行)
+  - diff --git c/.github/workflows/ci.yml w/.github/workflows/ci.yml
+  - diff --git c/.jcode/AGENTS.md w/.jcode/AGENTS.md
+  - diff --git c/.mise.toml w/.mise.toml
+  - diff --git c/AGENTS.md w/AGENTS.md
+  - diff --git c/CONSTRAINTS.md w/CONSTRAINTS.md
+  - diff --git c/CONTEXT.md w/CONTEXT.md
+  - diff --git c/CONTRIBUTING.md w/CONTRIBUTING.md
+  - diff --git c/Makefile w/Makefile
+  - diff --git c/README.md w/README.md
+  - diff --git c/docs/devops/README.md w/docs/devops/README.md
+  - diff --git c/docs/guides/README.md w/docs/guides/README.md
+  - diff --git c/tests/test_check_hooks_json_integrity.py w/tests/test_check_hooks_json_integrity.py
+  - diff --git c/tools/scripts/check_hooks_json_integrity.sh w/tools/scripts/check_hooks_json_integrity.sh
 
-## 更新记录: 2026-11-30 23:38:28
+## 更新记录: 2026-12-22 00:27:58
 
 ### 任务
 Git 变更同步
 
 ### 变更摘要
-- 变更文件 0 个 (+0 / -0 行)
+- 变更文件 13 个 (+117 / -90 行)
+  - diff --git c/.github/workflows/ci.yml w/.github/workflows/ci.yml
+  - diff --git c/.jcode/AGENTS.md w/.jcode/AGENTS.md
+  - diff --git c/.mise.toml w/.mise.toml
+  - diff --git c/AGENTS.md w/AGENTS.md
+  - diff --git c/CONSTRAINTS.md w/CONSTRAINTS.md
+  - diff --git c/CONTEXT.md w/CONTEXT.md
+  - diff --git c/CONTRIBUTING.md w/CONTRIBUTING.md
+  - diff --git c/Makefile w/Makefile
+  - diff --git c/README.md w/README.md
+  - diff --git c/docs/devops/README.md w/docs/devops/README.md
+  - diff --git c/docs/guides/README.md w/docs/guides/README.md
+  - diff --git c/tests/test_check_hooks_json_integrity.py w/tests/test_check_hooks_json_integrity.py
+  - diff --git c/tools/scripts/check_hooks_json_integrity.sh w/tools/scripts/check_hooks_json_integrity.sh
 
-## 更新记录: 2026-11-30 23:38:28
+## 更新记录: 2026-12-22 00:18:44
 
 ### 任务
 Git 变更同步
 
 ### 变更摘要
-- 变更文件 0 个 (+0 / -0 行)
+- 变更文件 11 个 (+103 / -89 行)
+  - diff --git c/.github/workflows/ci.yml w/.github/workflows/ci.yml
+  - diff --git c/.jcode/AGENTS.md w/.jcode/AGENTS.md
+  - diff --git c/.mise.toml w/.mise.toml
+  - diff --git c/AGENTS.md w/AGENTS.md
+  - diff --git c/CONTEXT.md w/CONTEXT.md
+  - diff --git c/Makefile w/Makefile
+  - diff --git c/README.md w/README.md
+  - diff --git c/docs/devops/README.md w/docs/devops/README.md
+  - diff --git c/docs/guides/README.md w/docs/guides/README.md
+  - diff --git c/tests/test_check_hooks_json_integrity.py w/tests/test_check_hooks_json_integrity.py
+  - diff --git c/tools/scripts/check_hooks_json_integrity.sh w/tools/scripts/check_hooks_json_integrity.sh
 
-## 更新记录: 2026-11-30 23:38:28
+## 更新记录: 2026-12-21 23:54:22
 
 ### 任务
 Git 变更同步
 
 ### 变更摘要
-- 变更文件 28 个 (+689 / -402 行)
-  - .adg/config.yml
-  - .gitignore
-  - .jcode/AGENTS.md
-  - .jcode/config.yml
-  - .jcode/hooks.json
-  - .jcode/registry.json
-  - .jcode/scripts/hooks_runner.py
-  - .jcode/scripts/multi-agent-orch.py
-  - AGENTS.md
-  - CLAUDE.md
-  - CONTEXT.md
-  - CONTRIBUTING.md
-  - GOVERNANCE.md
-  - Makefile
-  - Makefile.release
-  - README.md
-  - UBIQUITOUS_LANGUAGE.md
-  - agents/community-catalyst.md
-  - agents/governance-auditor.md
-  - agents/knowledge-curator.md
-  - ... 等共 28 个文件
+- 变更文件 9 个 (+89 / -82 行)
+  - diff --git c/.github/workflows/ci.yml w/.github/workflows/ci.yml
+  - diff --git c/.jcode/AGENTS.md w/.jcode/AGENTS.md
+  - diff --git c/.mise.toml w/.mise.toml
+  - diff --git c/AGENTS.md w/AGENTS.md
+  - diff --git c/CONTEXT.md w/CONTEXT.md
+  - diff --git c/Makefile w/Makefile
+  - diff --git c/README.md w/README.md
+  - diff --git c/tests/test_check_hooks_json_integrity.py w/tests/test_check_hooks_json_integrity.py
+  - diff --git c/tools/scripts/check_hooks_json_integrity.sh w/tools/scripts/check_hooks_json_integrity.sh
 
 <!-- 滚动窗口: 已自动裁剪 1 条旧更新记录 -->

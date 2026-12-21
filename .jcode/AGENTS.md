@@ -3,6 +3,8 @@
 >
 > 合并自: PROJECT.md, USAGE.md, DEV_WORKFLOW.md, SWARM.md
 
+**Agent 定义索引详见根目录 `AGENTS.md`；本文件仅负责工作流配置（语言规则、Skill 入口、hooks 执行引擎、开发/分支/提交规范），二者互为补充，不重复。**
+
 ---
 
 ## 项目信息

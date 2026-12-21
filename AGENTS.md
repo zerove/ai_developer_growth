@@ -5,6 +5,7 @@
 > **启动 JCode 会话后，先读取 `.jcode/AGENTS.md` 再执行任务**，其中包含：
 > 语言规则（默认中文）、5 个 Agent Skill 与入口脚本（`.jcode/scripts/*.py`）、
 > hooks 执行引擎（`hooks_runner.py`）、开发/分支/提交规范、AI-Native 工作流。
+> 本文件（AGENTS.md）负责 Agent 定义索引；`.jcode/AGENTS.md` 负责工作流配置，二者互为补充，不重复。
 > 简版规则摘要：
 > - 回复、注释、文档、提交信息默认中文；代码标识符与技术术语保留英文
 > - 提交信息格式：`type(scope): 中文描述`（允许类型：feat/fix/refactor/docs/test/...）

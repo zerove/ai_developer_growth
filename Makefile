@@ -1,4 +1,4 @@
-.PHONY: help lint format format-fix typecheck test test-full test-cov docs-build-force ci-local ci-local-fast check-quality security audit validate-docs check-index sync-refs validate-governance-docs check-ai-sdlc audit-hallucination link-audit validate-cases scan full-audit full-validate docs-build test-fast check release setup-git workflow-pr workflow-weekly workflow-release clean quick discover jcode list-tools new-skill release-version cov-diff cov-module cov-gate cov-snapshot context-status context-split stats stats-check
+.PHONY: help lint format format-fix typecheck test test-full test-cov docs-build-force ci-local ci-local-fast check-quality security audit validate-docs check-index sync-refs validate-governance-docs check-ai-sdlc audit-hallucination link-audit validate-cases scan full-audit full-validate docs-build test-fast check release setup-git workflow-pr workflow-weekly workflow-release clean quick discover jcode list-tools new-skill release-version cov-diff cov-module cov-gate cov-snapshot context-status context-split stats stats-check stats-drift
 
 # 门禁统一用项目 venv 的 Python（CONTEXT：.venv/bin/python 3.11，不可用裸 python；CI 无 .venv 时回退）
 PYTHON ?= $(shell test -x .venv/bin/python && echo .venv/bin/python || echo python)
@@ -103,7 +103,7 @@ ci-local-fast:  ## 本地等价 CI（测试走增量模式）
 	@$(PYTHON) -m tools.scripts.local_ci_mirror --incremental
 	@echo "✅ 自检完成（本地环境就绪 且 远端 CI 存活）"
 
-check: lint format typecheck test validate-docs check-index semantic-graph architecture-guard  ## 运行所有检查 (包含 AI-Native 门禁)
+check: lint format typecheck test validate-docs check-index semantic-graph architecture-guard stats-drift  ## 运行所有检查 (包含 AI-Native 门禁)
 
 semantic-graph:  ## 生成语义代码知识图谱
 	$(PYTHON) -m tools.scripts.semantic_code_graph
@@ -237,3 +237,6 @@ stats:  ## 输出项目统计 JSON (docs/cases/ADRs/tests/gate; 用法: make sta
 
 stats-check:  ## 检查 README/统计漂移，非自动提交 (用法: make stats-check [SKIP_GATE=1])
 	@$(PYTHON) -m tools.scripts.update_stats --check $(if $(SKIP_GATE),--skip-quality-gate,)
+
+stats-drift:  ## 检查 README/统计漂移（轻量，不跑质量门禁）
+	@$(PYTHON) -m tools.scripts.update_stats --check --skip-quality-gate

@@ -32,7 +32,7 @@ make cov-gate BASELINE=.jcode/cov-baseline.json THRESHOLD=2.0
 |---|---|---|---|
 | 行覆盖率 | `cov_min = 80` | `pyproject.toml` `[tool.adg]` | 只由 hooks 读取并传给 pytest-cov；禁止在 `[tool.coverage.report]` 再写 `fail_under`（历史上已因此漂移，见 pyproject 注释） |
 | 分支覆盖率 | `branch_cov_min = 75` | 同上 | 同上 |
-| 测试函数数 | 6046（2026-12-15 实测 `def test_`） | 本文件基线 | 只增不减；删改须 PR 说明并由验证者确认等价覆盖 |
+| 测试函数数 | 6046（2026-12-15 实测 `def test_`） | 本文件基线 | 只增不减；删改须 PR 说明并由验证者确认等价覆盖；README/`update_stats.py` 使用 `pytest --collect-only`（当前 6136）为展示口径，两者不同但都应单调不减 |
 | 单测试超时 | 300s（pytest-timeout） | `pytest.ini` `timeout = 300` | CI job 30 分钟仅作兜底，不许用 job 超时掩盖单测超时 |
 | ruff 行长/版本 | 120 / py311 | `pyproject.toml` `[tool.ruff]` | examples/** 排除在根配置外（示例各有独立配置），不许借排除扩大根范围 |
 | mypy | strict（`python_version=3.11`，ignore_missing_imports） | `pyproject.toml` `[tool.mypy]` | warn_return_any=false 系既有取舍（大量裸 str 调用方），不许再新增同类豁免而不登记 |

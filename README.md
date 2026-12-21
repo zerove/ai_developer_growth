@@ -24,7 +24,7 @@
 
 ## 📚 知识地图
 
-完整索引见 [docs/MOC.md](docs/MOC.md)（415 篇文档）。
+完整索引见 [docs/MOC.md](docs/MOC.md)（文档总数见下方“项目统计”，以 `make stats-check` 校验为准）。
 
 ### 🧠 认知升级
 理解 AI 时代的游戏规则。
@@ -167,7 +167,7 @@ python ai-dev-framework/src/ai_dev_framework/jcode_init.py your-project --langua
 | 📚 实践案例 | 48 个 |
 | 🛠️ 代码示例 | 8 个 |
 | 📋 架构决策 | 140 条 |
-| 🧪 测试用例 | 6136 个（`pytest --collect-only`） |
+| 🧪 测试用例 | 6136 个（`pytest --collect-only`，与 `make stats-check` 同口径） |
 
 ### 🔌 自检：门禁是否还活着
 
@@ -208,7 +208,7 @@ GITHUB_TOKEN=<your_token> make ci-alert
 
 ```
 ai_developer_growth/
-├── docs/                    # 415 篇文档
+├── docs/                    # 文档库（见 docs/MOC.md）
 │   ├── mindset/            # 认知升级
 │   ├── learning/           # 学习方法
 │   ├── efficiency/         # 工程效率
@@ -228,6 +228,24 @@ ai_developer_growth/
 ├── agents/                  # Agent 定义
 ├── tests/                   # 单元/契约测试
 ```
+
+---
+
+## 🧭 权威源（Source of Truth）
+
+为避免口径漂移，以下内容只在对应文件维护，其他文档应链接而非复述数字/流程：
+
+| 信息类型 | 唯一权威源 | 说明 |
+|----------|------------|------|
+| 门禁命令/数值阈值 | [CONSTRAINTS.md](CONSTRAINTS.md)、[pyproject.toml](pyproject.toml) | 冲突时以 CONSTRAINTS.md 为准 |
+| Agent 定义索引 | [AGENTS.md](AGENTS.md) | Agent 职责/入口/索引 |
+| JCode 工作流配置 | [.jcode/AGENTS.md](.jcode/AGENTS.md) | 语言规则、hooks、开发流程 |
+| 项目现状快照 | [CONTEXT.md](CONTEXT.md) | 固定头部人工维护，更新记录自动追加 |
+| 治理标准 | [GOVERNANCE.md](GOVERNANCE.md) | 5 步闭环 + 4 道门禁 |
+| 术语口径 | [UBIQUITOUS_LANGUAGE.md](UBIQUITOUS_LANGUAGE.md) | 领域术语唯一口径 |
+| 统计数字 | `make stats-check`（`tools/scripts/update_stats.py`） | README 统计以脚本校验为准 |
+
+详见 [docs/guides/source-of-truth.md](docs/guides/source-of-truth.md)。
 
 ---
 

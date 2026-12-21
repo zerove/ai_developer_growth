@@ -21,6 +21,7 @@ except ModuleNotFoundError:  # python tools/scripts/X.py (path[0]=tools/scripts)
 
 
 from tools.scripts._common import get_project_root  # noqa: E402
+from tools.scripts._update_stats_helpers import count_test_defs  # noqa: E402
 
 # 统计键 -> README 统计表行标签（行匹配规则: 含该标签文本）。
 README_STATS_TABLE: dict[str, str] = {
@@ -155,6 +156,7 @@ def collect_all(root: Path) -> dict[str, int]:
         "cases": count_cases(root),
         "adrs": count_adrs(root),
         "tests": count_tests(root),
+        "test_defs": count_test_defs(root),
     }
 
 
@@ -275,6 +277,7 @@ def main() -> int:
             print("修复: 本地运行 python -m tools.scripts.update_stats 后提交")
             return 1
         print("✅ README 统计与实际一致")
+        print(f"   - 测试口径: pytest collected={stats['tests']}, def test_={stats['test_defs']}")
         return 0
 
     changes = sync_readme(readme, stats)
@@ -285,6 +288,7 @@ def main() -> int:
     else:
         print("✅ README 统计已是最新")
 
+    print(f"ℹ️  测试口径: pytest collected={stats['tests']}, def test_={stats['test_defs']}")
     _record_trend(root, stats, args.skip_quality_gate)
     return 0
 

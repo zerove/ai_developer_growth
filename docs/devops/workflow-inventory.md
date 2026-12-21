@@ -32,7 +32,7 @@ updated: 2026-12-22
 | `advanced-governance.yml` | 定时/自动入口 | workflow_dispatch, schedule | 高级治理编排（复用 jobs-*） |
 | `ai-native-sdlc.yml` | 手动入口 | workflow_dispatch | AI-Native 全流程手动验证 |
 | `audit-to-pr.yml` | 定时/自动入口 | workflow_dispatch, schedule, workflow_run | 审计结果转 PR/跟踪 |
-| `ci.yml` | 必需门禁（主入口） | workflow_dispatch, schedule, push, pull_request | 主 CI 门禁入口 |
+| `ci.yml` | 必需门禁（主入口） | workflow_dispatch, push, pull_request | 主 CI 门禁入口（nightly schedule 已移除，见 ADR-057/本地镜像） |
 | `community-case-pr.yml` | 事件入口 | pull_request | 社区案例 PR 检查 |
 | `deploy-docs.yml` | 事件入口 | workflow_dispatch, push | 文档部署 |
 | `docs-governance.yml` | 必需门禁（文档） | workflow_dispatch, push, pull_request | 文档/统计/链接/案例门禁 |

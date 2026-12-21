@@ -1,0 +1,76 @@
+---
+title: GitHub Workflows 清单与分级
+description: workflow 分级、维护规则与本地兜底路径。
+category: DevOps
+tags: [CI, workflow, 治理]
+difficulty: 入门
+updated: 2026-12-22
+---
+
+# GitHub Workflows 清单与分级
+
+> 目的：控制 workflow 膨胀，明确“真门禁 / 可复用 job / 定时任务 / 手动入口”。
+> 背景：私有仓库 Actions 配额耗尽会导致门禁静默失效（见 ADR-057），因此 workflow 数量越多，越需要分级与本地兜底。
+
+## 1. 分级原则
+
+| 级别 | 含义 | 处理原则 |
+|------|------|----------|
+| **必需门禁** | PR/Push 必须通过的检查 | 保持精简、稳定、可本地复现 |
+| **可复用 job** | 被入口 workflow `uses:` 的组件 | 不单独当产品入口，避免孤儿 |
+| **定时/自动审计** | schedule/workflow_run 驱动的巡检 | 允许失败告警，但不能替代本地/事件门禁 |
+| **手动入口** | workflow_dispatch 为主 | 保留明确用途说明，定期检查是否仍有价值 |
+| **候选下线** | 无触发价值/重复/长期无人使用 | 先标记观察期，再删除 |
+
+本地兜底（远端失效时）：`make ci-local`、`make ci-local-fast`、`make doctor`、`make ci-heartbeat`。
+
+## 2. 当前清单（2026-12-21）
+
+| Workflow | 分级 | 触发器 | 说明 |
+|----------|------|--------|------|
+| `adg-governance.yml` | 手动入口 | workflow_dispatch | ADG 治理手动入口 |
+| `advanced-governance.yml` | 定时/自动入口 | workflow_dispatch, schedule | 高级治理编排（复用 jobs-*） |
+| `ai-native-sdlc.yml` | 手动入口 | workflow_dispatch | AI-Native 全流程手动验证 |
+| `audit-to-pr.yml` | 定时/自动入口 | workflow_dispatch, schedule, workflow_run | 审计结果转 PR/跟踪 |
+| `ci.yml` | 必需门禁（主入口） | workflow_dispatch, schedule, push, pull_request | 主 CI 门禁入口 |
+| `community-case-pr.yml` | 事件入口 | pull_request | 社区案例 PR 检查 |
+| `deploy-docs.yml` | 事件入口 | workflow_dispatch, push | 文档部署 |
+| `docs-governance.yml` | 必需门禁（文档） | workflow_dispatch, push, pull_request | 文档/统计/链接/案例门禁 |
+| `example-ci-template.yml` | 手动入口（模板） | workflow_dispatch | 示例模板，非仓库门禁 |
+| `jobs-adg-governance.yml` | 可复用 job | workflow_call | 供治理入口复用 |
+| `jobs-agent-validation.yml` | 可复用 job | workflow_call | 供治理入口复用 |
+| `jobs-combine-coverage.yml` | 可复用 job | workflow_call | 供 CI 复用 |
+| `jobs-dependency-graph.yml` | 可复用 job | workflow_call | 供治理/供应链复用 |
+| `jobs-dependency-review.yml` | 可复用 job | workflow_call | 供治理/供应链复用 |
+| `jobs-docs.yml` | 可复用 job | workflow_call | 供 docs-governance 复用 |
+| `jobs-doctor-gate.yml` | 可复用 job | workflow_call | 供 CI/治理复用 |
+| `jobs-example-tests.yml` | 可复用 job | workflow_call | 供 CI 复用 |
+| `jobs-exception-manager.yml` | 可复用 job | workflow_call | 供治理复用 |
+| `jobs-governance-audit.yml` | 可复用 job | workflow_call | 供治理复用 |
+| `jobs-license-scan.yml` | 可复用 job | workflow_call | 供治理/供应链复用 |
+| `jobs-lint.yml` | 可复用 job | workflow_call | 供 CI 复用 |
+| `jobs-policy-as-code.yml` | 可复用 job | workflow_call | 供治理复用 |
+| `jobs-pre-commit.yml` | 可复用 job | workflow_call | 供 CI 复用 |
+| `jobs-quality-gates.yml` | 可复用 job | workflow_call | 供 CI/治理复用 |
+| `jobs-sbom.yml` | 可复用 job | workflow_call | 供供应链复用 |
+| `jobs-secret-scan.yml` | 可复用 job | workflow_call | 供治理/安全复用 |
+| `jobs-security.yml` | 可复用 job | workflow_call | 供 CI/治理复用 |
+| `jobs-setup.yml` | 可复用 job | workflow_call | 供 CI 复用 |
+| `jobs-supply-chain.yml` | 可复用 job | workflow_call | 供供应链复用 |
+| `jobs-tests.yml` | 可复用 job | workflow_call | 供 CI 复用 |
+| `jobs-type-check.yml` | 可复用 job | workflow_call | 供 CI 复用 |
+| `language-rules.yml` | 事件入口 | push, pull_request | 语言规则检查 |
+| `mutation-testing.yml` | 定时/自动入口 | workflow_dispatch, schedule | 变异测试（重型） |
+| `quality-trends.yml` | 定时/自动入口 | workflow_dispatch, workflow_run | 质量趋势采集 |
+| `release.yml` | 事件入口 | workflow_dispatch, push | 发布流程 |
+| `scheduled-governance.yml` | 定时/自动入口 | workflow_dispatch, schedule | 定时治理审计 |
+| `slsa-provenance.yml` | 手动入口 | workflow_dispatch | SLSA 溯源 |
+| `supply-chain-review.yml` | 定时/自动入口 | workflow_dispatch, schedule | 供应链审查 |
+
+## 3. 维护规则
+
+- 新增 workflow 必须在本表登记分级与用途。
+- `jobs-*.yml` 必须有明确调用方；无调用方的可复用 job 进入观察期。
+- 定时任务不得作为唯一门禁（ADR-057）：必须有本地/事件触发兜底。
+- “模板/手动入口”需在文件头部写明用途，避免被误当成必需门禁。
+- 每季度审计一次：看 90 天运行记录、失败率、重复覆盖面；无价值再下线。

@@ -76,6 +76,15 @@
 
 贡献代码示例或工具。
 
+**本地门禁（提交/推送前）**:
+```bash
+make setup-git      # 一次性安装 pre-push 门禁（克隆后必须执行）
+make quick          # 开发中增量检查
+make ci-local-fast  # 本地等价 CI（增量测试）
+make check-quality  # 宣称完成前必跑（全量门禁）
+make ci-heartbeat   # 远端 CI 存活检查（需要 GITHUB_TOKEN）
+```
+
 **要求**:
 - 代码可运行
 - 有测试覆盖

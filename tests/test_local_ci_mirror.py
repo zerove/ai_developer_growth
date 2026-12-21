@@ -164,3 +164,22 @@ class TestMain:
 class TestRegistryDataclass:
     def test_registry_default_is_empty(self) -> None:
         assert GateRegistry().names() == []
+
+
+class TestIncremental:
+    def test_incremental_preserves_test_command(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """--incremental 只能追加参数，不得丢掉 test 子命令。"""
+        from tools.scripts import local_ci_mirror
+        from tools.scripts.local_ci_mirror import GateResult
+
+        captured: dict[str, tuple[str, ...]] = {}
+
+        def fake_run_gate(gate: Gate, project_root: Path | None = None) -> GateResult:
+            captured[gate.name] = gate.command
+            return GateResult(name=gate.name, status=STATUS_PASSED, duration=0.0, detail="ok")
+
+        monkeypatch.setattr(local_ci_mirror, "run_gate", fake_run_gate)
+        rc = local_ci_mirror.main(["--only", "test", "--incremental"])
+
+        assert rc == 0
+        assert captured["test"][-2:] == ("test", "--incremental")

@@ -263,9 +263,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.incremental:
-        gates = [
-            Gate("test", (*g.command[:-1], "--incremental"), note=g.note) if g.name == "test" else g for g in gates
-        ]
+        gates = [Gate("test", (*g.command, "--incremental"), note=g.note) if g.name == "test" else g for g in gates]
 
     results = [run_gate(gate) for gate in gates]
     summary = summarize(results, args.strict_skips)

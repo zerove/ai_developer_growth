@@ -1,12 +1,11 @@
-# 去留声明(2026-12-14 清单实测): 定时治理审计(周一全量+月度效率报告,.jcode/scripts/governance-auditor.py 等引用实测存在)。
-# 形态:真入口(schedule+workflow_dispatch),且为 audit-to-pr 的 workflow_run 上游。处置:保留;近90天运行19次。
+# 去留声明(2026-12-14 清单实测): 定时治理审计(.jcode/scripts/governance-auditor.py 等引用实测存在)。
+# 形态:真入口(schedule+workflow_dispatch),且为 audit-to-pr 的 workflow_run 上游。
+# 2026-12-22：配额风险下由“周+月”降频为“仅月度”（保留手动 workflow_dispatch；本地兜底见 make ci-local / make ci-heartbeat）。
 name: Scheduled Governance Audit
 
 on:
   schedule:
-    # 每周一 09:00 UTC 运
-    - cron: "0 9 * * 1"
-    # 每月 1 号 10:00 UTC 运行效率报告
+    # 每月 1 号 10:00 UTC 运行（月度治理审计/效率报告）
     - cron: "0 10 1 * *"
   workflow_dispatch:
     inputs:

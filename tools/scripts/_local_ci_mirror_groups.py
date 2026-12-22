@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import time
 from pathlib import Path
 from typing import Any
@@ -15,11 +16,21 @@ GATE_GROUPS = {
 }
 
 
+def _git_sha() -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"], text=True, stderr=subprocess.DEVNULL
+        ).strip()  # noqa: S603,S607
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
 def append_trend(path: Path, summary: dict[str, Any], results: list[Any]) -> None:
     """追加本地 CI 镜像耗时趋势（JSONL）。"""
     path.parent.mkdir(parents=True, exist_ok=True)
     entry = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "sha": _git_sha(),
         **summary,
         "durations": {r.name: round(r.duration, 2) for r in results},
     }

@@ -158,6 +158,11 @@ def build_registry() -> GateRegistry:
                 (py, "tools/scripts/validate_agent_definition.py", "--path", "agents/"),
                 note="Agent 定义校验（对应 jobs-agent-validation.yml）",
             ),
+            Gate(
+                "docs-index",
+                (py, "-m", "tools.scripts.check_docs_index", "--all"),
+                note="docs 索引覆盖（对应 docs-governance.yml）",
+            ),
             Gate("semantic-graph", (py, "-m", "tools.scripts.semantic_code_graph"), note="语义代码图"),
             Gate("arch-guard", (py, "-m", "tools.scripts.architecture_drift_guard"), note="架构漂移防御"),
             Gate("secret-scan", (*runner, "secret-scan"), requires=("gitleaks",), note="密钥扫描（需 gitleaks）"),

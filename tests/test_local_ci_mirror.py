@@ -41,6 +41,7 @@ EXPECTED_GATES = {
     "case-study",
     "tool-matrix",
     "agent-validation",
+    "docs-index",
     "semantic-graph",
     "arch-guard",
     "secret-scan",

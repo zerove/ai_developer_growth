@@ -16,6 +16,9 @@ updated: 2026-10-16
 | 文档 | 说明 |
 |------|------|
 | [[docs/api/cli.md|CLI API]] | Unified CLI tools for AI Developer Growth project |
+| [[docs/api/graphql.md|GraphQL Governance Rules]] | 适用于 GraphQL 项目的 AI Agent 开发规范 |
+| [[docs/api/grpc.md|gRPC Governance Rules]] | 适用于 gRPC 项目的 AI Agent 开发规范 |
+| [[docs/api/rest.md|RESTful API Governance Rules]] | 适用于 RESTful API 设计的 AI Agent 开发规范 |
 | [[docs/api/rules-engine.md|Rules Engine API]] | Language-agnostic code quality rules engine with modular checkers |
 | [[docs/api/tools-reference.md|Tools API Reference]] | All scripts in tools/scripts/ share a unifie... |
 

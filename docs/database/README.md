@@ -15,7 +15,10 @@ updated: 2026-10-16
 
 | 文档 | 说明 |
 |------|------|
+| [[docs/database/migration.md|数据库迁移策略]] | 零停机、可回滚、版本化的 Schema 演进实践 |
+| [[docs/database/nosql.md|NoSQL Governance Rules]] | 适用于 NoSQL 数据库的 AI Agent 开发规范 |
 | [[docs/database/orm.md|ORM 最佳实践]] | > SQLAlchemy (Python)、Prisma (TypeScript)、GO... |
+| [[docs/database/sql.md|SQL Governance Rules]] | 适用于 SQL 数据库的 AI Agent 开发规范 |
 
 ---
 

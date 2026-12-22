@@ -75,3 +75,11 @@ updated: 2026-12-22
 - “模板/手动入口”需在文件头部写明用途，避免被误当成必需门禁。
 - 每季度审计一次：看 90 天运行记录、失败率、重复覆盖面；无价值再下线。
 - `scheduled-governance.yml` 是当前**唯一保留 cron** 的入口（按“定时治理审计”语义保留）；已降频为月度（每月 1 号 UTC 10:00），并保留 `workflow_dispatch` 手动触发。
+
+## 4. 本地门禁耗时趋势（可选）
+
+- 记录：`make ci-local-core TREND=.quality-trends/local_ci_mirror.jsonl`（或 `make ci-local-fast TREND=...`）
+- 汇总：`make ci-local-trend LAST=10 TOP=5`
+- 产物：`.quality-trends/local_ci_mirror.jsonl`（本地 JSONL，含 `ts/sha/summary/durations`；已被 `.gitignore` 忽略）
+
+> 评估备注（2026-12-23）：`on_commit` 的 `context-sync` 已配置为 `sync --check`（无副作用）；`sync --check` 实测不改写 `CONTEXT.md`。若仍出现 `CONTEXT.md` 未暂存漂移，优先排查是否有显式执行了非 `--check` 的同步命令或外部工具写入。

@@ -106,8 +106,8 @@ ci-local-fast:  ## 本地等价 CI（测试走增量模式）
 ci-local-core:  ## 本地核心门禁（core 分组，可选 TREND=.quality-trends/local_ci_mirror.jsonl）
 	@$(PYTHON) -m tools.scripts.local_ci_mirror --group core $(if $(TREND),--trend-file $(TREND),)
 
-ci-local-trend:  ## 汇总本地 CI 耗时趋势（用法: make ci-local-trend [LAST=10]）
-	@$(PYTHON) -m tools.scripts.local_ci_trend --last $(or $(LAST),10)
+ci-local-trend:  ## 汇总本地 CI 耗时趋势（用法: make ci-local-trend [LAST=10 TOP=5]）
+	@$(PYTHON) -m tools.scripts.local_ci_trend --last $(or $(LAST),10) --top $(or $(TOP),5)
 
 check: lint format typecheck test validate-docs check-index semantic-graph architecture-guard stats-drift check-doc-index  ## 运行所有检查 (包含 AI-Native 门禁)
 

@@ -292,6 +292,17 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 
 ---
 
+## 更新记录: 2026-12-22 17:01:05
+
+### 任务
+Git 变更同步
+
+### 变更摘要
+- 变更文件 3 个 (+63 / -3 行)
+  - diff --git c/Makefile w/Makefile
+  - diff --git c/docs/testing/README.md w/docs/testing/README.md
+  - diff --git c/tools/scripts/local_ci_trend.py w/tools/scripts/local_ci_trend.py
+
 ## 更新记录: 2026-12-22 16:13:21
 
 ### 任务
@@ -334,17 +345,5 @@ Git 变更同步
 - 变更文件 2 个 (+29 / -1 行)
   - diff --git c/tools/scripts/_local_ci_mirror_groups.py w/tools/scripts/_local_ci_mirror_groups.py
   - diff --git c/tools/scripts/local_ci_mirror.py w/tools/scripts/local_ci_mirror.py
-
-## 更新记录: 2026-12-22 06:13:42
-
-### 任务
-Git 变更同步
-
-### 变更摘要
-- 变更文件 4 个 (+16 / -23 行)
-  - diff --git c/CONTEXT.md w/CONTEXT.md
-  - diff --git c/README.md w/README.md
-  - diff --git c/tests/test_update_stats.py w/tests/test_update_stats.py
-  - diff --git c/tools/scripts/update_stats.py w/tools/scripts/update_stats.py
 
 <!-- 滚动窗口: 已自动裁剪 1 条旧更新记录 -->

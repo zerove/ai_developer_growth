@@ -184,3 +184,30 @@ class TestIncremental:
 
         assert rc == 0
         assert captured["test"][-2:] == ("test", "--incremental")
+
+
+class TestTrendFile:
+    def test_main_writes_trend_and_prints_delta(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        from tools.scripts import local_ci_mirror
+        from tools.scripts.local_ci_mirror import GateResult
+
+        trend = tmp_path / "trend.jsonl"
+        trend.write_text('{"ts":"t1","durations":{"test":10.0}}\n', encoding="utf-8")
+
+        def fake_run_gate(gate: Gate, cwd: Path = local_ci_mirror.REPO_ROOT) -> GateResult:
+            return GateResult(name=gate.name, status=STATUS_PASSED, duration=12.5, detail="ok", command=gate.command)
+
+        monkeypatch.setattr(local_ci_mirror, "run_gate", fake_run_gate)
+        rc = local_ci_mirror.main(["--only", "test", "--trend-file", str(trend)])
+
+        out = capsys.readouterr().out
+        assert rc == 0
+        assert "趋势对比" in out
+        assert "test: 12.5s (+2.5s)" in out
+        lines = [ln for ln in trend.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        assert len(lines) == 2
+        last = json.loads(lines[-1])
+        assert last["durations"]["test"] == 12.5
+        assert "sha" in last

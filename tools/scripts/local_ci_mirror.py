@@ -81,6 +81,7 @@ class GateResult:
     duration: float = 0.0
     detail: str = ""
     optional: bool = False
+    command: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -89,6 +90,7 @@ class GateResult:
             "duration": round(self.duration, 2),
             "detail": self.detail,
             "optional": self.optional,
+            "command": list(self.command),
         }
 
 
@@ -173,6 +175,7 @@ def run_gate(gate: Gate, cwd: Path = REPO_ROOT) -> GateResult:
             status=STATUS_SKIPPED,
             detail=f"缺少工具: {', '.join(missing)}（未执行，非通过）",
             optional=gate.optional,
+            command=gate.command,
         )
 
     started = time.monotonic()
@@ -187,6 +190,7 @@ def run_gate(gate: Gate, cwd: Path = REPO_ROOT) -> GateResult:
             duration=duration,
             detail=f"超时（>{gate.timeout}s，已终止）",
             optional=gate.optional,
+            command=gate.command,
         )
     except OSError as exc:
         return GateResult(
@@ -194,6 +198,7 @@ def run_gate(gate: Gate, cwd: Path = REPO_ROOT) -> GateResult:
             status=STATUS_SKIPPED,
             detail=f"无法执行: {exc}",
             optional=gate.optional,
+            command=gate.command,
         )
     duration = time.monotonic() - started
 
@@ -204,6 +209,7 @@ def run_gate(gate: Gate, cwd: Path = REPO_ROOT) -> GateResult:
         duration=duration,
         detail=f"exit={code}",
         optional=gate.optional,
+        command=gate.command,
     )
 
 
@@ -223,6 +229,9 @@ def summarize(results: list[GateResult], strict_skips: bool = False) -> dict[str
     }
 
 
+from tools.scripts._local_ci_mirror_groups import GATE_GROUPS  # noqa: E402
+
+
 def _print_text(results: list[GateResult], summary: dict[str, Any]) -> None:
     """文本报告：逐项状态 + 汇总。"""
     icons = {STATUS_PASSED: "✅", STATUS_FAILED: "❌", STATUS_SKIPPED: "⏭️ "}
@@ -237,6 +246,11 @@ def _print_text(results: list[GateResult], summary: dict[str, Any]) -> None:
         f"汇总: 通过 {summary['passed']}/{summary['total']}，失败 {summary['failed']}，"
         f"跳过 {summary['skipped']}（跳过项未被执行，不等于通过）"
     )
+    failures = [r for r in results if r.status == STATUS_FAILED and not r.optional and r.command]
+    if failures:
+        print("\n失败复现命令:")
+        for result in failures[:5]:
+            print(f"  - {result.name}: {' '.join(result.command)}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -244,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--list", action="store_true", help="只列出门禁清单")
     parser.add_argument("--only", nargs="+", default=[], help="只跑指定门禁（空格分隔，可重复该参数）")
     parser.add_argument("--skip", nargs="+", default=[], help="跳过指定门禁（空格分隔，可重复该参数）")
+    parser.add_argument("--group", choices=sorted(GATE_GROUPS), help="按分组运行（core/docs/security/ops）")
     parser.add_argument("--incremental", action="store_true", help="测试走增量模式（仅跑相关测试）")
     parser.add_argument("--json", action="store_true", help="以 JSON 输出")
     parser.add_argument("--strict-skips", action="store_true", help="把跳过项也视为失败")
@@ -256,8 +271,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{gate.name:<20} {gate.note}{tools}")
         return 0
 
+    only = list(args.only)
+    if args.group:
+        only.extend(GATE_GROUPS[args.group])
     try:
-        gates = registry.select(args.only, args.skip)
+        gates = registry.select(only, args.skip)
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2

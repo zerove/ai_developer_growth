@@ -247,8 +247,8 @@ stats-check:  ## 检查 README/统计漂移，非自动提交 (用法: make stat
 stats-drift:  ## 检查 README/统计漂移（轻量，不跑质量门禁）
 	@$(PYTHON) -m tools.scripts.update_stats --check --skip-quality-gate
 
-check-doc-index:  ## 检查 docs/guides 与 docs/devops 索引覆盖
-	@$(PYTHON) -m tools.scripts.check_docs_index
+check-doc-index:  ## 检查 docs 全量索引目录覆盖
+	@$(PYTHON) -m tools.scripts.check_docs_index --all
 
-check-doc-index-all:  ## 检查 docs 全量索引目录覆盖（可能发现历史缺口）
+check-doc-index-all:  ## 检查 docs 全量索引目录覆盖（兼容别名）
 	@$(PYTHON) -m tools.scripts.check_docs_index --all

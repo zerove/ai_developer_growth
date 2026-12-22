@@ -72,7 +72,7 @@ jobs:
         run: python -m tools.scripts.update_stats --check
 
       - name: Docs index coverage
-        run: python -m tools.scripts.check_docs_index
+        run: python -m tools.scripts.check_docs_index --all
 
       # 以下门禁一律不得加 `|| true`：那正是 scheduled-governance 的失效模式
       # ——失败被吞掉，作业显示绿色，问题永远不暴露。

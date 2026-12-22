@@ -292,6 +292,16 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 
 ---
 
+## 更新记录: 2026-12-22 08:26:06
+
+### 任务
+Git 变更同步
+
+### 变更摘要
+- 变更文件 2 个 (+29 / -1 行)
+  - diff --git c/tools/scripts/_local_ci_mirror_groups.py w/tools/scripts/_local_ci_mirror_groups.py
+  - diff --git c/tools/scripts/local_ci_mirror.py w/tools/scripts/local_ci_mirror.py
+
 ## 更新记录: 2026-12-22 06:13:42
 
 ### 任务
@@ -338,16 +348,5 @@ Git 变更同步
 ### 变更摘要
 - 变更文件 1 个 (+21 / -36 行)
   - diff --git c/CONTEXT.md w/CONTEXT.md
-
-## 更新记录: 2026-12-22 01:49:40
-
-### 任务
-Git 变更同步
-
-### 变更摘要
-- 变更文件 3 个 (+13 / -19 行)
-  - diff --git c/CONTEXT.md w/CONTEXT.md
-  - diff --git c/tests/test_check_hooks_json_integrity.py w/tests/test_check_hooks_json_integrity.py
-  - diff --git c/tools/scripts/check_hooks_json_integrity.sh w/tools/scripts/check_hooks_json_integrity.sh
 
 <!-- 滚动窗口: 已自动裁剪 1 条旧更新记录 -->

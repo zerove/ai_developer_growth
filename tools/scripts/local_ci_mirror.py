@@ -45,6 +45,8 @@ try:  # python -m tools.scripts.local_ci_mirror (根已在 path)
 except ModuleNotFoundError:  # python tools/scripts/local_ci_mirror.py (path[0]=tools/scripts)
     import _bootstrap  # type: ignore[no-redef]  # noqa: F401
 
+from tools.scripts._local_ci_mirror_groups import GATE_GROUPS, append_trend, print_text
+
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 STATUS_PASSED = "passed"
@@ -229,28 +231,7 @@ def summarize(results: list[GateResult], strict_skips: bool = False) -> dict[str
     }
 
 
-from tools.scripts._local_ci_mirror_groups import GATE_GROUPS  # noqa: E402
-
-
-def _print_text(results: list[GateResult], summary: dict[str, Any]) -> None:
-    """文本报告：逐项状态 + 汇总。"""
-    icons = {STATUS_PASSED: "✅", STATUS_FAILED: "❌", STATUS_SKIPPED: "⏭️ "}
-    for result in results:
-        icon = icons.get(result.status, "?")
-        if result.optional and result.status != STATUS_PASSED:
-            icon = "⚠️ "
-        suffix = " (仅告警)" if result.optional else ""
-        print(f"{icon} {result.name:<20} {result.duration:6.1f}s  {result.detail}{suffix}")
-    print("")
-    print(
-        f"汇总: 通过 {summary['passed']}/{summary['total']}，失败 {summary['failed']}，"
-        f"跳过 {summary['skipped']}（跳过项未被执行，不等于通过）"
-    )
-    failures = [r for r in results if r.status == STATUS_FAILED and not r.optional and r.command]
-    if failures:
-        print("\n失败复现命令:")
-        for result in failures[:5]:
-            print(f"  - {result.name}: {' '.join(result.command)}")
+_print_text = print_text
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -262,6 +243,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--incremental", action="store_true", help="测试走增量模式（仅跑相关测试）")
     parser.add_argument("--json", action="store_true", help="以 JSON 输出")
     parser.add_argument("--strict-skips", action="store_true", help="把跳过项也视为失败")
+    parser.add_argument(
+        "--trend-file", default="", help="追加耗时趋势 JSONL（如 .quality-trends/local_ci_mirror.jsonl）"
+    )
     args = parser.parse_args(argv)
 
     registry = build_registry()
@@ -286,6 +270,8 @@ def main(argv: list[str] | None = None) -> int:
     results = [run_gate(gate) for gate in gates]
     summary = summarize(results, args.strict_skips)
 
+    if args.trend_file:
+        append_trend(Path(args.trend_file), summary, results)
     if args.json:
         print(json.dumps({"results": [r.to_dict() for r in results], "summary": summary}, ensure_ascii=False))
     else:

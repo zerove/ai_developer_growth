@@ -88,3 +88,17 @@ def test_trend_delta_hint_uses_previous_row(tmp_path: Path) -> None:
     hints = trend_delta_hint(p, [R("test", 12.5), R("lint", 0.5)])
     assert hints[0].startswith("趋势对比")
     assert any("test: 12.5s (+2.5s)" in h for h in hints)
+
+
+def test_main_json_output(tmp_path: Path, capsys) -> None:
+    p = tmp_path / "trend.jsonl"
+    p.write_text(
+        json.dumps({"ts": "t1", "passed": 1, "total": 1, "failed": 0, "skipped": 0, "durations": {"test": 3}}) + "\n",
+        encoding="utf-8",
+    )
+    rc = main(["--file", str(p), "--json", "--top", "5"])
+    out = capsys.readouterr().out
+    assert rc == 0
+    payload = json.loads(out)
+    assert payload["count"] == 1
+    assert payload["slowest"][0]["gate"] == "test"

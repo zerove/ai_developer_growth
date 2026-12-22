@@ -21,10 +21,10 @@ def _looks_like_index(text: str) -> bool:
     return "## 导航" in text or ("| 文档 |" in text and "README" not in text.splitlines()[0])
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="检查 docs 索引覆盖")
     parser.add_argument("--all", action="store_true", help="扫描 docs 下所有带索引 README 的目录")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     root = get_project_root()
     missing: list[str] = []

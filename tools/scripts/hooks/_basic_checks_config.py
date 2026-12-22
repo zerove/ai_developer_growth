@@ -268,7 +268,8 @@ def run_security() -> tuple[bool, str]:
     results.append(("pip-audit", audit_passed, audit_out))
 
     # 内置 secret 扫描
-    results.append(("secret-scan", *_resolve_attr("_run_builtin_secret_scan")()))
+    secret_passed, secret_out = _resolve_attr("_run_builtin_secret_scan")()
+    results.append(("secret-scan", secret_passed, secret_out))
 
     all_passed = all(r[1] for r in results)
     output = "\n".join(f"=== {r[0]} ===\n{r[2]}" for r in results)

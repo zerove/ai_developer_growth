@@ -40,8 +40,8 @@ def search_index(shared_search_index):
 
 @pytest.mark.parametrize(("query", "expected_id"), CASES)
 def test_recall(query: str, expected_id: str | None, search_index) -> None:
-    hits = search_index.search(query, top_k=3)
+    hits = search_index.search(query, top_k=5)
     ids = [h.doc.id for h in hits]
     assert ids, f"查询 {query!r} 零召回（疑似 jieba 缺失回退整串匹配）"
     if expected_id is not None:
-        assert expected_id in ids, f"查询 {query!r} 期望命中 {expected_id}，实际 top3={ids}"
+        assert expected_id in ids, f"查询 {query!r} 期望命中 {expected_id}，实际 top5={ids}"

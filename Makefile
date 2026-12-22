@@ -1,4 +1,4 @@
-.PHONY: help lint format format-fix typecheck test test-full test-cov docs-build-force ci-local ci-local-fast check-quality security audit validate-docs check-index sync-refs validate-governance-docs check-ai-sdlc audit-hallucination link-audit validate-cases scan full-audit full-validate docs-build test-fast check release setup-git workflow-pr workflow-weekly workflow-release clean quick discover jcode list-tools new-skill release-version cov-diff cov-module cov-gate cov-snapshot context-status context-split stats stats-check stats-drift check-doc-index
+.PHONY: help lint format format-fix typecheck test test-full test-cov docs-build-force ci-local ci-local-fast check-quality security audit validate-docs check-index sync-refs validate-governance-docs check-ai-sdlc audit-hallucination link-audit validate-cases scan full-audit full-validate docs-build test-fast check release setup-git workflow-pr workflow-weekly workflow-release clean quick discover jcode list-tools new-skill release-version cov-diff cov-module cov-gate cov-snapshot context-status context-split stats stats-check stats-drift check-doc-index check-doc-index-all
 
 # 门禁统一用项目 venv 的 Python（CONTEXT：.venv/bin/python 3.11，不可用裸 python；CI 无 .venv 时回退）
 PYTHON ?= $(shell test -x .venv/bin/python && echo .venv/bin/python || echo python)
@@ -243,3 +243,6 @@ stats-drift:  ## 检查 README/统计漂移（轻量，不跑质量门禁）
 
 check-doc-index:  ## 检查 docs/guides 与 docs/devops 索引覆盖
 	@$(PYTHON) -m tools.scripts.check_docs_index
+
+check-doc-index-all:  ## 检查 docs 全量索引目录覆盖（可能发现历史缺口）
+	@$(PYTHON) -m tools.scripts.check_docs_index --all

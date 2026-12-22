@@ -292,6 +292,17 @@ AI 时代开发者成长知识库 + 治理框架（knowledge base + governance f
 
 ---
 
+## 更新记录: 2026-12-22 16:01:41
+
+### 任务
+Git 变更同步
+
+### 变更摘要
+- 变更文件 3 个 (+58 / -11 行)
+  - diff --git c/CONTEXT.md w/CONTEXT.md
+  - diff --git c/Makefile w/Makefile
+  - diff --git c/tools/scripts/check_docs_index.py w/tools/scripts/check_docs_index.py
+
 ## 更新记录: 2026-12-22 15:52:04
 
 ### 任务
@@ -334,21 +345,6 @@ Git 变更同步
 - 变更文件 3 个 (+5 / -2 行)
   - diff --git c/README.md w/README.md
   - diff --git c/tests/test_update_stats.py w/tests/test_update_stats.py
-  - diff --git c/tools/scripts/update_stats.py w/tools/scripts/update_stats.py
-
-## 更新记录: 2026-12-22 04:26:19
-
-### 任务
-Git 变更同步
-
-### 变更摘要
-- 变更文件 7 个 (+98 / -65 行)
-  - diff --git c/.github/workflows/mutation-testing.yml w/.github/workflows/mutation-testing.yml
-  - diff --git c/CONSTRAINTS.md w/CONSTRAINTS.md
-  - diff --git c/CONTEXT.md w/CONTEXT.md
-  - diff --git c/README.md w/README.md
-  - diff --git c/docs/devops/workflow-inventory.md w/docs/devops/workflow-inventory.md
-  - diff --git c/tools/scripts/_update_stats_helpers.py w/tools/scripts/_update_stats_helpers.py
   - diff --git c/tools/scripts/update_stats.py w/tools/scripts/update_stats.py
 
 <!-- 滚动窗口: 已自动裁剪 1 条旧更新记录 -->

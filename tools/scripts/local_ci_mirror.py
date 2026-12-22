@@ -45,7 +45,7 @@ try:  # python -m tools.scripts.local_ci_mirror (根已在 path)
 except ModuleNotFoundError:  # python tools/scripts/local_ci_mirror.py (path[0]=tools/scripts)
     import _bootstrap  # type: ignore[no-redef]  # noqa: F401
 
-from tools.scripts._local_ci_mirror_groups import GATE_GROUPS, append_trend, print_text
+from tools.scripts._local_ci_mirror_groups import GATE_GROUPS, append_trend, print_text, trend_delta_hint
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -239,7 +239,7 @@ def summarize(results: list[GateResult], strict_skips: bool = False) -> dict[str
 _print_text = print_text
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="本地 CI 镜像（远端 Actions 不可用时的等价门禁）")
     parser.add_argument("--list", action="store_true", help="只列出门禁清单")
     parser.add_argument("--only", nargs="+", default=[], help="只跑指定门禁（空格分隔，可重复该参数）")
@@ -251,7 +251,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--trend-file", default="", help="追加耗时趋势 JSONL（如 .quality-trends/local_ci_mirror.jsonl）"
     )
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
 
     registry = build_registry()
     if args.list:
@@ -275,12 +279,17 @@ def main(argv: list[str] | None = None) -> int:
     results = [run_gate(gate) for gate in gates]
     summary = summarize(results, args.strict_skips)
 
+    trend_hints: list[str] = []
     if args.trend_file:
-        append_trend(Path(args.trend_file), summary, results)
+        trend_path = Path(args.trend_file)
+        trend_hints = trend_delta_hint(trend_path, results)
+        append_trend(trend_path, summary, results)
     if args.json:
         print(json.dumps({"results": [r.to_dict() for r in results], "summary": summary}, ensure_ascii=False))
     else:
         _print_text(results, summary)
+        if trend_hints:
+            print("\n" + "\n".join(trend_hints))
 
     return 0 if summary["ok"] else 1
 

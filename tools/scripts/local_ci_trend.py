@@ -29,12 +29,12 @@ def _load_rows(path: Path, last: int) -> list[dict[str, object]]:
     return rows[-last:]
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="汇总 local_ci_mirror 趋势")
     parser.add_argument("--file", default=".quality-trends/local_ci_mirror.jsonl")
     parser.add_argument("--last", type=int, default=10)
     parser.add_argument("--top", type=int, default=5, help="显示最慢 gate 数")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     path = Path(args.file)
     if not path.exists():

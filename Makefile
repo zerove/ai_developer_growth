@@ -96,12 +96,11 @@ ci-alert:  ## 同 ci-heartbeat，额外以去重 Issue 方式开/更新告警、
 
 self-check: doctor ci-heartbeat  ## 自检：本地环境 + 远端门禁存活
 
-ci-local:  ## 本地等价 CI（远端 Actions 因配额失效时的兜底，见 ADR-057）
-	@$(PYTHON) -m tools.scripts.local_ci_mirror
+ci-local:  ## 本地等价 CI（远端 Actions 因配额失效时的兜底，见 ADR-057；可选 TREND=.quality-trends/local_ci_mirror.jsonl）
+	@$(PYTHON) -m tools.scripts.local_ci_mirror $(if $(TREND),--trend-file $(TREND),)
 
-ci-local-fast:  ## 本地等价 CI（测试走增量模式）
-	@$(PYTHON) -m tools.scripts.local_ci_mirror --incremental
-	@echo "✅ 自检完成（本地环境就绪 且 远端 CI 存活）"
+ci-local-fast:  ## 本地等价 CI（测试走增量模式；可选 TREND=.quality-trends/local_ci_mirror.jsonl）
+	@$(PYTHON) -m tools.scripts.local_ci_mirror --incremental $(if $(TREND),--trend-file $(TREND),)
 
 ci-local-core:  ## 本地核心门禁（core 分组，可选 TREND=.quality-trends/local_ci_mirror.jsonl）
 	@$(PYTHON) -m tools.scripts.local_ci_mirror --group core $(if $(TREND),--trend-file $(TREND),)

@@ -86,6 +86,7 @@ make ci-local-trend LAST=10  # 汇总最近门禁耗时趋势
 make check-quality  # 宣称完成前必跑（全量门禁）
 make ci-heartbeat   # 远端 CI 存活检查（需要 GITHUB_TOKEN）
 ```
+> pre-push 自动执行：lint/typecheck/test(增量)/quality-gate/baseline/stats-drift/docs-index。远端 CI 仍可能有额外 job（shellcheck/multi-OS/secret-scan 等），以 Actions 结果为准。
 
 **要求**:
 - 代码可运行

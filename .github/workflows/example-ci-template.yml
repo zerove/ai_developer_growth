@@ -47,7 +47,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: pyproject.toml
-      - run: pip install mypy
+      - run: pip install 'mypy>=2.5,<3.0'
       - name: Mypy cache
         uses: actions/cache@v6
         with:

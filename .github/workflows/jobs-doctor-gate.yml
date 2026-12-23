@@ -4,6 +4,7 @@ on:
 jobs:
   doctor:
     name: Gate Environment Doctor
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

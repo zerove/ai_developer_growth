@@ -48,6 +48,12 @@ $PYTHON -m tools.scripts.hooks_runner quality-gate --full || fail=1
 echo "── baseline recompute ──"
 $PYTHON -m tools.scripts.hooks_runner baseline recompute || fail=1
 
+echo "── stats-drift ──"
+$PYTHON -m tools.scripts.update_stats --check --skip-quality-gate || fail=1
+
+echo "── docs-index --─"
+$PYTHON -m tools.scripts.check_docs_index --all || fail=1
+
 echo ""
 echo "═══ [3/3] CI 心跳探测（远端门禁存活，仅告警） ═══"
 if [ -n "${GITHUB_TOKEN:-}${GH_TOKEN:-}" ]; then

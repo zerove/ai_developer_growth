@@ -4,7 +4,7 @@ description: 口径/流程/目录边界的唯一权威源与变更检查清单�
 category: 指南
 tags: [治理, 文档, 规范]
 difficulty: 入门
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # 权威源地图（Source of Truth）
@@ -25,6 +25,7 @@ updated: 2026-12-22
 | 项目统计（文档数/案例数/ADR 数/测试数） | `tools/scripts/update_stats.py`（`make stats-check`） | README/文档中的统计以脚本校验为准；测试数口径为 `pytest --collect-only` |
 | 测试函数基线（只增不减） | `CONSTRAINTS.md`（`def test_` 计数基线） | 与 `pytest --collect-only` 不是同一指标，勿混用 |
 | CI/workflow 分级 | `docs/devops/workflow-inventory.md` | 新增 workflow 需登记分级；定时任务不得作为唯一门禁（ADR-057） |
+| 类型检查器版本（mypy） | `pyproject.toml` + `.github/workflows/jobs-type-check.yml` + `.github/workflows/example-ci-template.yml` | 固定同一主版本区间（当前 `>=2.5,<3.0`），避免本地/CI 漂移 |
 
 ## 2. 目录边界
 

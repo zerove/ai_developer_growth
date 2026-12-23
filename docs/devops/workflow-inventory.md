@@ -28,7 +28,6 @@ updated: 2026-12-22
 
 | Workflow | 分级 | 触发器 | 说明 |
 |----------|------|--------|------|
-| `adg-governance.yml` | 手动入口 | workflow_dispatch | ADG 治理手动入口 |
 | `advanced-governance.yml` | 手动入口 | workflow_dispatch | 高级治理编排（复用 jobs-*，schedule 已移除） |
 | `ai-native-sdlc.yml` | 手动入口 | workflow_dispatch | AI-Native 全流程手动验证 |
 | `audit-to-pr.yml` | 自动/手动入口 | workflow_dispatch, workflow_run | 审计结果转 PR/跟踪（冗余 schedule 已移除） |
@@ -86,7 +85,7 @@ updated: 2026-12-22
 
 ## 5. 减法候选（观察，非本次删除）
 
-- `adg-governance.yml` / `advanced-governance.yml` / `scheduled-governance.yml`：治理入口较多，需继续观察与 `ci.yml`+本地 `ci-local` 的覆盖重叠度；保留语义但避免新增并行入口。
+- `advanced-governance.yml` / `scheduled-governance.yml`：治理入口较多，需继续观察与 `ci.yml`+本地 `ci-local` 的覆盖重叠度；保留语义但避免新增并行入口。
 - `quality-trends.yml` / `mutation-testing.yml`：重型/观测类，维持手动或低频触发，不作为 PR 必需门禁。
 - `scheduled-governance.yml` 的 `weekly-scan` 仅保留手动触发（定时 cron 已降为月度）；后续可评估是否并入 monthly/report 流程。
 - doctor-gate：`macos-latest` runner 取消曾出现（`51221619735`），最新 run（`51222345199`）未复现；已加 `timeout-minutes`，继续观察。
@@ -95,7 +94,7 @@ updated: 2026-12-22
 
 | Workflow | 触发器 | 主要用途/产物 | 与本地/CI 重叠 | 处置建议 |
 |---|---|---|---|---|
-| `adg-governance.yml` | `workflow_dispatch` | 薄壳，调用 `jobs-adg-governance.yml`（tools/scripts 治理检查） | 与 `ci.yml` 中 ADG governance job 重叠 | 保留手动入口；不新增逻辑，避免与 reusable 漂移 |
+| `adg-governance.yml`（已删除） | - | 历史手动薄壳 | 与 `ci.yml` 的 `jobs-adg-governance.yml` 重复 | 已删除壳，保留 reusable job |
 | `advanced-governance.yml` | `workflow_dispatch` | 编排 exception/supply-chain/dependency-graph/policy-as-code 等重型治理 | 与 `supply-chain-review.yml`/`quality-trends.yml` 部分重叠；本地有 `ci-local`/hooks 子命令 | 保留手动；下次按子能力确认是否可并入单一手动入口 |
 | `scheduled-governance.yml` | 月度 cron + `workflow_dispatch` | 定时治理审计（full/weekly/monthly），并作为 audit-to-pr 上游 | 与 `ci.yml`/`make check-quality` 有检查重叠，但承担“定时审计”语义 | 保留唯一 cron（月度）；保持 `make ci-local`/`make ci-heartbeat` 为本地兜底 |
 | `ai-native-sdlc.yml` | `workflow_dispatch` | 全量 pytest + semantic-graph + 架构漂移 + 遥测 + master workflow | 与 `ci.yml`/`make check`/workflow 命令重叠较大 | 保留手动验证入口；不作为 PR 必需门禁 |

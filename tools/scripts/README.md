@@ -35,3 +35,9 @@ python adr_generator.py
 ```bash
 pip install openai
 ```
+
+## 规模治理约定（P2）
+
+- `tools/scripts/*.py` 顶层文件较多（历史累积）；新增能力优先放入子包（如 `rules_engine/`、`hooks/`、`search/`、`agents/`）。
+- 顶层脚本保留“CLI 入口/薄编排”；可复用逻辑下沉到 `_*.py` 或子包模块。
+- 新增入口需同时满足：`--help` 可用、`Makefile` 或 `docs/guides/source-of-truth.md` 有发现路径、对应测试存在。

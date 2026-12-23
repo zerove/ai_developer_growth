@@ -83,3 +83,10 @@ updated: 2026-12-22
 - 产物：`.quality-trends/local_ci_mirror.jsonl`（本地 JSONL，含 `ts/sha/summary/durations`；已被 `.gitignore` 忽略）
 
 > 评估备注（2026-12-23）：`on_commit` 的 `context-sync` 已配置为 `sync --check`（无副作用）；`sync --check` 实测不改写 `CONTEXT.md`。若仍出现 `CONTEXT.md` 未暂存漂移，优先排查是否有显式执行了非 `--check` 的同步命令或外部工具写入。
+
+## 5. 减法候选（观察，非本次删除）
+
+- `docker-publish.yml` / `docker-image.yml` / `publish-docker.yml`：存在同类镜像发布链路，需确认唯一发布入口后再合并。
+- `advanced-governance.yml` / `scheduled-governance.yml`：保留治理语义，但继续观察与 `ci.yml`+本地 `ci-local` 的覆盖重叠度。
+- `quality-trends.yml` / `mutation-testing.yml`：重型/观测类，维持手动或低频触发，不作为 PR 必需门禁。
+- doctor-gate：`macos-latest` runner 取消为已观测 flaky（见 CI 记录）；已加 `timeout-minutes`，后续再评估矩阵策略。

@@ -64,7 +64,7 @@ jobs:
   weekly-scan:
     name: Weekly Knowledge Scan
     runs-on: ubuntu-latest
-    if: github.event.schedule == '0 9 * * 1' || github.event.inputs.audit_type == 'weekly'
+    if: github.event.inputs.audit_type == 'weekly'
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

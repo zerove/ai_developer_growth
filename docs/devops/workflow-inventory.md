@@ -86,7 +86,7 @@ updated: 2026-12-22
 
 ## 5. 减法候选（观察，非本次删除）
 
-- `docker-publish.yml` / `docker-image.yml` / `publish-docker.yml`：存在同类镜像发布链路，需确认唯一发布入口后再合并。
-- `advanced-governance.yml` / `scheduled-governance.yml`：保留治理语义，但继续观察与 `ci.yml`+本地 `ci-local` 的覆盖重叠度。
+- `adg-governance.yml` / `advanced-governance.yml` / `scheduled-governance.yml`：治理入口较多，需继续观察与 `ci.yml`+本地 `ci-local` 的覆盖重叠度；保留语义但避免新增并行入口。
 - `quality-trends.yml` / `mutation-testing.yml`：重型/观测类，维持手动或低频触发，不作为 PR 必需门禁。
-- doctor-gate：`macos-latest` runner 取消为已观测 flaky（见 CI 记录）；已加 `timeout-minutes`，后续再评估矩阵策略。
+- `scheduled-governance.yml` 的 `weekly-scan` 仅保留手动触发（定时 cron 已降为月度）；后续可评估是否并入 monthly/report 流程。
+- doctor-gate：`macos-latest` runner 取消曾出现（`51221619735`），最新 run（`51222345199`）未复现；已加 `timeout-minutes`，继续观察。

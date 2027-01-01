@@ -100,7 +100,7 @@ pluggy==1.6.0
     # via
     #   pytest
     #   pytest-cov
-protobuf==7.35.1
+protobuf==7.37.1
     # via
     #   googleapis-common-protos
     #   opentelemetry-proto
